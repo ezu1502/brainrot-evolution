@@ -1,0 +1,610 @@
+BRAINROT EVOLUTION
+ESPECIFICAÇÃO PRELIMINAR DO JOGO
+Versão de trabalho — 29/11/2026 (core consolidado)
+
+IMPORTANTE
+Este documento registra as decisões e ideias discutidas até agora. NÃO é um prompt de implementação para Claude Code. Ainda há pontos em aberto e várias mecânicas precisam ser detalhadas. A intenção é preservar o contexto para continuar o planejamento em outra conversa.
+
+======================================================================
+1. VISÃO GERAL E PRINCÍPIOS
+======================================================================
+
+- Projeto: jogo de progressão/clicker no Roblox, com temática Brainrot.
+- O jogo deve ter conteúdo suficiente para manter o jogador interessado por bastante tempo, mas sem tentar lançar com todos os sistemas imagináveis.
+- É desejável reservar espaço para atualizações futuras. O lançamento inicial deve ser relativamente simples e sólido; sistemas como eventos temporários podem ficar para updates.
+- O jogo busca oferecer progressão constante, recompensas frequentes, coleção de pets, combate e monetização.
+- A experiência não deve se resumir a um ciclo extremamente raso de “ganhar poder -> rebirth -> ganhar mais poder”. O objetivo é ter camadas de progressão e objetivos variados.
+- Pets devem ser visualmente atraentes e menos genéricos do que os encontrados em muitos simuladores Roblox.
+- A identidade visual deve usar cores fortes, saturadas e elementos chamativos. O usuário explicitamente não quer uma estética pastel.
+- As decisões ainda estão em fase de concepção. Não presumir que detalhes não definidos estejam aprovados.
+
+======================================================================
+2. LOOP PRINCIPAL E RECURSOS
+======================================================================
+
+PODER
+- O jogador começa ganhando +1 de Power por clique.
+- Clicar é a mecânica primária de geração de poder definida até agora.
+- O poder é usado principalmente para causar dano aos inimigos.
+- O nome final do atributo ainda não foi decidido: “Power”, “Aura”, “Strength” ou outro nome continuam possíveis.
+- Ainda não foi definida uma geração passiva de poder por segundo.
+- Há intenção de oferecer um auto-clicker gratuito mais lento e uma versão paga mais rápida/poderosa.
+
+TROFÉUS
+- Troféus são uma moeda separada.
+- São obtidos ao completar estágios e resgatados em um ponto de retorno.
+- Os troféus são usados para comprar melhorias, incluindo um Global Multiplier muito caro.
+- O valor exato de troféus concedido por estágio e a fórmula de recompensa ainda não foram definidos.
+
+REBIRTH
+- Rebirth reseta apenas o Power, preservando os troféus.
+- Concede um multiplicador de poder.
+- A fórmula discutida como possibilidade é M(n) = (n + 1)^k, com k ligeiramente maior que 1 (exemplo: k = 1.0000001). A intenção é que cada rebirth seja um pouco melhor que o anterior.
+- Essa fórmula ainda não está definitivamente aprovada. Com k tão próximo de 1, o crescimento é apenas ligeiramente superlinear.
+- Alguns upgrades devem persistir após o rebirth e outros devem ser resetados, para evitar que o jogador perca todo o progresso e também para controlar o balanceamento. A lista de upgrades que resetam/persistem ainda não foi definida.
+
+NÚMEROS GRANDES
+- Há intenção de suportar valores enormes, potencialmente muito além dos limites normais de números do Luau.
+- Decisão atual: usar uma representação de dois componentes, N = mantissa * 10^expoente. Não há necessidade atual de tiers adicionais ou de representar números como googolplex; o escopo esperado do jogo não exige essa complexidade.
+- Direção técnica discutida: mantissa em double e expoente em inteiro de 64 bits (int64_t), com normalização consistente.
+- A implementação precisará tratar zero, soma, multiplicação, divisão, comparação, normalização e formatação. As operações devem evitar overflow/conversões inseguras e preservar a maior precisão prática possível.
+- A representação permite expoentes muito maiores do que os suportados por double convencional, mas a precisão da mantissa continuará limitada pela precisão numérica disponível. Não é precisão arbitrária.
+- Não implementar tiers adicionais preventivamente; revisitar somente se a progressão real do jogo justificar.
+
+======================================================================
+3. ESTÁGIOS, COMBATE E RESGATE DE TROFÉUS
+======================================================================
+
+ESTRUTURA DOS ESTÁGIOS
+- Os estágios são organizados sequencialmente, como uma fila.
+- Completar um estágio desbloqueia o próximo.
+- O jogador pode entrar em estágios acima do seu nível de poder, mas terá dificuldade e poderá morrer.
+- A dificuldade aumenta conforme o número do estágio.
+- Cada estágio contém uma pequena horda de aproximadamente 5 a 8 inimigos.
+- É necessário derrotar todos os inimigos para completar o estágio.
+- Há um boss a cada 10 estágios: 10, 20, 30 etc.
+- HP e dano dos inimigos escalam de maneira geral com o número do estágio.
+- Ainda não foram definidos arquétipos, padrões de ataque ou comportamentos específicos de inimigos e bosses.
+
+PROGRESSÃO EM UMA JORNADA
+- Ao completar um estágio, o jogador pode seguir imediatamente para o próximo.
+- Isso permite encadear vários estágios em uma única jornada, mas aumenta o risco de morrer antes de resgatar as recompensas.
+- Ao pisar em um Return Pad, o jogador é teleportado de volta ao spawn e resgata os troféus pendentes de todos os estágios concluídos naquela jornada.
+- A recompensa pendente não precisa ser resgatada estágio por estágio; o pad faz o resgate acumulado.
+- Se o jogador morrer antes de usar o Return Pad, perde todos os troféus pendentes daquela jornada.
+- Ao morrer, o jogador reaparece no spawn. A penalidade definida é perder os troféus ainda não resgatados; não foi definida outra perda de recursos.
+- Não é necessário caminhar de volta por todos os estágios; há teleporte.
+
+TELEPORTE E ACESSO A ESTÁGIOS
+- Um Game Pass pago permite teleportar para qualquer estágio já completado.
+- Para estágios ainda não completados, o jogador pode pagar Robux para desbloquear/acessar antecipadamente.
+- O preço para desbloquear estágios futuros aumenta linearmente conforme o número do estágio.
+- Desbloquear/acessar antecipadamente um estágio não deve conceder automaticamente as recompensas por completá-lo.
+- Ainda falta detalhar como o desbloqueio antecipado funciona na prática e como ele se relaciona com o progresso normal.
+
+COMBATE
+- O jogador ataca clicando.
+- O auto-clicker pode automatizar os ataques.
+- Fórmula básica discutida: dano = Power × Damage Multiplier.
+- O jogador terá atributos que podem modificar o combate.
+- Não foram definidas habilidades especiais, esquivas ou outros sistemas de combate até agora.
+
+======================================================================
+4. ATRIBUTOS E MULTIPLICADORES
+======================================================================
+
+A lista de atributos/upgrade considerada até agora:
+- Power: quantidade de poder obtida por clique (nome ainda em aberto).
+- Damage Multiplier.
+- Attack Speed.
+- Movement Speed.
+- Pet Slots.
+- Title Luck.
+- Pet Luck.
+- HP.
+- Global Multiplier: melhoria muito cara comprada com troféus.
+
+REGRAS GERAIS
+- Alguns bônus podem ser aditivos e outros multiplicativos.
+- O jogador gosta da sensação de acumular bônus e multiplicadores, mas existe preocupação de não tornar o jogo maçante ou excessivamente complicado.
+- Uma fórmula possível para o Power final é combinar base, rebirth, pets e multiplicador global, por exemplo: Base × Rebirth × Pets × Global. A fórmula definitiva ainda não foi estabelecida.
+- Title Luck influencia a chance de conseguir títulos raros.
+- Pet Luck influencia a obtenção de pets raros.
+- Os efeitos e fórmulas de todos os atributos ainda precisam ser especificados.
+
+======================================================================
+5. PETS
+======================================================================
+
+- Pets podem ser comprados com dinheiro/moeda do jogo em ovos normais.
+- Também haverá ovos especiais compráveis com Robux.
+- Pets multiplicam principalmente o Power.
+- Alguns pets podem ter atributos secundários, como +10% de velocidade de movimento.
+- Raridades planejadas:
+  - Common
+  - Rare
+  - Epic
+  - Legendary
+  - Mythic
+  - Secret
+- Mythic já deve ser bastante raro.
+- Secret deve ser extremamente raro; foi citado 1 em 1.000.000 como exemplo, não como probabilidade final definida.
+- O jogador começa podendo equipar 2 pets.
+- Slots 3, 4 e 5 podem ser comprados com moeda do jogo, na seção de atributos.
+- Slots 6, 7 e 8 são pagos com Robux; cada slot adicional acima de 5 custa Robux.
+- O objetivo visual é que os pets sejam bonitos, memoráveis e menos genéricos do que os de simuladores comuns.
+- Ainda não foram definidos: inventário, limite de armazenamento, animação de hatch, duplicatas, fusão/evolução, troca entre jogadores, equipar melhores automaticamente, probabilidades finais e design dos ovos.
+
+======================================================================
+6. TÍTULOS
+======================================================================
+
+- Títulos são obtidos por rolls pagos com moeda do jogo.
+- Cada roll sorteia um título de acordo com sua raridade.
+- Apenas um título pode estar equipado por vez.
+- O título aparece acima da cabeça do jogador.
+- Títulos concedem multiplicador de Power; não terão atributos secundários.
+- Títulos raros devem ter aparência visual chamativa, colorida e ostensiva, para funcionarem como sinal de status.
+- Title Luck aumenta as chances de obter títulos raros.
+- Exemplo discutido: uma chance de 0,05% multiplicada por 20 resultaria em 1%.
+- Poções de Luck podem afetar Title Luck.
+- Title Luck multiplica diretamente as chances-base das raridades, em vez de adicionar pontos percentuais fixos. Exemplo: uma chance-base de 0,000000001% com 3,6x Luck passa a 0,0000000036%.
+- Os bônus de Title Luck provenientes de diferentes fontes são multiplicativos entre si.
+- Na implementação, as probabilidades finais deverão ser normalizadas/redistribuídas para que a soma permaneça em 100% e nenhuma chance ultrapasse 100%. A regra matemática exata de redistribuição ainda precisa ser definida.
+
+======================================================================
+7. POÇÕES
+======================================================================
+
+TIPOS
+- Somente três tipos inicialmente:
+  - Luck Potion
+  - Power Potion
+  - Trophy Potion
+- Poções são recompensas/boosts temporários, não itens centrais de coleção ou progressão.
+
+DURAÇÃO E ACÚMULO
+- As durações podem variar.
+- Também haverá versões permanentes compráveis com Robux.
+- Poções temporárias do mesmo tipo e efeito não multiplicam entre si; ao receber outra, o tempo restante é estendido.
+- Exemplo: uma poção 2x Luck por 5 minutos seguida de outra 2x Luck por 10 minutos resulta em 2x Luck por 15 minutos.
+- O objetivo é evitar uma pilha excessiva de multiplicadores e manter a mecânica simples.
+
+OBTENÇÃO E OBJETIVO
+- Poções podem vir de recompensas diárias, roleta e outras recompensas.
+- Não devem ser o motivo principal para jogar; servem como um boost de experiência e como incentivo para continuar jogando.
+
+======================================================================
+8. MONETIZAÇÃO
+======================================================================
+
+- Auto-clicker gratuito, mais lento.
+- Auto-clicker pago, mais rápido/poderoso.
+- Pads de resgate de troféus:
+  - Pad normal: 1x troféus.
+  - Pad pago: 2x troféus.
+  - Pad pago: 10x troféus.
+- Exemplo ilustrativo: se a recompensa base for 10 troféus, os pads pagariam 10, 20 ou 100.
+- Ainda não foi definido se os pads 2x/10x serão Game Passes permanentes, Developer Products ou outro formato.
+- Game Pass de teleporte para todos os estágios já completados.
+- Compra com Robux para desbloquear/acessar estágios ainda não completados; preço cresce linearmente com o estágio.
+- Ovos especiais de pets por Robux.
+- Slots de pets 6 a 8 por Robux.
+- Giros extras da roleta por Robux.
+- Poções permanentes por Robux.
+- Valores, produtos exatos, limites e balanceamento da monetização ainda não foram definidos.
+
+======================================================================
+9. RECOMPENSAS POR TEMPO DE JOGO
+======================================================================
+
+- O jogador recebe recompensas por tempo de jogo, sem limite diário.
+- Existem três cronômetros independentes e recorrentes:
+  - A cada 5 minutos: recompensa pequena.
+  - A cada 15 minutos: recompensa intermediária.
+  - A cada 1 hora: recompensa maior.
+- Os três cronômetros podem conceder recompensas no mesmo marco. Por exemplo, ao completar 1 hora, o jogador recebe a recompensa de 5 minutos, a de 15 minutos e a de 1 hora, desde que os respectivos marcos tenham sido atingidos.
+- Não há objeção a receber as três recompensas simultaneamente; os valores precisarão ser balanceados.
+- Ainda falta definir exatamente quais itens/quantidades cada marco concede.
+
+AFK
+- A questão de AFK foi discutida.
+- A preocupação é evitar que ficar parado seja mais vantajoso do que jogar.
+- Ideia proposta pelo usuário: quando o jogador estiver AFK, o timer não precisa parar completamente; pode avançar mais devagar, fazendo com que ele receba recompensas mais lentamente.
+- Esta é uma direção desejada, mas ainda falta definir o critério técnico de AFK e a velocidade reduzida.
+- Tempo desconectado não foi definido como tempo válido de jogo.
+
+======================================================================
+10. ROLETA
+======================================================================
+
+- O jogador recebe 3 giros grátis por dia inicialmente.
+- Giros grátis não acumulam de um dia para o outro.
+- O jogador pode comprar giros adicionais com Robux.
+- Ainda falta definir o conteúdo da roleta, probabilidades, apresentação e preço dos giros adicionais.
+
+======================================================================
+11. MISSÕES / QUESTS
+======================================================================
+
+- Haverá missões genéricas, sem uma campanha narrativa complexa.
+- Três categorias:
+  - Diárias: renovadas diariamente.
+  - Semanais: renovadas semanalmente.
+  - Históricas (one-time): objetivos únicos que podem ser concluídos uma única vez.
+- Exemplos de objetivos possíveis: derrotar inimigos, completar estágios, obter Power, coletar troféus ou conseguir pets.
+- Recompensas e quantidades ainda não foram definidas.
+
+======================================================================
+12. EVENTOS E CONTEÚDO FUTURO
+======================================================================
+
+- Eventos temporários não fazem parte da prioridade inicial.
+- A decisão é manter o lançamento mais simples e reservar conteúdo para atualizações.
+- Novos mundos, pets, estágios, missões, eventos e outros sistemas podem ser considerados futuramente, mas não estão comprometidos para a primeira versão.
+
+======================================================================
+13. PONTOS EM ABERTO / PRÓXIMAS DECISÕES
+======================================================================
+
+A conversa estava prestes a entrar no planejamento do mapa e dos mundos. As perguntas ainda não respondidas são:
+
+1. Estrutura do mapa principal:
+   - Decidida uma área central relativamente compacta, com três zonas organizadas:
+     a) À esquerda: pads de treinamento com boosts cada vez maiores, desbloqueáveis por rebirth.
+     b) À direita: área de Brainrots/personagens colecionáveis.
+     c) À frente: stages organizados em sequência, um atrás do outro.
+   - A estrutura é inspirada no padrão visual comum a jogos de progressão Roblox, mas deverá ter acabamento próprio.
+   - Ainda faltam dimensões, layout exato, navegação e detalhes visuais.
+
+2. Quantidade de mundos no lançamento:
+   - Preferência inicial por lançar com apenas um mundo.
+   - A decisão ainda não está totalmente fechada; o usuário quer reservar conteúdo suficiente para updates futuros.
+   - A intenção é não esgotar todo o conteúdo planejado no lançamento.
+
+3. Direção estética (atualizada):
+   - Muito colorida, saturada, energética e chamativa; estética pastel foi explicitamente rejeitada.
+   - A interface e o jogo devem estimular visualmente o jogador, coerentemente com a proposta exagerada de Brainrot.
+   - Apesar do exagero, o resultado precisa parecer feito com cuidado e intenção por uma pessoa, não um template genérico ou uma coleção automática de componentes.
+   - O acabamento deve ser polido, com personalidade, escolhas visuais deliberadas e boa hierarquia.
+
+4. Identidade de inimigos e bosses:
+   - Preferência por inimigos e bosses com identidade própria, em vez de apenas variações genéricas.
+   - A quantidade e o escopo de personagens únicos ainda precisam ser definidos.
+
+Outros pontos importantes ainda em aberto:
+- Nome definitivo do atributo principal.
+- Existência ou não de geração passiva de Power.
+- Fórmula e balanceamento de Power, dano e multiplicadores.
+- Fórmula de recompensa de troféus por estágio.
+- Quantidade de estágios e mundos iniciais.
+- Regras exatas de rebirth e upgrades que resetam/persistem.
+- Detalhes do acesso antecipado a estágios com Robux.
+- Tipos de inimigos, bosses e comportamento de combate.
+- Probabilidades, inventário e demais sistemas de pets.
+- Raridades, probabilidades e catálogo de títulos.
+- Conteúdo e valores das recompensas de tempo.
+- Critério de AFK.
+- Conteúdo/probabilidades da roleta.
+- Objetivos e recompensas das missões.
+- Formato e preços dos produtos de monetização.
+
+
+======================================================================
+14. MAPA E BRAINROTS — DECISÕES ADICIONAIS
+======================================================================
+
+MAPA CENTRAL
+- A ideia é usar uma estrutura padronizada e familiar aos jogos de progressão Roblox, com uma área central relativamente compacta.
+- A área central terá três zonas principais:
+  1. À esquerda: pads de treinamento.
+  2. À direita: área de Brainrots/personagens.
+  3. À frente: sequência de stages, um atrás do outro.
+- Os pads de treinamento oferecem boosts progressivamente maiores e são desbloqueados por rebirth.
+- O layout deve ser fácil de entender e navegar, sem exigir um mapa enorme para o loop principal.
+
+BRAINROTS COMO PERSONAGENS DE PROGRESSÃO
+- Os Brainrots terão skins/aparências variadas.
+- Cada Brainrot terá seu próprio Power base.
+- O jogador começa com um Brainrot de base 1.
+- Exemplo: o próximo Brainrot pode ter base 3; valores posteriores ainda não foram definidos.
+- O Power efetivo será calculado a partir do Power base do Brainrot combinado com os multiplicadores do jogador.
+- Fórmula conceitual: Power = Base do Brainrot × Multiplicadores.
+- Portanto, trocar de Brainrot representa uma evolução real de poder, e não apenas uma mudança cosmética.
+- Brainrots poderão ser comprados com troféus do jogo.
+- Também haverá opção de comprar Brainrots com Robux caso o jogador não tenha troféus suficientes.
+- Ainda falta definir se cada Brainrot terá apenas um valor de Power base ou também atributos secundários, e como será exibida a opção de compra com Robux.
+
+MUNDOS NO LANÇAMENTO
+- Existe preferência por começar com um único mundo.
+- A decisão ainda está em aberto, pois o usuário quer equilibrar um lançamento com conteúdo suficiente e a preservação de material para futuras atualizações.
+
+DIREÇÃO VISUAL E IDENTIDADE
+- Estética muito colorida, saturada, exagerada e chamativa; não usar uma direção pastel.
+- O objetivo é provocar forte estímulo visual e tornar recompensas e ações muito gratificantes.
+- Mesmo com muitas cores e estímulos, o acabamento deve parecer artesanal no sentido de ter intenção, personalidade e cuidado humano; evitar aparência genérica/de template.
+- Inimigos e bosses devem ter identidade própria, evitando depender apenas de modelos genéricos repetidos.
+- O nível exato de variedade e o escopo de produção dos personagens ainda precisam ser definidos.
+
+
+======================================================================
+15. PADS DE TREINAMENTO — REGRAS DETALHADAS
+======================================================================
+
+- Os pads ficam no lado esquerdo da área central do mapa.
+- Cada pad oferece um multiplicador fixo e próprio.
+- Os pads são desbloqueados exclusivamente ao atingir uma quantidade exigida de rebirths.
+- Não custam troféus nem outra moeda; atingir o requisito de rebirth é o único requisito.
+- Depois de desbloqueado, o pad fica permanentemente disponível.
+- O jogador precisa caminhar fisicamente até o pad para utilizá-lo.
+- Apenas um pad pode estar ativo por vez, pois o jogador só pode ocupar um pad de cada vez.
+- O multiplicador do pad é aplicado sobre todo o Power que o jogador já possui, incluindo os demais multiplicadores.
+- O pad não aumenta diretamente o dano e não concede Power automaticamente.
+- Para ganhar Power no pad, o jogador ainda precisa clicar ou usar o auto-clicker.
+- O multiplicador só é aplicado enquanto o jogador permanece sobre o pad; ao sair, deixa de receber o bônus.
+- Exemplos de valores fixos discutidos:
+  - Requisito de 2 rebirths: multiplicador 3x.
+  - Requisito de 500 rebirths: multiplicador 1.000.000x.
+- Os exemplos não constituem a lista completa de pads; os requisitos e multiplicadores de todos os pads ainda serão definidos.
+
+======================================================================
+16. AUTO-CLICKER E AUTO REBIRTH
+======================================================================
+
+AUTO-CLICKER
+- O auto-clicker gratuito realiza aproximadamente 3 cliques por segundo (3 Hz).
+- O auto-clicker pago realiza aproximadamente 20 cliques por segundo (20 Hz).
+- O auto-clicker pago é desbloqueado por uma compra única com Robux e permanece disponível permanentemente.
+- O auto-clicker ajuda a gerar Power sem exigir cliques manuais constantes.
+- A frequência dos ataques/cliques deverá ser validada pelo servidor durante a implementação, sem confiar cegamente em valores enviados pelo cliente.
+
+AUTO REBIRTH
+- É uma funcionalidade desbloqueável por Robux.
+- Ao atingir o Power mínimo necessário para realizar um rebirth, o jogo executa o rebirth automaticamente.
+- O comportamento é contínuo: após um rebirth automático, o jogador volta a acumular Power e realiza outro automaticamente assim que atingir o próximo requisito.
+- Não é necessário clicar manualmente no botão de Rebirth a cada ciclo.
+- Preço, formato exato da compra e eventuais opções de ativar/desativar ainda não foram definidos.
+
+======================================================================
+17. SKIP REBIRTH
+======================================================================
+
+- Skip Rebirth é comprado individualmente com Robux.
+- Cada compra concede uma utilização.
+- A intenção é que cada utilização tenha preço baixo.
+- Ao usar, o jogador recebe o aumento de multiplicador correspondente a um rebirth normal.
+- Diferentemente de um rebirth normal, o Skip Rebirth não reseta o Power nem os demais recursos/progressos.
+- Skip Rebirth conta como um rebirth válido em todos os sentidos de progressão: aumenta o multiplicador de rebirth, incrementa a contagem de rebirths e contribui para desbloquear os pads. A única diferença em relação ao rebirth normal é não resetar o Power nem os demais recursos/progressos.
+
+
+
+======================================================================
+18. TRAILS
+======================================================================
+
+- Trails são efeitos visuais/rastros bonitinhos que acompanham o jogador.
+- Cada trail concede um multiplicador de Power relativamente moderado, menos agressivo que os grandes multiplicadores de outros sistemas.
+- Trails também concedem bônus de Title Luck.
+- O bônus de Title Luck é multiplicativo, não um acréscimo fixo de pontos percentuais.
+- Os bônus de Title Luck de diferentes fontes (por exemplo, trails, pets e poções) combinam-se multiplicativamente.
+- As probabilidades de títulos são multiplicadas diretamente pelo Title Luck; a distribuição final deverá ser normalizada para manter a soma em 100%.
+- A aquisição principal das trails será por compra direta com troféus. Algumas trails também poderão ser obtidas nas roletas ou compradas com Robux.
+- O jogador pode equipar somente uma trail por vez.
+- As raridades seguem o mesmo padrão dos Pets e Titles: Common, Rare, Epic, Legendary, Mythic e Secret.
+- Preços, valores dos bônus, catálogo e distribuição de obtenção ainda serão definidos.
+
+======================================================================
+19. ENGAJAMENTO SOCIAL, CÓDIGOS E FEEDBACK
+======================================================================
+
+CÓDIGOS E INTERAÇÃO COM A COMUNIDADE
+- O jogo terá códigos secretos/promocionais que concedem recompensas.
+- Também haverá recompensas associadas a interações com a comunidade, como seguir o desenvolvedor, curtir o jogo e entrar na comunidade oficial.
+- As recompensas poderão incluir bônus/recursos do jogo, como Power, troféus, poções, spins ou outros itens.
+- A forma de validar cada interação dependerá dos recursos e das APIs que o Roblox disponibilizar; não presumir que toda ação poderá ser verificada automaticamente.
+
+BÔNUS POR JOGAR COM AMIGOS
+- Cada amigo do jogador que estiver presente no mesmo servidor/mapa concede +20% de Power.
+- Não há limite máximo definido para a quantidade de amigos que podem contribuir para o bônus.
+- O bônus é aditivo entre amigos: cada amigo acrescenta 20 pontos percentuais, não multiplica o bônus anterior por 1,2.
+- O multiplicador de amigos é calculado por: M_friends = 1 + (0,2 × quantidade de amigos presentes).
+- Esse multiplicador é aplicado multiplicativamente sobre os demais multiplicadores de Power.
+- Exemplo: 1 amigo = 1,2x; 5 amigos = 2x; 20 amigos = 5x (equivalente a +400% de bônus).
+- A regra considera amigos efetivamente jogando no mesmo servidor/mapa com o jogador, não simplesmente todos os contatos da lista de amigos.
+
+TOTEM DE FEEDBACK
+- Haverá um totem no mapa pelo qual o jogador poderá enviar sugestões, reclamações e feedback diretamente ao desenvolvedor.
+- A recompensa será proporcional à utilidade/qualidade do feedback: contribuições realmente úteis poderão render recompensas melhores.
+- A intenção é evitar que mensagens aleatórias, vazias ou sem conteúdo sejam usadas apenas para farmar recompensas.
+- Poderá ser criado um algoritmo para avaliar fatores como relevância, especificidade, clareza e utilidade do texto. O método de avaliação, revisão humana, limites de envio e recompensas ainda precisam ser definidos.
+
+======================================================================
+20. INCENTIVO PARA O JOGADOR NÃO SAIR (EXIT INTENT)
+======================================================================
+
+- Ideia de oferecer uma recompensa quando o jogador demonstra intenção de sair do jogo, tentando incentivá-lo a permanecer por mais tempo.
+- A inspiração é o padrão de ofertas de retenção usado por serviços que apresentam um benefício especial quando o usuário tenta cancelar ou sair.
+- A apresentação poderia incluir um efeito sonoro chamativo, uma oferta visual e uma recompensa temporária ou bônus para continuar jogando.
+- A oferta não deve aparecer constantemente nem se tornar irritante.
+- O Roblox controla o menu nativo de saída; não presumir que o jogo consiga detectar diretamente todo pressionamento de Esc ou toda tentativa de sair. A implementação deverá usar apenas eventos e interfaces que a plataforma permita observar/controlar.
+- Gatilho exato, frequência, conteúdo e recompensas ainda estão em aberto.
+
+
+
+======================================================================
+21. LEVELS E PROGRESSÃO DE POWER
+======================================================================
+
+- O valor absoluto de Power continua visível ao jogador. Levels não substituem, escondem ou arredondam o Power real.
+- O Level é uma camada discreta de progressão calculada a partir da quantidade de Power acumulada.
+- O jogador também terá uma barra de progresso/XP que representa quanto falta para alcançar o próximo Level. Embora visualmente funcione como uma barra de XP, seu progresso é alimentado pelo Power acumulado.
+- Requisitos de Rebirth e outros desbloqueios que usem essa camada de progressão devem ser expressos em Levels, e não em números absolutos de Power. Exemplo conceitual: exigir Level 100 em vez de exigir 10Qa Power.
+- A curva de Power necessário para avançar de Level deverá crescer exponencialmente, mas de maneira moderada. O objetivo é evitar tanto Levels fáceis demais quanto uma progressão excessivamente lenta.
+- Os valores exatos da curva serão definidos empiricamente durante testes. Uma sequência ilustrativa de incrementos mencionada foi 1, 2, 3, 5, 7, 8,5 etc.; não é uma fórmula aprovada.
+- Não haverá limite máximo de Level definido. A curva deverá permitir Levels extremamente altos, mas ainda difíceis de alcançar.
+- A cada 5 Levels é concedido um Rebirth normal: primeiro Rebirth no Level 5, segundo no Level 10, terceiro no Level 15 e assim sucessivamente.
+- Um Rebirth normal reseta o Power e, consequentemente, o Level/progresso de Level derivado dele.
+
+======================================================================
+22. REBIRTH E SUPER REBIRTH — DIREÇÃO ATUALIZADA
+======================================================================
+
+REBIRTH NORMAL
+- O usuário gosta da direção da fórmula M(n) = (n + 1)^k, em que n é a quantidade de Rebirths normais e k é um expoente pequeno. A fórmula representa um multiplicador de Power que cresce com a quantidade de Rebirths.
+- O valor exato de k e o balanceamento ainda não foram definidos.
+- A cada 5 Levels há um Rebirth normal, conforme a seção 21.
+- Para o planejamento atual, considerar que o Rebirth normal reseta somente Power; a lista definitiva de recursos/progressos que resetam ou persistem será decidida quando a estrutura geral do jogo estiver mais madura.
+
+SUPER REBIRTH
+- Há interesse em um sistema de prestígio adicional, provisoriamente chamado Super Rebirth.
+- A ideia é que o Super Rebirth zere a contagem de Rebirths normais, mas aumente permanentemente a força/eficiência de cada Rebirth normal futuro.
+- Uma fórmula conceitual discutida foi M(n,m) = (n + m)^k, em que n representa Rebirths normais e m representa a progressão de Super Rebirth. É apenas uma direção ilustrativa, não uma fórmula final aprovada.
+- Requisitos, efeitos exatos, quantidade de Super Rebirths e detalhes de reset ainda estão em aberto.
+
+SKIP REBIRTH
+- Mantém-se a decisão da seção 17: cada uso é comprado individualmente com Robux; concede o efeito e a contagem de um Rebirth normal, contribuindo para a progressão, mas sem resetar Power ou outros progressos.
+
+======================================================================
+23. GERAÇÃO PASSIVA E RECOMPENSAS OFFLINE — IDEIAS EM AVALIAÇÃO
+======================================================================
+
+- O usuário demonstrou interesse em considerar geração passiva de Power, além da geração por cliques.
+- Também demonstrou interesse em recompensas offline, como incentivo para o jogador retornar ao jogo.
+- Nenhuma taxa, fórmula, limite, duração máxima, fonte de geração ou regra de cálculo offline foi definida. São possibilidades em avaliação, não sistemas aprovados para implementação.
+
+======================================================================
+24. TROFÉUS POR ESTÁGIO — DIREÇÃO DE BALANCEAMENTO
+======================================================================
+
+- A quantidade de Troféus concedida por estágio deverá aumentar exponencialmente conforme o número do estágio.
+- A curva, os valores iniciais e os parâmetros ainda não foram definidos. Preços e balanceamento geral serão tratados mais adiante, quando houver mais estrutura para avaliar a economia.
+
+======================================================================
+25. INIMIGOS, BOSSES E MUNDOS
+======================================================================
+
+INIMIGOS E BOSSES
+- Inimigos comuns serão Brainrots existentes, escolhidos de maneira temática e coerente com o mundo/área em que aparecem.
+- Exemplo: Magma Sahur como inimigo em um mundo de lava.
+- Bosses serão Brainrots reconhecíveis/famosos ou variações deles, com presença e identidade próprias.
+- Catálogo, atributos, padrões de ataque e variações específicas ainda não foram definidos.
+
+MUNDOS
+- A quantidade de mundos no lançamento continua em aberto: pode ser um ou dois.
+- O usuário prefere decidir isso quando a estrutura geral do jogo estiver mais desenvolvida.
+
+======================================================================
+26. IDENTIDADE VISUAL E EXPERIÊNCIA SENSORIAL
+======================================================================
+
+DIREÇÃO VISUAL GERAL
+- A estética deve ser muito colorida, saturada, energética e chamativa. Uma direção pastel foi explicitamente rejeitada.
+- O jogo deve ter forte apelo visual, coerente com a proposta Brainrot e com a intenção de oferecer estímulos e recompensas visualmente intensos.
+- A interface não deve parecer genérica, montada automaticamente a partir de um template ou de componentes sem personalidade.
+- O usuário gosta especialmente da aparência rosada de +1 Anime Girls porque ela transmite a sensação de ter sido feita por uma pessoa, com cuidado e intenção. A referência é a personalidade e o acabamento humano, não uma exigência de copiar sua paleta ou usar tons pastel.
+- O objetivo é combinar cores fortes e exagero com composição intencional, personalidade, legibilidade e acabamento bem produzido.
+- O usuário está disposto a desenhar a interface manualmente para definir melhor sua identidade visual; os desenhos poderão servir de referência para a especificação e implementação.
+
+EXPERIÊNCIA SENSORIAL
+- A animação de ganho de Power por clique é uma das prioridades mais importantes do jogo.
+- Clicar, ganhar Power, atacar e derrotar inimigos devem ser ações visual e auditivamente recompensadoras.
+- O combate não precisa ser realista, mas precisa transmitir impacto e ser gostoso de jogar.
+- A derrota de inimigos deve ser satisfatória, e a sensação de recompensa deve continuar mesmo quando os números e o dano atingirem escalas muito altas.
+- A experiência sensorial deve ser considerada desde o planejamento e a arquitetura, não apenas como polimento final.
+- Os efeitos precisam continuar funcionando bem sob frequências elevadas de ataques/cliques e automação, sem prejudicar o desempenho.
+
+======================================================================
+27. INTERFACE (UI) — ESTRUTURA DEFINIDA E REFERÊNCIA VISUAL
+======================================================================
+
+DIREÇÃO GERAL
+- A interface deve ser colorida, saturada, energética e visualmente chamativa, mantendo legibilidade e organização.
+- O objetivo não é reinventar padrões familiares de simuladores, mas executar um layout intuitivo com personalidade, acabamento cuidadoso e aparência de algo feito por pessoas, não de um template genérico.
+- O usuário aprovou como referência conceitual uma composição de HUD com painéis arredondados, ícones grandes e ilustrados, cores fortes, contornos/sombras e boa separação entre regiões da tela. A imagem de exemplo foi salva pelo usuário e deve ser considerada referência visual de direção, não especificação pixel-perfect.
+
+REGIÃO CENTRAL INFERIOR: POWER E LEVEL
+- O valor absoluto de Power deve ficar em destaque, centralizado, logo acima da barra de Level/XP.
+- A barra de Level/XP deve ficar mais próxima da borda inferior da tela e ocupar bastante espaço horizontal, tornando-se um dos elementos centrais da HUD.
+- A barra representa o progresso de Power em direção ao próximo Level; não substitui nem esconde o valor absoluto de Power.
+- A barra deve exibir valores absolutos do progresso atual e do requisito total do Level, além do número do Level. Exemplo ilustrativo: “Lvl. 20   1M / 2.4M”. A porcentagem visual da barra é complementar; os números absolutos devem estar visíveis.
+- Abaixo da barra ficam três botões de compra instantânea de Power, cada um exibindo uma quantidade absoluta de Power. Não deve haver um botão redundante de “+1 Power” que simplesmente repita a ação de clicar na tela.
+- As quantidades oferecidas pelos três botões, seus custos e a moeda usada (Robux ou moeda do jogo) ainda não foram definidos. Os valores mostrados nas imagens de referência são apenas ilustrativos.
+
+MENUS À ESQUERDA
+- Os seis menus principais aparecem como botões quadrados em duas fileiras de três, em vez de uma única coluna vertical.
+- Menus: Upgrades, Titles, Rebirth, Pets, Trails e Shop.
+- O nome “Attributes” foi substituído por “Upgrades” por ser mais imediatamente compreensível para o jogador.
+- O conjunto deve ficar visualmente centralizado/organizado na região esquerda, com os ícones centralizados dentro dos respectivos botões.
+- O grupo de menus deve poder ser recolhido/expandido para liberar espaço de gameplay.
+- O ícone/botão de Rebirth deve mostrar também o percentual de progresso em direção ao próximo Rebirth, permitindo consultar esse avanço sem abrir o menu. O cálculo deverá acompanhar os marcos de Rebirth definidos pelo sistema de Levels (um Rebirth normal a cada 5 Levels); apresentação exata e arredondamento podem ser refinados na implementação.
+
+LOJA (SHOP)
+- A Shop terá uma seção pequena/compacta com itens compráveis usando Trophies.
+- Também terá várias opções de compra com Robux.
+- A seção de itens por Trophies deve ser relativamente pequena; a loja não precisa dividir o espaço igualmente entre as duas moedas.
+- O catálogo de itens, produtos, preços, quantidades e organização detalhada será definido em um documento separado de catálogos, não nesta especificação do core.
+
+TOPO DA TELA
+- No canto superior direito ficam três botões quadrados: Settings, recompensas por tempo de jogo e Quests.
+- Dados simples de progressão, especialmente quantidade de Rebirths e Trophies, ficam no canto superior esquerdo. A disposição exata desses indicadores ainda pode ser refinada.
+
+AUTO CLICKERS
+- Os controles do Auto Clicker gratuito e do Auto Clicker OP/pago ficam na região inferior direita, próximos à área da barra e dos botões de compra.
+- Os dois devem ser identificáveis separadamente e ter controles próprios. O arranjo visual exato pode ser refinado durante a implementação.
+
+MULTIPLICADORES
+- Os multiplicadores ativos devem aparecer discretamente próximos/acima do número de Power.
+- A apresentação pode usar um pequeno menu expansível para consultar os multiplicadores sem ocupar espaço constantemente.
+
+CONFIGURAÇÕES DE VISIBILIDADE
+- Deve ser possível ajustar a opacidade da interface nas configurações.
+- Os conjuntos de menus devem poder ser recolhidos/expandidos.
+- O objetivo é manter a HUD informativa e relativamente ampla sem prejudicar a visibilidade do mundo e do gameplay.
+
+ESTADO DA UI
+- A distribuição geral da HUD está aprovada como direção estrutural. A imagem de referência é conceitual, não um desenho técnico final.
+- Ainda podem ser refinados dimensões exatas, espaçamentos, ícones finais, tipografia, cores específicas, animações, comportamento responsivo e detalhes de interação.
+
+======================================================================
+28. BOLHAS DE POWER NOS PADS DE TREINAMENTO
+======================================================================
+
+- Enquanto o jogador estiver utilizando um Training Pad, poderão aparecer bolhas coletáveis ao redor dele/no espaço do pad.
+- O jogador coleta uma bolha clicando nela. A bolha concede Power equivalente a múltiplos cliques normais, criando oportunidades de acelerar ativamente a progressão e reduzindo a monotonia de apenas clicar repetidamente.
+- Multiplicadores de bolha definidos até agora: 2x, 3x, 5x e 10x.
+- O valor concedido é o total equivalente a N cliques normais: por exemplo, uma bolha 5x concede o equivalente a cinco cliques, e não cinco cliques adicionais além do clique normal.
+- O cálculo deve considerar o valor atual de um clique do jogador e todos os multiplicadores ativos, incluindo o multiplicador do Training Pad e os demais multiplicadores aplicáveis.
+- Cada categoria de bolha terá sua própria chance/frequência de aparecimento ao longo do tempo. Multiplicadores maiores devem aparecer com menor frequência, mas nenhuma categoria deve ser tão rara a ponto de o jogador passar longos períodos sem encontrar uma.
+- As bolhas são recompensas extras e não substituem os cliques normais nem a geração pelo Auto Clicker.
+- A apresentação deve ser visualmente clara e satisfatória, com diferenças visuais que permitam reconhecer os multiplicadores e feedback marcante ao coletá-las.
+- Intervalos, probabilidades, duração de permanência no mundo, quantidade simultânea, regras de spawn e balanceamento ainda não foram definidos.
+
+
+======================================================================
+29. FECHAMENTO DO CORE ATUAL E ESCOPO DO DOCUMENTO
+======================================================================
+
+- O usuário considera que a concepção atual cobre o core do jogo: loop de Power, Levels, Rebirth, combate, estágios, Training Pads, bolhas, moedas, progressão complementar, HUD, recompensas e direção geral de monetização.
+- Esta especificação registra a estrutura e as regras gerais do core, mas não deve ser confundida com um catálogo completo de conteúdo nem com um prompt pronto para implementação.
+- A próxima etapa de documentação será criar um TXT separado para catálogos. Esse documento poderá detalhar listas concretas de Brainrots, inimigos, bosses, mundos/áreas, upgrades, pets, titles, trails, itens da loja, recompensas e demais conteúdos enumeráveis.
+- Manter neste documento as regras sistêmicas e a arquitetura de alto nível; colocar listas extensas, nomes individuais, estatísticas por item, preços e tabelas de conteúdo no documento de catálogos.
+- O nome do menu “Attributes” foi atualizado para “Upgrades” na interface.
+- O layout estrutural da HUD permanece aprovado como referência conceitual, sujeito a ajustes de acabamento durante a implementação.
+- A seção da Shop prevê uma pequena seleção de itens compráveis com Trophies e várias opções compráveis com Robux.
+- A barra de Level/XP deve mostrar valores absolutos no formato ilustrativo “Lvl. 20   1M / 2.4M”. O ícone de Rebirth também deve indicar o percentual de progresso até o próximo Rebirth.
+- A arquitetura atual de BigNumber permanece com dois componentes (mantissa e expoente); não há requisito de suportar googolplex ou tiers adicionais.
+
+
+
+
+** Adição minha: Esqueci de falar que você pode combinar 5 pets iguais pra criar um Pet Requiem -> Ele ocupa 1 slot só, mas é 3x mais forte que a versão comum do pet. Juntando 5 requiems você
+consegue o pet Galaxy, que é 12x mais forte que a versão comum do pet.
+
+*** Também quero colocar leaderboards pra incentivar competição
+
+
+======================================================================
+FIM DA ESPECIFICAÇÃO PRELIMINAR
+======================================================================
+
+Este documento deve ser atualizado conforme novas decisões forem tomadas. Quando for usado para retomar a conversa, tratar as seções como registro do que foi discutido, preservando a distinção entre decisões definidas, ideias provisórias e perguntas ainda abertas. Não transformar automaticamente este documento em prompt de implementação.
