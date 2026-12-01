@@ -123,11 +123,28 @@ bloqueado na tela de falha. Isso é intencional.
 ### Teste de persistência real (pendente)
 
 Publique como uma **experiência separada**, não como outro place da mesma
-experiência: places de uma mesma experiência compartilham DataStores. Habilite
-o acesso do Studio à API em *Game Settings → Security* e verifique:
+experiência: places de uma mesma experiência compartilham DataStores.
 
-1. Entrar, sair e entrar de novo mantém `meta.createdAt` e soma 1 em
-   `meta.sessionCount` (consulte com `PlayerDataService.get`).
+1. Faça uma cópia de `brainrot-map.rbxl` **fora do repositório** e abra a cópia,
+   para que o arquivo original não seja salvo nem associado ao place de teste.
+2. Com `rojo serve` rodando, conecte o plugin e confira o código no Explorer
+   **antes de publicar**: o place publicado leva o que está no Studio.
+3. *File → Publish to Roblox As*, criando uma experiência nova e privada.
+4. Habilite *Game Settings → Security → Enable Studio Access to API Services*.
+
+Para ver o registro gravado, rode no contexto do servidor, durante o Play:
+
+```lua
+local store = game:GetService("DataStoreService"):GetDataStore("PlayerData")
+local record = store:GetAsync("player_" .. game.Players:GetPlayers()[1].UserId)
+print(game:GetService("HttpService"):JSONEncode(record))
+```
+
+Verifique:
+
+1. Entrar, sair e entrar de novo mantém `data.meta.createdAt`. A contagem
+   `data.meta.sessionCount` sobe 1 por entrada; ela só aparece no registro após
+   o autosave (60 s) ou o save de saída.
 2. Parar o Play grava e libera a trava: o próximo Play carrega sem espera.
 3. Reentrar rapidamente em outro servidor, no jogo publicado.
 4. Encerrar o processo sem salvar: o jogador fica bloqueado até a trava expirar
