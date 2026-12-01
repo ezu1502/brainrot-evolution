@@ -1,0 +1,81 @@
+-- Contract tests for the inbound gate and the declared remotes.
+return function(t)
+	local InboundGate = require(game:GetService("ServerScriptService").Server.platform.InboundGate)
+	local Contract = require(game:GetService("ReplicatedStorage").Shared.net.Contract)
+	local expect = t.expect
+
+	local function setup(burst, perSecond, validate)
+		local env = { time = 0 }
+		env.gate = InboundGate.new({
+			burst = burst,
+			perSecond = perSecond,
+			validate = validate or function()
+				return true
+			end,
+		}, function()
+			return env.time
+		end)
+		return env
+	end
+
+	t.test("allows a burst and then blocks", function()
+		local env = setup(3, 1)
+		for _ = 1, 3 do
+			expect.truthy(env.gate.allow("a"))
+		end
+		expect.falsy(env.gate.allow("a"))
+	end)
+
+	t.test("refills over time without exceeding the burst", function()
+		local env = setup(2, 0.5)
+		env.gate.allow("a")
+		env.gate.allow("a")
+		env.time = 1.9
+		expect.falsy(env.gate.allow("a"))
+		env.time = 2
+		expect.truthy(env.gate.allow("a"))
+		env.time = 1000
+		expect.truthy(env.gate.allow("a"))
+		expect.truthy(env.gate.allow("a"))
+		expect.falsy(env.gate.allow("a"))
+	end)
+
+	t.test("limits each sender separately and can forget one", function()
+		local env = setup(1, 0)
+		expect.truthy(env.gate.allow("a"))
+		expect.truthy(env.gate.allow("b"))
+		expect.falsy(env.gate.allow("a"))
+		env.gate.forget("a")
+		expect.truthy(env.gate.allow("a"))
+		expect.falsy(env.gate.allow("b"))
+	end)
+
+	t.test("passes the arguments to the validator and requires true", function()
+		local env = setup(10, 0, function(value)
+			return value
+		end)
+		expect.truthy(env.gate.allow("a", true))
+		expect.falsy(env.gate.allow("a", false))
+		expect.falsy(env.gate.allow("a", "truthy is not enough"))
+		expect.falsy(env.gate.allow("a"))
+	end)
+
+	t.test("treats a validator error as a rejection that costs a token", function()
+		local env = setup(1, 0, function(value)
+			return value.field == 1
+		end)
+		expect.falsy(env.gate.allow("a", 5))
+		expect.falsy(env.gate.allow("a", { field = 1 }))
+	end)
+
+	t.test("current inbound remotes accept no arguments at all", function()
+		local count = 0
+		for _, definition in Contract.toServer do
+			count += 1
+			expect.truthy(definition.validate())
+			expect.falsy(definition.validate(nil))
+			expect.falsy(definition.validate({ status = "ready" }))
+		end
+		expect.equal(count, 2)
+	end)
+end

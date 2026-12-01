@@ -1,0 +1,23 @@
+--!strict
+-- Client entry point. Add each client module here, in start order.
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+-- init() may not yield, so everything that has to arrive is awaited here.
+local shared = ReplicatedStorage:WaitForChild("Shared")
+local Bootstrap = require(shared:WaitForChild("core"):WaitForChild("Bootstrap")) :: any
+shared:WaitForChild("net"):WaitForChild("Contract")
+ReplicatedStorage:WaitForChild("Net")
+Players.LocalPlayer:WaitForChild("PlayerGui")
+
+local root = script.Parent :: any
+local platform = root:WaitForChild("platform")
+
+local modules = {
+	-- DataGate subscribes in init, before Replica.start requests the state.
+	{ name = "Replica", module = require(platform:WaitForChild("Replica")) :: any },
+	{ name = "DataGate", module = require(root:WaitForChild("ui"):WaitForChild("DataGate")) :: any },
+}
+
+Bootstrap.run(modules)
+print(`[Client] started ({#modules} modules)`)

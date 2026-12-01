@@ -1,0 +1,15 @@
+--!strict
+-- Server entry point. Add each server module here, in start order.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Bootstrap = require(ReplicatedStorage.Shared.core.Bootstrap)
+local Net = require(script.Parent.platform.Net)
+local PlayerDataService = require(script.Parent.platform.PlayerData.PlayerDataService)
+
+local modules: { Bootstrap.Entry } = {
+	{ name = "Net", module = Net :: any },
+	{ name = "PlayerData", module = PlayerDataService :: any },
+}
+
+Bootstrap.run(modules)
+print(`[Server] started ({#modules} modules)`)

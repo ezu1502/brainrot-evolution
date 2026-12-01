@@ -1,0 +1,479 @@
+--!strict
+--[[
+	Lifecycle of each player's data on this server.
+
+	  loading -> ready <-> paused
+	     |         |         |
+	     +------> failed <---+        failed -> loading only on retry()
+
+	Progress can change only through update(), and only while "ready". There is
+	no temporary or fallback profile: without a successful load there is no
+	data at all.
+
+	  loading  bounded automatic attempts are running
+	  paused   no save confirmed for leaseTimeout; data is kept and saving is
+	           tried every pausedSaveInterval, with no limit while the player
+	           stays, because giving up would lose progress
+	  failed   no data in memory; waits for the player to retry or leave
+
+	Leaving "paused" takes a confirmed save that is both recent (it started
+	less than leaseTimeout ago) and complete (it wrote exactly the data now in
+	memory). A request that errors never counts, even if it was applied.
+
+	Every store request of a player is serialized. Time and scheduling are
+	injected so that failure scenarios can be tested.
+]]
+
+local SessionStore = require(script.Parent.SessionStore)
+
+export type Config = {
+	loadDelays: { number }, -- waits between load attempts: attempts = #delays + 1
+	releaseDelays: { number }, -- same, for the final save
+	jitter: number, -- each wait is stretched by up to this fraction
+	retryCooldown: number, -- minimum time before a manual retry
+	autosaveInterval: number,
+	pausedSaveInterval: number,
+	leaseTimeout: number, -- must be shorter than the store's lock timeout
+}
+
+export type Dependencies = {
+	store: SessionStore.SessionStore,
+	validate: (data: unknown) -> string?,
+	config: Config,
+	clock: () -> number, -- monotonic seconds
+	sleep: (seconds: number) -> (),
+	spawn: (callback: () -> ()) -> (),
+	random: () -> number, -- [0, 1]
+	newSessionId: () -> string,
+	keyFor: (userId: number) -> string,
+	onChanged: (userId: number) -> (),
+	onLoaded: (draft: any) -> (), -- mutator applied after each load
+	log: (message: string) -> (),
+}
+
+export type Status = "loading" | "ready" | "paused" | "failed"
+
+export type View = {
+	status: Status,
+	reason: string?,
+	retryIn: number?,
+	data: any,
+}
+
+type Record = {
+	userId: number,
+	key: string,
+	sessionId: string,
+	status: Status,
+	reason: string?,
+	data: any, -- frozen; nil unless loaded
+	retryAt: number,
+	confirmedAt: number, -- start of the last successful write
+	attemptedAt: number,
+	busy: boolean, -- a store request is in progress
+	closing: boolean,
+	updating: boolean,
+	ambiguous: boolean, -- a failed load may have left our lock behind
+}
+
+local BUSY_POLL = 0.1
+
+local PlayerSessions = {}
+
+local function deepCopy(value: any): any
+	if type(value) ~= "table" then
+		return value
+	end
+	local copy = {}
+	for key, child in value do
+		copy[key] = deepCopy(child)
+	end
+	return copy
+end
+
+local function deepFreeze(value: any): any
+	if type(value) == "table" and not table.isfrozen(value) then
+		for _, child in value do
+			deepFreeze(child)
+		end
+		table.freeze(value)
+	end
+	return value
+end
+
+function PlayerSessions.new(dependencies: Dependencies)
+	local config = dependencies.config
+	local store = dependencies.store
+	local clock = dependencies.clock
+	local sleep = dependencies.sleep
+	local log = dependencies.log
+
+	local records: { [number]: Record } = {}
+	local pending: { [number]: {} } = {} -- opens waiting for a previous record
+	local shuttingDown = false
+
+	local sessions = {}
+
+	local function notify(record: Record)
+		if records[record.userId] == record and not record.closing then
+			local ok, message = pcall(dependencies.onChanged, record.userId)
+			if not ok then
+				log(`onChanged failed for {record.userId}: {message}`)
+			end
+		end
+	end
+
+	local function setStatus(record: Record, status: Status, reason: string?)
+		record.status = status
+		record.reason = reason
+		notify(record)
+	end
+
+	local function fail(record: Record, reason: string)
+		record.data = nil
+		record.retryAt = clock() + config.retryCooldown
+		setStatus(record, "failed", reason)
+	end
+
+	local function leaseValid(record: Record): boolean
+		return clock() - record.confirmedAt < config.leaseTimeout
+	end
+
+	local function pause(record: Record)
+		log(`no confirmed save for {record.userId}; progress paused`)
+		setStatus(record, "paused", "unsaved")
+	end
+
+	local function checkLease(record: Record)
+		if record.status == "ready" and not leaseValid(record) then
+			pause(record)
+		end
+	end
+
+	local function withLock(record: Record, callback: () -> ())
+		while record.busy do
+			sleep(BUSY_POLL)
+		end
+		record.busy = true
+		local ok, message = pcall(callback)
+		record.busy = false
+		if not ok then
+			error(message, 0)
+		end
+	end
+
+	local function waitFor(delay: number)
+		sleep(delay * (1 + dependencies.random() * config.jitter))
+	end
+
+	-- Applies mutator to a copy and swaps it in only if everything succeeds.
+	local function apply(record: Record, mutator: (draft: any) -> ())
+		if record.updating then
+			error("update must not be called from inside a mutator", 0)
+		end
+		local draft = deepCopy(record.data)
+
+		record.updating = true
+		local thread = coroutine.create(mutator)
+		local ok, message = coroutine.resume(thread, draft)
+		record.updating = false
+
+		if not ok then
+			error(`mutator failed: {message}`, 0)
+		end
+		if coroutine.status(thread) ~= "dead" then
+			task.cancel(thread)
+			error("mutator must not yield", 0)
+		end
+		local problem = dependencies.validate(draft)
+		if problem then
+			error(`mutator produced invalid data: {problem}`, 0)
+		end
+
+		-- Copied again so no outside reference can reach the stored table.
+		record.data = deepFreeze(deepCopy(draft))
+	end
+
+	local function loadRound(record: Record)
+		setStatus(record, "loading", nil)
+		local attempts = #config.loadDelays + 1
+		local reason = "unavailable"
+
+		for attempt = 1, attempts do
+			local result: SessionStore.Result? = nil
+			withLock(record, function()
+				if record.closing then
+					return
+				end
+				local startedAt = clock()
+				local response = store.acquire(record.key, record.userId, record.sessionId)
+				result = response
+				if response.ok then
+					-- Stored inside the lock so close() always sees it.
+					record.data = deepFreeze(response.data)
+					record.confirmedAt = startedAt
+					record.attemptedAt = startedAt
+				elseif response.reason == "unavailable" then
+					record.ambiguous = true
+				end
+			end)
+
+			if record.closing or not result then
+				return
+			end
+
+			if result.ok then
+				local applied, message = pcall(apply, record, dependencies.onLoaded)
+				if not applied then
+					log(`onLoaded failed for {record.userId}: {message}`)
+				end
+				-- A very slow load must not open with an expired lease.
+				if leaseValid(record) then
+					setStatus(record, "ready", nil)
+				else
+					pause(record)
+				end
+				return
+			end
+
+			reason = result.reason or "unavailable"
+			log(`load {attempt}/{attempts} for {record.userId} failed: {reason} {result.detail or ""}`)
+
+			-- Retrying cannot repair a record this server does not accept.
+			if reason ~= "unavailable" and reason ~= "locked" then
+				break
+			end
+			if attempt < attempts then
+				waitFor(config.loadDelays[attempt])
+				if record.closing then
+					return
+				end
+			end
+		end
+
+		fail(record, reason)
+	end
+
+	-- Loads a player's data. Yields until ready or failed.
+	function sessions.open(userId: number)
+		if shuttingDown then
+			return
+		end
+		local token = {}
+		pending[userId] = token
+
+		-- A quick rejoin must wait for the previous final save.
+		while records[userId] do
+			if not records[userId].closing then
+				pending[userId] = nil
+				return
+			end
+			sleep(BUSY_POLL)
+			if pending[userId] ~= token then
+				return
+			end
+		end
+		pending[userId] = nil
+		if shuttingDown then
+			return
+		end
+
+		local record: Record = {
+			userId = userId,
+			key = dependencies.keyFor(userId),
+			sessionId = dependencies.newSessionId(),
+			status = "loading",
+			reason = nil,
+			data = nil,
+			retryAt = 0,
+			confirmedAt = 0,
+			attemptedAt = 0,
+			busy = false,
+			closing = false,
+			updating = false,
+			ambiguous = false,
+		}
+		records[userId] = record
+		loadRound(record)
+	end
+
+	-- A new round of attempts, only from "failed" and after the cooldown.
+	-- Returns false when refused; otherwise yields like open().
+	function sessions.retry(userId: number): boolean
+		local record = records[userId]
+		if shuttingDown or not record or record.closing then
+			return false
+		end
+		if record.status ~= "failed" or clock() < record.retryAt then
+			return false
+		end
+		loadRound(record)
+		return true
+	end
+
+	function sessions.view(userId: number): View?
+		local record = records[userId]
+		if not record or record.closing then
+			return nil
+		end
+		checkLease(record)
+		return {
+			status = record.status,
+			reason = record.reason,
+			retryIn = if record.status == "failed" then math.max(0, record.retryAt - clock()) else nil,
+			data = record.data,
+		}
+	end
+
+	-- Read-only data, available only while progress may change.
+	function sessions.get(userId: number): any
+		local record = records[userId]
+		if not record or record.closing then
+			return nil
+		end
+		checkLease(record)
+		return if record.status == "ready" then record.data else nil
+	end
+
+	-- The only way to change progress. All or nothing: returns false without
+	-- running mutator unless ready; raises, changing nothing, if mutator
+	-- errors, yields or produces invalid data.
+	function sessions.update(userId: number, mutator: (draft: any) -> ()): boolean
+		local record = records[userId]
+		if not record or record.closing then
+			return false
+		end
+		checkLease(record)
+		if record.status ~= "ready" then
+			return false
+		end
+		apply(record, mutator)
+		notify(record)
+		return true
+	end
+
+	function sessions.save(userId: number)
+		local record = records[userId]
+		if not record then
+			return
+		end
+		withLock(record, function()
+			if record.closing or record.data == nil then
+				return
+			end
+			local startedAt = clock()
+			record.attemptedAt = startedAt
+			-- update() may swap record.data while the request is in progress.
+			local snapshot = record.data
+			local result = store.save(record.key, record.userId, record.sessionId, snapshot)
+
+			if result.ok then
+				record.confirmedAt = startedAt
+				if record.status ~= "paused" then
+					checkLease(record)
+				elseif record.data == snapshot and leaseValid(record) then
+					setStatus(record, "ready", nil)
+				end
+				-- Otherwise it stays paused until the next save confirms all.
+			elseif result.reason == "unavailable" then
+				log(`save for {userId} failed: {result.detail or ""}`)
+				checkLease(record)
+			else
+				-- This server may not write anymore: its copy is discarded.
+				log(`save for {userId} refused: {result.reason} {result.detail or ""}`)
+				fail(record, result.reason or "lost")
+			end
+		end)
+	end
+
+	-- Call every few seconds: enforces leases and runs due saves.
+	function sessions.tick()
+		for userId, record in records do
+			if record.closing or record.data == nil then
+				continue
+			end
+			checkLease(record)
+			local interval = if record.status == "paused"
+				then config.pausedSaveInterval
+				else config.autosaveInterval
+			if not record.busy and clock() - record.attemptedAt >= interval then
+				record.attemptedAt = clock()
+				dependencies.spawn(function()
+					sessions.save(userId)
+				end)
+			end
+		end
+	end
+
+	-- Final request(s) of a record: save and unlock, or only unlock.
+	local function release(record: Record)
+		local hasData = record.data ~= nil
+		if not hasData and not record.ambiguous then
+			return
+		end
+		local attempts = #config.releaseDelays + 1
+		for attempt = 1, attempts do
+			local result = store.release(record.key, record.userId, record.sessionId, record.data)
+			if result.ok then
+				return
+			end
+			if result.reason ~= "unavailable" then
+				if hasData then
+					log(`final save for {record.userId} not confirmed: {result.reason} {result.detail or ""}`)
+				end
+				return
+			end
+			if attempt < attempts then
+				waitFor(config.releaseDelays[attempt])
+			end
+		end
+		log(`final request for {record.userId} gave up after {attempts} attempts`
+			.. (if hasData then "; changes since the last save may be lost" else ""))
+	end
+
+	-- Saves, unlocks and forgets a player. Yields until done.
+	function sessions.close(userId: number)
+		pending[userId] = nil
+		local record = records[userId]
+		if not record then
+			return
+		end
+		if record.closing then
+			while records[userId] == record do
+				sleep(BUSY_POLL)
+			end
+			return
+		end
+		record.closing = true
+
+		local ok, message = pcall(withLock, record, function()
+			release(record)
+		end)
+		if not ok then
+			log(`close failed for {userId}: {message}`)
+		end
+		records[userId] = nil
+	end
+
+	-- For server shutdown. Closes everyone in parallel and refuses new loads.
+	function sessions.closeAll()
+		shuttingDown = true
+		table.clear(pending)
+		local userIds = {}
+		for userId in records do
+			table.insert(userIds, userId)
+		end
+		for _, userId in userIds do
+			dependencies.spawn(function()
+				sessions.close(userId)
+			end)
+		end
+		while next(records) do
+			sleep(BUSY_POLL)
+		end
+	end
+
+	return table.freeze(sessions)
+end
+
+return table.freeze(PlayerSessions)

@@ -1,0 +1,3 @@
+# Place and model files must never be line-ending converted or text merged
+*.rbxl binary
+*.rbxm binary
