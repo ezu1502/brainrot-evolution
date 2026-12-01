@@ -13,6 +13,11 @@ decisões tomadas, ideias provisórias e pontos em aberto.
 `rojo build` gera um place só com o que está em `default.project.json`, **sem o
 mapa**. Não substitua `brainrot-map.rbxl` pelo resultado.
 
+**Salvar o mapa depois que o Rojo sincronizou grava também os scripts dentro do
+`.rbxl`.** Essas cópias não são a fonte do código (que está em `src` e `tests`),
+envelhecem e rodam se o arquivo for aberto sem o Rojo. Antes de commitar o mapa,
+confira o que mudou nele; o Git não mostra o conteúdo de um arquivo binário.
+
 ### Problemas conhecidos do Rojo
 
 - **O `rojo serve` fecha com erro em `change_processor.rs`** (visto na 7.7.1,
@@ -59,7 +64,8 @@ Valor não negativo `m * 10^e`, em tabela imutável sem metatable.
 | `Schema` | Formato dos dados, validação e migrações |
 | `SessionStore` | Trava de sessão e escrita atômica; não repete nem espera |
 | `PlayerSessions` | Estados, tentativas, autosave e saída do jogador |
-| `PlayerDataService` | API para o jogo e ligação com o Roblox |
+| `PlayerDataRuntime` | Lógica do serviço (jogadores, remotes, desligamento, `UpdateAsync`), com dependências injetadas |
+| `PlayerDataService` | API para o jogo; só liga o runtime ao Roblox. **Único módulo que alcança DataStores** |
 | `Config` | Todos os prazos, com verificação das relações entre eles |
 
 Para outras partes do servidor: `get(player)` retorna dados somente leitura, ou
@@ -120,19 +126,39 @@ o nome do DataStore.
 Em um place não publicado, ou sem acesso do Studio à API, o jogo fica
 bloqueado na tela de falha. Isso é intencional.
 
-### Teste de persistência real (pendente)
+### Teste de persistência real: **PENDENTE, nunca executado**
 
-Publique como uma **experiência separada**, não como outro place da mesma
-experiência: places de uma mesma experiência compartilham DataStores.
+Até aqui, tudo foi verificado com armazenamento **simulado** ou em um place sem
+publicação (só o caminho de falha). Nenhuma leitura ou escrita de um DataStore
+real foi validada. Em especial, não foram confirmados: carregar, salvar, liberar
+a trava, o retorno do `UpdateAsync` (que o serviço exige para confirmar uma
+escrita), os tempos reais e o `BindToClose`. **A fase 2 espera este teste.**
 
-1. Faça uma cópia de `brainrot-map.rbxl` **fora do repositório** e abra a cópia,
-   para que o arquivo original não seja salvo nem associado ao place de teste.
-2. Com `rojo serve` rodando, conecte o plugin e confira o código no Explorer
-   **antes de publicar**: o place publicado leva o que está no Studio.
-3. *File → Publish to Roblox As*, criando uma experiência nova e privada.
-4. Habilite *Game Settings → Security → Enable Studio Access to API Services*.
+> Com o acesso à API habilitado, **qualquer Play grava dados reais**, mesmo um
+> Play feito para outra coisa. Use somente a experiência de teste.
 
-Para ver o registro gravado, rode no contexto do servidor, durante o Play:
+#### Preparação
+
+Use uma **experiência separada**: places de uma mesma experiência compartilham
+DataStores. Se ela já estiver publicada, confira os itens 3 a 5 e **publique a
+versão atual** (*File → Publish to Roblox*): a versão publicada não acompanha o
+Rojo sozinha.
+
+1. Faça uma cópia de `brainrot-map.rbxl` **fora do repositório** e abra a cópia.
+2. *File → Publish to Roblox As*, criando uma experiência nova e privada.
+3. Habilite *Game Settings → Security → Enable Studio Access to API Services*.
+4. Rode `rojo serve`, conecte o plugin e confira o código no Explorer. Para o
+   jogo publicado (cenário 3), publique **depois** dessa conferência.
+5. Não salve o place de teste por cima do `brainrot-map.rbxl` do repositório.
+
+#### Como ler o resultado
+
+Um carregamento bem-sucedido **não gera log**. O sinal é a tela de bloqueio
+sumir, sem avisos `[PlayerData]` no Output. Cada tentativa que falha gera
+`[PlayerData] load N/5 ... failed: <motivo>`.
+
+Para ver o registro, durante o Play, no contexto do **servidor** (aguarde 5 s
+após uma escrita, por causa do cache de leitura):
 
 ```lua
 local store = game:GetService("DataStoreService"):GetDataStore("PlayerData")
@@ -140,27 +166,127 @@ local record = store:GetAsync("player_" .. game.Players:GetPlayers()[1].UserId)
 print(game:GetService("HttpService"):JSONEncode(record))
 ```
 
-Verifique:
+`session` presente significa trava ativa; ausente, trava liberada.
 
-1. Entrar, sair e entrar de novo mantém `data.meta.createdAt`. A contagem
-   `data.meta.sessionCount` sobe 1 por entrada; ela só aparece no registro após
-   o autosave (60 s) ou o save de saída.
-2. Parar o Play grava e libera a trava: o próximo Play carrega sem espera.
-3. Reentrar rapidamente em outro servidor, no jogo publicado.
-4. Encerrar o processo sem salvar: o jogador fica bloqueado até a trava expirar
-   e depois recupera o último save.
-5. Um registro alterado manualmente para um formato inválido bloqueia o jogador
-   e permanece intacto.
+#### Cenários
+
+| # | Passos | Passa se |
+|---|---|---|
+| 1 | Play pela primeira vez; ver o registro | Tela some; há `session`; `schemaVersion` é 1 |
+| 2 | Ficar mais de 70 s em Play; ver o registro | `data.meta.sessionCount` aparece atualizado e `session.updatedAt` avança (autosave) |
+| 3 | No jogo publicado, no cliente do Roblox, sair e entrar imediatamente, várias vezes | Sempre carrega (no máximo após novas tentativas); `createdAt` não muda; `sessionCount` não volta atrás |
+| 4 | Stop e novo Play | Carrega sem aviso `[PlayerData] load`; `createdAt` igual; `sessionCount` +1 |
+| 5 | Trava abandonada (abaixo) | Bloqueado com `locked`; carrega após 300 s com os mesmos dados |
+| 6 | Registro inválido (abaixo) | Uma única tentativa com `corrupt`; registro intacto; carrega após restaurar |
+
+O cenário 3 não garante que o Roblox use outro servidor. Para confirmar, compare
+`game.JobId` entre as entradas.
+
+#### Cenários 5 e 6: editar o registro de teste
+
+Rode **somente na experiência de teste, com o Play parado**, na Command Bar. Os
+comandos recusam agir fora do estado esperado. Eles foram ensaiados contra um
+armazenamento falso, **não** contra um DataStore real.
+
+```lua
+local store = game:GetService("DataStoreService"):GetDataStore("PlayerData")
+local key = "player_" .. game:GetService("StudioService"):GetUserId()
+
+local function edit(change)
+	store:UpdateAsync(key, function(record, info)
+		change(record)
+		return record, info:GetUserIds(), info:GetMetadata()
+	end)
+end
+
+-- Cenário 5: imita a trava deixada por um servidor que caiu.
+edit(function(record)
+	assert(record and record.session == nil, "trava ativa ou registro inexistente")
+	record.session = { id = "teste-abandonada", updatedAt = os.time() }
+end)
+```
+
+Depois entre em Play. Não há o que restaurar: após 300 s, "Tentar novamente"
+assume a trava. Isso testa a expiração, mas não simula a perda de dados desde o
+último autosave em uma queda real.
+
+Para o cenário 6, use a mesma preparação (`store`, `key`, `edit`) e:
+
+```lua
+edit(function(record)
+	assert(record and record.session == nil and record.schemaVersion == 1, "estado inesperado")
+	record.schemaVersion = "teste-corrompido"
+end)
+```
+
+Entre em Play, confira o bloqueio e que o registro não mudou, pare o Play e
+**restaure**:
+
+```lua
+edit(function(record)
+	assert(record and record.schemaVersion == "teste-corrompido", "nada a restaurar")
+	record.schemaVersion = 1
+end)
+```
+
+(`1` é o `Schema.VERSION` atual; ajuste se ele tiver mudado.)
+
+A pausa por falha ao salvar não tem roteiro real: não há forma confiável de
+provocar a indisponibilidade do DataStore. Ela está coberta só por simulação.
 
 ## Testes
 
-Com o Rojo sincronizado, entre em Play e rode no contexto do **servidor**:
+Os testes não usam DataStore. Novos casos vão em
+`tests/Cases/<Modulo>_Test.luau`. O filtro opcional escolhe pelo nome do módulo
+de teste, por exemplo `("BigNum")`.
+
+**Em modo de edição, sem Play (recomendado):** os scripts do jogo não rodam,
+então nada é salvo. Na Command Bar:
 
 ```lua
-require(game.ServerStorage.UnitTest.RunUnitTest)()
+require(game.ServerStorage.UnitTest.RunIsolated)()
 ```
 
-O primeiro argumento opcional filtra pelo nome do módulo de teste, por exemplo
-`("BigNum")`. Novos casos vão em `tests/Cases/<Modulo>_Test.luau`.
+O `RunIsolated` compila o código **atual** de cada módulo a cada execução. Não
+use o `RunUnitTest` direto em modo de edição: ali o `require` guarda módulos
+entre execuções e a suíte pode aprovar código antigo. A exceção é o próprio
+`RunIsolated`: se ele mudar, reabra o place.
+
+**Em Play, no contexto do servidor:**
+`require(game.ServerStorage.UnitTest.RunUnitTest)()`. O jogo também roda; com o
+acesso à API habilitado, isso **grava dados reais**.
+
+Confira no total se os casos novos foram executados, e no Explorer se o Rojo
+entregou as mudanças.
+
+### Integração dos dados do jogador
+
+`PlayerDataIntegration_Test` executa o `PlayerDataRuntime` de produção, iniciado
+pelo `Bootstrap`, com jogadores, remotes, desligamento, relógio e DataStore
+falsos (os valores passam pelo JSON do Roblox). Cobre entrar, carregar, alterar,
+salvar, sair, voltar em outro servidor, trava, falhas, pausa e desligamento.
+
+**Não cobre:** o DataStore real, os eventos reais de `Players` e `BindToClose`,
+os `RemoteEvent` reais, o cliente, nem as poucas linhas de ligação em
+`PlayerDataService` (conferidas só pela análise de tipos).
+
+### Análise de tipos
+
+A referência é o **novo verificador** (`LuauSolverV2`), no qual `src` passa sem
+diagnósticos (`luau-lsp` 1.70.1). Os arquivos de `tests` não são `--!strict` e
+não são analisados.
+
+```bash
+rojo sourcemap default.project.json --include-non-scripts --output sourcemap.json
+luau-lsp analyze --flag:LuauSolverV2=true --sourcemap=sourcemap.json --definitions=<globalTypes.d.luau> src
+```
+
+O verificador **antigo não passa**: ele não entende o modificador `read`, usado
+para declarar campos somente leitura, e a partir daí deixa de reconhecer os
+tipos inteiros. Um editor configurado com ele mostrará muitos erros que o novo
+não aponta; habilite o novo verificador no editor.
+
+`Main.server` e `Main.client` ainda usam `:: any` ao montar a lista do
+`Bootstrap`, então a análise não confere essas ligações.
 
 O Roblox trata números subnormais (abaixo de cerca de `2.2e-308`) como zero.
