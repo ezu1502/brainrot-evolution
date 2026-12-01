@@ -21,10 +21,10 @@
 local FORMAT = "BrainrotProfile"
 
 export type Schema = {
-	VERSION: number,
-	migrations: { [number]: (data: any) -> any },
-	default: (now: number) -> any,
-	validate: (data: unknown) -> string?,
+	read VERSION: number,
+	read migrations: { [number]: (data: any) -> any },
+	read default: (now: number) -> any,
+	read validate: (data: unknown) -> string?,
 }
 
 export type Dependencies = {

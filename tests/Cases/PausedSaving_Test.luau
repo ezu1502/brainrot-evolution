@@ -315,4 +315,57 @@ return function(t)
 		expect.truthy(with({}, { releaseDelays = { 10, 20 } }))
 		expect.truthy(with({}, { leaseTimeout = 0 / 0 }))
 	end)
+
+	t.test("reports every missing or non-numeric timing instead of accepting it", function()
+		local function broken(mutate)
+			local config = {
+				lockTimeout = Config.lockTimeout,
+				tickSeconds = Config.tickSeconds,
+				sessions = table.clone(Config.sessions),
+			}
+			mutate(config)
+			return config
+		end
+		local top = { "lockTimeout", "tickSeconds" }
+		local session = {
+			"loadDelays",
+			"releaseDelays",
+			"jitter",
+			"retryCooldown",
+			"autosaveInterval",
+			"pausedSaveInterval",
+			"leaseTimeout",
+		}
+		local problems = {}
+		local function check(label, config)
+			local ok, reason = pcall(Config.validate, config)
+			if not ok then
+				table.insert(problems, label .. " raised")
+			elseif reason == nil then
+				table.insert(problems, label .. " accepted")
+			end
+		end
+		for _, value in { "nil", "text" } do
+			local replacement = if value == "text" then "10" else nil
+			for _, name in top do
+				check(name .. "=" .. value, broken(function(config)
+					config[name] = replacement
+				end))
+			end
+			for _, name in session do
+				check(name .. "=" .. value, broken(function(config)
+					config.sessions[name] = replacement
+				end))
+			end
+		end
+		for _, name in { "loadDelays", "releaseDelays" } do
+			for label, list in { negative = { -1 }, text = { "2" }, nan = { 0 / 0 } } do
+				check(name .. " " .. label, broken(function(config)
+					config.sessions[name] = list
+				end))
+			end
+		end
+		table.sort(problems)
+		expect.equal(table.concat(problems, "; "), "")
+	end)
 end

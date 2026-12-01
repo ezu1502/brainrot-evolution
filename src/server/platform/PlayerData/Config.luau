@@ -37,29 +37,73 @@ local Config = {
 	LEASE_MARGIN = LEASE_MARGIN,
 }
 
--- Returns nil when the values are safe together, otherwise the reason.
-function Config.validate(config: {
-	lockTimeout: number,
-	tickSeconds: number,
-	sessions: PlayerSessions.Config,
-}): string?
+export type Timings = {
+	read lockTimeout: number,
+	read tickSeconds: number,
+	read sessions: PlayerSessions.Config,
+}
+
+local function finiteNumber(value: unknown): number?
+	if type(value) == "number" and value == value and math.abs(value) < math.huge then
+		return value
+	end
+	return nil
+end
+
+-- Type and range of each value, so the relations below can rely on them.
+local function findInvalidValue(config: Timings): string?
 	local s = config.sessions
-	local positive = {
-		lockTimeout = config.lockTimeout,
-		tickSeconds = config.tickSeconds,
-		retryCooldown = s.retryCooldown,
-		autosaveInterval = s.autosaveInterval,
-		pausedSaveInterval = s.pausedSaveInterval,
-		leaseTimeout = s.leaseTimeout,
+	if type(s) ~= "table" then
+		return "sessions is missing"
+	end
+
+	-- A list of pairs: keyed by name, a missing (nil) value would vanish.
+	local positive: { { name: string, value: unknown } } = {
+		{ name = "lockTimeout", value = config.lockTimeout },
+		{ name = "tickSeconds", value = config.tickSeconds },
+		{ name = "retryCooldown", value = s.retryCooldown },
+		{ name = "autosaveInterval", value = s.autosaveInterval },
+		{ name = "pausedSaveInterval", value = s.pausedSaveInterval },
+		{ name = "leaseTimeout", value = s.leaseTimeout },
 	}
-	for name, value in positive do
-		if not (value > 0) then
-			return `{name} must be positive`
+	for _, entry in positive do
+		local value = finiteNumber(entry.value)
+		if not value or value <= 0 then
+			return `{entry.name} must be a positive number`
 		end
 	end
-	if not (s.jitter >= 0) then
-		return "jitter must not be negative"
+	local jitter = finiteNumber(s.jitter)
+	if not jitter or jitter < 0 then
+		return "jitter must be a number >= 0"
 	end
+
+	local lists: { { name: string, value: { number } } } = {
+		{ name = "loadDelays", value = s.loadDelays },
+		{ name = "releaseDelays", value = s.releaseDelays },
+	}
+	for _, entry in lists do
+		local list = entry.value
+		if type(list) ~= "table" then
+			return `{entry.name} must be a list`
+		end
+		for _, item in list do
+			local delay = finiteNumber(item)
+			if not delay or delay < 0 then
+				return `{entry.name} must contain only numbers >= 0`
+			end
+		end
+	end
+	return nil
+end
+
+-- Returns nil when the values are safe together, otherwise the reason.
+function Config.validate(config: Timings): string?
+	local invalid = findInvalidValue(config)
+	if invalid then
+		return invalid
+	end
+
+	local s = config.sessions
 	if s.leaseTimeout + LEASE_MARGIN > config.lockTimeout then
 		return `leaseTimeout must be at least {LEASE_MARGIN} s shorter than lockTimeout`
 	end

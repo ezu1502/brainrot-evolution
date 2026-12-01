@@ -26,14 +26,15 @@
 
 local SessionStore = require(script.Parent.SessionStore)
 
+-- Only read here, so frozen tables are accepted.
 export type Config = {
-	loadDelays: { number }, -- waits between load attempts: attempts = #delays + 1
-	releaseDelays: { number }, -- same, for the final save
-	jitter: number, -- each wait is stretched by up to this fraction
-	retryCooldown: number, -- minimum time before a manual retry
-	autosaveInterval: number,
-	pausedSaveInterval: number,
-	leaseTimeout: number, -- must be shorter than the store's lock timeout
+	read loadDelays: { number }, -- waits between load attempts: attempts = #delays + 1
+	read releaseDelays: { number }, -- same, for the final save
+	read jitter: number, -- each wait is stretched by up to this fraction
+	read retryCooldown: number, -- minimum time before a manual retry
+	read autosaveInterval: number,
+	read pausedSaveInterval: number,
+	read leaseTimeout: number, -- must be shorter than the store's lock timeout
 }
 
 export type Dependencies = {
