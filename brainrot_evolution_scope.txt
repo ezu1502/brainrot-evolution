@@ -1,6 +1,7 @@
 BRAINROT EVOLUTION
 ESPECIFICAÇÃO PRELIMINAR DO JOGO
 Versão de trabalho — 29/11/2026 (core consolidado)
+Atualizado em 01/12/2026 (stages, Brainrots, mapa, pads, roleta, códigos e direção visual). Este documento registra somente as decisões vigentes.
 
 IMPORTANTE
 Este documento registra as decisões e ideias discutidas até agora. NÃO é um prompt de implementação para Claude Code. Ainda há pontos em aberto e várias mecânicas precisam ser detalhadas. A intenção é preservar o contexto para continuar o planejamento em outra conversa.
@@ -46,7 +47,7 @@ REBIRTH
 NÚMEROS GRANDES
 - Há intenção de suportar valores enormes, potencialmente muito além dos limites normais de números do Luau.
 - Decisão atual: usar uma representação de dois componentes, N = mantissa * 10^expoente. Não há necessidade atual de tiers adicionais ou de representar números como googolplex; o escopo esperado do jogo não exige essa complexidade.
-- Direção técnica discutida: mantissa em double e expoente em inteiro de 64 bits (int64_t), com normalização consistente.
+- Decisão aprovada em 30/11/2026: mantissa em double e expoente como número inteiro do Luau dentro da faixa de precisão segura (±(2^53 − 1)), com normalização consistente. Isso substitui a ideia inicial de int64, que o Luau não representa nativamente; o alcance continua muito além do necessário.
 - A implementação precisará tratar zero, soma, multiplicação, divisão, comparação, normalização e formatação. As operações devem evitar overflow/conversões inseguras e preservar a maior precisão prática possível.
 - A representação permite expoentes muito maiores do que os suportados por double convencional, mas a precisão da mantissa continuará limitada pela precisão numérica disponível. Não é precisão arbitrária.
 - Não implementar tiers adicionais preventivamente; revisitar somente se a progressão real do jogo justificar.
@@ -57,8 +58,11 @@ NÚMEROS GRANDES
 
 ESTRUTURA DOS ESTÁGIOS
 - Os estágios são organizados sequencialmente, como uma fila.
-- Completar um estágio desbloqueia o próximo.
+- O único mecanismo para avançar do Stage X para o Stage X+1 é derrotar todos os inimigos do Stage atual.
 - O jogador pode entrar em estágios acima do seu nível de poder, mas terá dificuldade e poderá morrer.
+- Cada Stage é uma sala aproximadamente quadrada.
+- Estágios ainda não alcançados não precisam existir fisicamente no mapa.
+- Os Stages são fisicamente compartilhados entre os jogadores. Cada jogador tem sua própria visualização e suas próprias instâncias de inimigos: os inimigos de um jogador são invisíveis para os demais, e cada um enfrenta a própria horda, independentemente de haver outros jogadores na mesma sala.
 - A dificuldade aumenta conforme o número do estágio.
 - Cada estágio contém uma pequena horda de aproximadamente 5 a 8 inimigos.
 - É necessário derrotar todos os inimigos para completar o estágio.
@@ -73,14 +77,40 @@ PROGRESSÃO EM UMA JORNADA
 - A recompensa pendente não precisa ser resgatada estágio por estágio; o pad faz o resgate acumulado.
 - Se o jogador morrer antes de usar o Return Pad, perde todos os troféus pendentes daquela jornada.
 - Ao morrer, o jogador reaparece no spawn. A penalidade definida é perder os troféus ainda não resgatados; não foi definida outra perda de recursos.
-- Não é necessário caminhar de volta por todos os estágios; há teleporte.
+- Para resgatar, não é necessário caminhar de volta até o spawn: o Return Pad teleporta o jogador.
 
-TELEPORTE E ACESSO A ESTÁGIOS
-- Um Game Pass pago permite teleportar para qualquer estágio já completado.
-- Para estágios ainda não completados, o jogador pode pagar Robux para desbloquear/acessar antecipadamente.
-- O preço para desbloquear estágios futuros aumenta linearmente conforme o número do estágio.
-- Desbloquear/acessar antecipadamente um estágio não deve conceder automaticamente as recompensas por completá-lo.
-- Ainda falta detalhar como o desbloqueio antecipado funciona na prática e como ele se relaciona com o progresso normal.
+RETURN PADS NO MAPA
+- Os Return Pads ficam junto à parede da saída, próximos à passagem para o próximo Stage (disposição exata abaixo).
+- O pad gratuito deve ser o mais acessível e visualmente reconhecível.
+- Os pads pagos não devem obstruir a passagem nem provocar interações acidentais.
+- Disposição aprovada: os três pads ficam junto à parede da saída, no piso, com o mesmo tamanho e moldura. Vista de frente para a saída, o gratuito fica sozinho à direita, e o 2x e o 10x ficam lado a lado à esquerda. Não há nicho nem área separada.
+- Cores: gratuito em amarelo; 2x em magenta; 10x em ciano. Cada pad também traz o texto da categoria (RETURN, 2x, 10x).
+
+FUGA DE COMBATE
+- O jogador pode fugir de um combate.
+- Enquanto a horda de um Stage não for derrotada, a única forma de sair da sala é voltar fisicamente ao Stage anterior. O Return Pad da sala em que o jogador está lutando não pode ser usado para fugir.
+- A passagem para o Stage anterior permanece acessível durante o combate.
+- Os inimigos ficam confinados ao próprio Stage: podem perseguir o jogador dentro da sala, mas não saem dela. O jogador não recebe dano dos inimigos depois de sair da sala.
+- Quando o jogador abandona o combate, a horda é reiniciada. Fugir não conclui o Stage.
+- Quem foge e pisa no Return Pad do Stage anterior recebe a recompensa daquele pad, isto é, os troféus pendentes dos Stages concluídos na jornada. Como o Stage abandonado não foi concluído, a recompensa é naturalmente menor; o jogo não aplica nenhuma redução adicional.
+- Quem foge do Stage 1 volta para a praça e não ganha nada.
+
+JORNADA
+- As hordas só aparecem quando o jogador entra em um Stage pela primeira vez desde o último retorno ou quando inicia deliberadamente uma nova tentativa naquele Stage.
+- Voltar de um Stage para o anterior durante a mesma jornada não ativa uma nova horda.
+- Stages concluídos podem ser rejogados; a conclusão anterior não impede novas tentativas.
+- Durante uma jornada, a HUD bloqueia o teleporte, para evitar exploits e inconsistências.
+- Usar um Return Pad encerra a jornada e resgata os troféus pendentes.
+- Morrer encerra a jornada e descarta os troféus pendentes.
+- Desconectar durante uma jornada não concede os troféus pendentes.
+- PENDENTE: como o jogador inicia deliberadamente uma nova tentativa; se vencer de novo o mesmo Stage na mesma jornada soma troféus outra vez; o que acontece com a jornada quando o jogador volta a pé até a praça a partir de um Stage posterior ao 1.
+
+TELEPORTE A ESTÁGIOS
+- O jogador pode se teleportar gratuitamente para qualquer Stage anterior ao último que concluiu. Exemplo: quem concluiu o Stage 30 pode escolher qualquer Stage entre o 1 e o 29.
+- O teleporte não concede conclusão nem recompensas.
+- O destino é escolhido em um seletor de Stages acessível pela HUD. Não há ponto físico para isso; o portal da praça é apenas a entrada visual dos Stages.
+- Durante uma jornada, o teleporte fica bloqueado (ver "Jornada").
+- PENDENTE (monetização ligada aos Stages): o destino do Game Pass de teleporte e da compra com Robux relacionada ao acesso a Stages ainda será definido. Nenhum benefício substituto está definido.
 
 COMBATE
 - O jogador ataca clicando.
@@ -186,8 +216,7 @@ OBTENÇÃO E OBJETIVO
   - Pad pago: 10x troféus.
 - Exemplo ilustrativo: se a recompensa base for 10 troféus, os pads pagariam 10, 20 ou 100.
 - Ainda não foi definido se os pads 2x/10x serão Game Passes permanentes, Developer Products ou outro formato.
-- Game Pass de teleporte para todos os estágios já completados.
-- Compra com Robux para desbloquear/acessar estágios ainda não completados; preço cresce linearmente com o estágio.
+- PENDENTE: destino dos produtos de monetização ligados aos Stages (Game Pass de teleporte e compra de acesso a Stages). Ver "Teleporte a Estágios", seção 3. Nenhum benefício substituto está definido.
 - Ovos especiais de pets por Robux.
 - Slots de pets 6 a 8 por Robux.
 - Giros extras da roleta por Robux.
@@ -215,8 +244,13 @@ AFK
 - Tempo desconectado não foi definido como tempo válido de jogo.
 
 ======================================================================
-10. ROLETA
+10. ROLETA — FUNCIONALIDADE FUTURA
 ======================================================================
+
+- A roleta será uma recompensa que o jogador poderá receber em algum momento.
+- É uma funcionalidade futura: não deve ser construída nem implementada agora. Este registro existe para que seja desenvolvida posteriormente.
+- O mapa atual não precisa de um local físico para a roleta.
+- As regras abaixo continuam valendo para quando a funcionalidade for desenvolvida:
 
 - O jogador recebe 3 giros grátis por dia inicialmente.
 - Giros grátis não acumulam de um dia para o outro.
@@ -279,7 +313,11 @@ Outros pontos importantes ainda em aberto:
 - Fórmula de recompensa de troféus por estágio.
 - Quantidade de estágios e mundos iniciais.
 - Regras exatas de rebirth e upgrades que resetam/persistem.
-- Detalhes do acesso antecipado a estágios com Robux.
+- Destino dos produtos de monetização ligados aos Stages.
+- Regras complementares da jornada (ver seção 3).
+- Composição do Stage de boss (horda, boss ou ambos).
+- Limite de jogadores por servidor.
+- Catálogo e quantidade de expositores de ovos.
 - Tipos de inimigos, bosses e comportamento de combate.
 - Probabilidades, inventário e demais sistemas de pets.
 - Raridades, probabilidades e catálogo de títulos.
@@ -302,6 +340,18 @@ MAPA CENTRAL
   3. À frente: sequência de stages, um atrás do outro.
 - Os pads de treinamento oferecem boosts progressivamente maiores e são desbloqueados por rebirth.
 - O layout deve ser fácil de entender e navegar, sem exigir um mapa enorme para o loop principal.
+- Cada mundo comporta 15 pads de Brainrots e 12 pads de treinamento (capacidades previstas). Todos devem ter boa visibilidade, organização e espaço suficiente para interação, e a estrutura deve permitir expansão futura sem reconstrução do sistema.
+- A praça é cerca de 64% maior do que a proposta compacta inicial. Treinamento e Brainrots ficam em terraços de três níveis voltados para a praça. A configuração inicial dos pads é livre e será ajustada com base na experiência empírica; a construção deve ser modular para facilitar essas alterações.
+- Visibilidade: a partir do spawn, o jogador precisa reconhecer as zonas e entender suas funções. Não é necessário ver todos os pads ao mesmo tempo; eles devem ficar visíveis por completo quando o jogador se aproxima.
+- O portal dos Stages é a entrada visual da sequência de Stages.
+
+LOCAIS FÍSICOS
+- Ovos, leaderboards e loja podem ter locais físicos no mapa. A loja continua acessível também pela HUD.
+- Esses sistemas não devem ser apenas agrupados sem critério: a organização deve ser intuitiva, considerar a experiência do jogador e evitar congestionamento.
+- Outros sistemas só devem ganhar local físico se a presença realmente acrescentar algo.
+- A roleta é funcionalidade futura e não precisa de local agora (seção 10). Os códigos não têm local físico (seção 19).
+- Os produtos de monetização ligados aos Stages não têm espaço físico reservado enquanto seu destino não for definido.
+- No planejamento, três expositores de ovos e três painéis de leaderboard são referências provisórias, não limites definitivos.
 
 BRAINROTS COMO PERSONAGENS DE PROGRESSÃO
 - Os Brainrots terão skins/aparências variadas.
@@ -311,6 +361,11 @@ BRAINROTS COMO PERSONAGENS DE PROGRESSÃO
 - O Power efetivo será calculado a partir do Power base do Brainrot combinado com os multiplicadores do jogador.
 - Fórmula conceitual: Power = Base do Brainrot × Multiplicadores.
 - Portanto, trocar de Brainrot representa uma evolução real de poder, e não apenas uma mudança cosmética.
+- O jogador assume a aparência do Brainrot equipado (não é um acompanhante).
+- Cada Brainrot tem seu próprio pad na área de seleção, à direita da praça. Cada mundo comporta 15 pads de Brainrots.
+- O jogador pode equipar livremente qualquer Brainrot que já tenha desbloqueado.
+- A interação é feita aproximando-se do pad correspondente e pressionando E. Apenas encostar no pad não troca o Brainrot.
+- A compra e a troca acontecem na área de Brainrots, que deve comunicar claramente quais personagens estão disponíveis, bloqueados e equipados.
 - Brainrots poderão ser comprados com troféus do jogo.
 - Também haverá opção de comprar Brainrots com Robux caso o jogador não tenha troféus suficientes.
 - Ainda falta definir se cada Brainrot terá apenas um valor de Power base ou também atributos secundários, e como será exibida a opção de compra com Robux.
@@ -332,6 +387,7 @@ DIREÇÃO VISUAL E IDENTIDADE
 ======================================================================
 
 - Os pads ficam no lado esquerdo da área central do mapa.
+- Cada mundo comporta 12 pads de treinamento (capacidade prevista), com estrutura que permita expansão futura.
 - Cada pad oferece um multiplicador fixo e próprio.
 - Os pads são desbloqueados exclusivamente ao atingir uma quantidade exigida de rebirths.
 - Não custam troféus nem outra moeda; atingir o requisito de rebirth é o único requisito.
@@ -399,6 +455,7 @@ AUTO REBIRTH
 
 CÓDIGOS E INTERAÇÃO COM A COMUNIDADE
 - O jogo terá códigos secretos/promocionais que concedem recompensas.
+- O resgate de códigos fica no final da página de Settings. Não há local físico para códigos no mapa.
 - Também haverá recompensas associadas a interações com a comunidade, como seguir o desenvolvedor, curtir o jogo e entrar na comunidade oficial.
 - As recompensas poderão incluir bônus/recursos do jogo, como Power, troféus, poções, spins ou outros itens.
 - A forma de validar cada interação dependerá dos recursos e das APIs que o Roblox disponibilizar; não presumir que toda ação poderá ser verificada automaticamente.
@@ -498,7 +555,23 @@ MUNDOS
 ======================================================================
 
 DIREÇÃO VISUAL GERAL
-- A estética deve ser muito colorida, saturada, energética e chamativa. Uma direção pastel foi explicitamente rejeitada.
+- Identidade visual aprovada (referência do projeto desde 01/12/2026): "Piazza in festa". É uma praça italiana em dia de festa, invadida por objetos cotidianos gigantes. A estética é vibrante e chamativa, com hierarquia de cores clara e conforto para sessões longas. Uma direção pastel foi explicitamente rejeitada.
+- Hierarquia de cores:
+  - 60% de base calma e quente: piso de pedra (sampietrini, #C9B08C) e caminhos creme (#F4EEE3).
+  - 30% de cores secundárias dessaturadas nas fachadas de reboco: sálvia (#A3B38E), terracota (#C9724C) e ocre (#E2B45E).
+  - 10% de cores funcionais, só no que o jogador usa: Treinamento em ciano (#16A9E0) e azul; Brainrots em magenta (#E5338C); Stages em vermelho-tomate (#E0472E, a TV do portal); amarelo-ouro (#FFC21C) para recompensas e o Return Pad gratuito.
+  - Tinta escura (#2A2430) funciona como o "contorno de meme": placas com texto na cor da zona, caixas de som pretas e molduras.
+  - Não usar roxo nem cobalto, nem acentos saturados em superfícies grandes.
+- Usar poucos elementos monumentais e memoráveis, em uma composição equilibrada na qual os pontos de interesse tenham destaque. O cenário não deve virar uma coleção de objetos gigantes competindo pela atenção.
+- O exagero vem dos objetos gigantes, não de mais cor. A praça tem três monumentos principais: o portal dos Stages, o liquidificador gigante (Treinamento) e o smartphone gigante (Brainrots). O smartphone fica inclinado e tem a tela em estática, como TV sem sinal, para não competir com o portal. Os objetos dos demais pontos (ovos, loja, leaderboards, feedback) têm escala de arquitetura, não de monumento.
+- Iluminação: sol mediterrâneo de dia e um ciclo de dia e noite puramente cosmético (amanhecer quente, meio-dia claro, entardecer expressivo).
+  - À noite, a praça é iluminada por postes âmbar de festa, e os pads dos Brainrots têm brilho próprio, suave.
+  - O ciclo é sincronizado entre os jogadores e não altera progressão, recompensas, dificuldade, movimento, spawn nem atividades.
+  - As salas dos Stages mantêm iluminação constante.
+  - Placas e textos ficam legíveis a qualquer hora.
+- A referência construída é o mapa gerado por tools/mapbuild/blockout.luau (versão E3-I1).
+- Nenhum estado deve depender apenas de cor: usar também ícone, texto ou forma.
+- As imagens da pasta references/ servem apenas de inspiração e orientação de atmosfera e estética. Não copiar cenários, estruturas ou composições: o conteúdo construído deve ser original e ter identidade própria.
 - O jogo deve ter forte apelo visual, coerente com a proposta Brainrot e com a intenção de oferecer estímulos e recompensas visualmente intensos.
 - A interface não deve parecer genérica, montada automaticamente a partir de um template ou de componentes sem personalidade.
 - O usuário gosta especialmente da aparência rosada de +1 Anime Girls porque ela transmite a sensação de ter sido feita por uma pessoa, com cuidado e intenção. A referência é a personalidade e o acabamento humano, não uma exigência de copiar sua paleta ou usar tons pastel.
@@ -539,6 +612,7 @@ MENUS À ESQUERDA
 - O ícone/botão de Rebirth deve mostrar também o percentual de progresso em direção ao próximo Rebirth, permitindo consultar esse avanço sem abrir o menu. O cálculo deverá acompanhar os marcos de Rebirth definidos pelo sistema de Levels (um Rebirth normal a cada 5 Levels); apresentação exata e arredondamento podem ser refinados na implementação.
 
 LOJA (SHOP)
+- A Shop é acessível pela HUD e também pode ter um local físico no mapa.
 - A Shop terá uma seção pequena/compacta com itens compráveis usando Trophies.
 - Também terá várias opções de compra com Robux.
 - A seção de itens por Trophies deve ser relativamente pequena; a loja não precisa dividir o espaço igualmente entre as duas moedas.
@@ -546,6 +620,11 @@ LOJA (SHOP)
 
 TOPO DA TELA
 - No canto superior direito ficam três botões quadrados: Settings, recompensas por tempo de jogo e Quests.
+- O resgate de códigos fica no final da página de Settings.
+
+SELETOR DE STAGES
+- O teleporte para Stages é escolhido em um seletor acessível pela HUD. Posição e forma exatas ainda não foram definidas.
+- Durante uma jornada, o seletor bloqueia o teleporte.
 - Dados simples de progressão, especialmente quantidade de Rebirths e Trophies, ficam no canto superior esquerdo. A disposição exata desses indicadores ainda pode ser refinada.
 
 AUTO CLICKERS

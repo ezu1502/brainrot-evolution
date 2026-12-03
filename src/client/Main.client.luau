@@ -17,6 +17,8 @@ local modules = {
 	-- DataGate subscribes in init, before Replica.start requests the state.
 	{ name = "Replica", module = require(platform:WaitForChild("Replica")) :: any },
 	{ name = "DataGate", module = require(root:WaitForChild("ui"):WaitForChild("DataGate")) :: any },
+	-- Cosmetic only: no other module reads the day/night state.
+	{ name = "DayNight", module = require(root:WaitForChild("world"):WaitForChild("DayNight")) :: any },
 }
 
 Bootstrap.run(modules)

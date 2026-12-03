@@ -57,6 +57,36 @@ Valor não negativo `m * 10^e`, em tabela imutável sem metatable.
 - Para salvar, use `serialize` / `deserialize`. `NumberFormat.short` serve só
   para exibição, trunca em vez de arredondar e usa sufixos **provisórios**.
 
+### Ciclo de dia e noite (`shared/world/DayCycle`, `client/world/DayNight`)
+
+**Puramente cosmético.** Nenhum sistema pode ler o ciclo para decidir
+progressão, recompensas, dificuldade, movimento, spawn ou disponibilidade.
+
+- `DayCycle` tem só funções puras: `clockAt(serverTime)` dá a hora do jogo e
+  `sample(clock)` a iluminação (mistura suave de noite, amanhecer, meio-dia e
+  entardecer). O ciclo dura 24 min reais: 3 de amanhecer, 13 de dia, 3 de
+  entardecer e 5 de noite.
+- `DayNight` (cliente) aplica a luz no `Lighting` local a cada 0,1 s, usando
+  `workspace:GetServerTimeNow()`; por isso todos veem o mesmo céu, sem rede.
+- Dentro de uma sala com o tag `StageRoom` (corredor de entrada incluído), a
+  luz vai em 1,5 s para um ajuste fixo (`DayCycle.stage()`, o meio-dia às 14h)
+  e volta ao ciclo ao sair.
+- O meio-dia é igual à luz salva no mapa pelo `tools/mapbuild/blockout.luau`.
+  Se mudar um, mude o outro. A prévia no Studio (`tools/mapbuild/previews.luau`)
+  repete esses valores.
+- Os rótulos das placas usam `LightInfluence = 0` (legíveis a qualquer hora);
+  a tela de estática do smartphone usa `LightInfluence = 1` de propósito, para
+  não brilhar à noite. A noite tem um piso de luz ambiente e exposição;
+  `DayCycle_Test` confere esse piso, a continuidade, a periodicidade do relógio
+  e a diferença mínima entre dois relógios de servidor próximos.
+- A lógica do `DayNight` que não depende de Instâncias fica no `DayCycle` e é
+  testada lá: `stepWeight(peso, alvo, dt, duração)` calcula o fade da sala
+  (duração, limites, simetria) e `insideBox(cframe, metade, posição)` diz se o
+  jogador está dentro da caixa de um `StageRoom` (bordas incluídas). O que
+  continua sem teste automatizado é a ligação com o Roblox: escrita em
+  `Lighting`, criação dos efeitos, cadência do Heartbeat, `StreamingEnabled` e
+  a aparência. Isso se confere em Play.
+
 ## Dados dos jogadores (`server/platform/PlayerData`)
 
 | Módulo | Responsabilidade |
