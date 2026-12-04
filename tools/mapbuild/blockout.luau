@@ -961,12 +961,82 @@ local function buildStage(k, centerF)
 			Placeholder = paid,
 		}, { "ReturnPad" })
 		collider(rp, "Pad", pcf * CFrame.new(0, 0.3, 0), Vector3.new(size, 0.6, size))
-		-- Same neutral frame for every pad, so only the top colour differs.
+		-- Same neutral frame for every pad (a thin 0.25 stud edge), so only the
+		-- top colour differs. A thin dark ring (the identity's "meme outline")
+		-- separates the face from the frame and from the ochre walls.
 		visual(rp, "Base", pcf * CFrame.new(0, 0.3, 0), Vector3.new(size, 0.6, size), C.neutral)
-		-- Free yellow; paid 2x magenta and 10x cyan (P3). Text keeps contrast.
+		visual(rp, "Ring", pcf * CFrame.new(0, 0.31, 0), Vector3.new(size - 0.5, 0.62, size - 0.5), C.dark)
+		-- Free yellow; paid 2x magenta and 10x cyan (P3). Plain plastic keeps the
+		-- gold (Neon turned it lemon); a weak, short light above the pad keeps it
+		-- from going mustard in a wall's shadow without tinting the walls.
 		local topColor = not paid and C.gold or (multiplier == 2 and C.pink or C.cyan)
-		local top = visual(rp, "Top", pcf * CFrame.new(0, 0.31, 0), Vector3.new(size - 2, 0.62, size - 2), topColor)
-		label(top, TOP, paid and (multiplier .. "x") or "RETURN", (paid and multiplier == 2) and C.white or C.dark)
+		local top = visual(rp, "Top", pcf * CFrame.new(0, 0.32, 0), Vector3.new(size - 1, 0.64, size - 1), topColor)
+		-- The text floats above the pad as a 2D label instead of lying on it: a flat
+		-- label is seen at a low angle from afar (about 11 degrees from the spawn
+		-- side of the room), which squashes the letters to a few pixels. A
+		-- billboard always faces the camera, so it stays readable from ~40 studs.
+		-- Its size is in studs (8 x 2.2, the width of the pad), it is hidden by
+		-- walls (not AlwaysOnTop) and ignores the light, so it reads at any hour.
+		-- It floats 8.5 studs above the pad, clear of it and of a standard avatar
+		-- standing on it, so it stands out.
+		-- White text with a solid dark outline (the identity's "meme outline")
+		-- separates it from the ring and the walls; a soft glow in the colour of
+		-- the pad (three stacked, fading halos) makes it eye-catching.
+		local billboard = Instance.new("BillboardGui")
+		billboard.Name = "PadBillboard"
+		billboard.Adornee = top
+		billboard.Size = UDim2.new(size, 0, 2.2, 0)
+		billboard.ExtentsOffsetWorldSpace = Vector3.new(0, 8.5, 0)
+		billboard.AlwaysOnTop = false
+		billboard.LightInfluence = 0
+		billboard.MaxDistance = 120
+		local content = paid and (multiplier .. "x") or "RETURN"
+		local text = Instance.new("TextLabel")
+		text.Name = "Text"
+		text.Size = UDim2.fromScale(1, 1)
+		text.BackgroundTransparency = 1
+		text.Font = Enum.Font.GothamBlack
+		text.TextScaled = true
+		text.TextColor3 = Color3.new(1, 1, 1)
+		text.TextStrokeTransparency = 1
+		text.Text = content
+		text.ZIndex = 2
+		local outline = Instance.new("UIStroke")
+		outline.Name = "Outline"
+		outline.Color = C.dark
+		outline.Thickness = 4
+		outline.LineJoinMode = Enum.LineJoinMode.Round
+		outline.ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual
+		outline.Parent = text
+		text.Parent = billboard
+		for i, halo in { { 26, 0.9 }, { 18, 0.8 }, { 10, 0.62 } } do
+			local glow = Instance.new("TextLabel")
+			glow.Name = "Glow" .. i
+			glow.Size = UDim2.fromScale(1, 1)
+			glow.BackgroundTransparency = 1
+			glow.Font = Enum.Font.GothamBlack
+			glow.TextScaled = true
+			glow.Text = content
+			glow.TextTransparency = 1 -- only its stroke shows
+			glow.ZIndex = 1
+			local stroke = Instance.new("UIStroke")
+			stroke.Name = "Halo"
+			stroke.Color = topColor
+			stroke.Thickness, stroke.Transparency = halo[1], halo[2]
+			stroke.LineJoinMode = Enum.LineJoinMode.Round
+			stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual
+			stroke.Parent = glow
+			glow.Parent = billboard
+		end
+		billboard.Parent = top
+		local glowAttachment = Instance.new("Attachment")
+		glowAttachment.Name = "PadGlowAttachment"
+		glowAttachment.Position = Vector3.new(0, 2, 0)
+		glowAttachment.Parent = top
+		local glow = Instance.new("PointLight")
+		glow.Name = "PadLight"
+		glow.Color, glow.Brightness, glow.Range, glow.Shadows = Color3.fromRGB(255, 238, 196), 1.5, 5, false
+		glow.Parent = glowAttachment
 		anchor(rp, "PadZone", pcf * CFrame.new(0, 4, 0), Vector3.new(size, 8, size))
 		return rp
 	end

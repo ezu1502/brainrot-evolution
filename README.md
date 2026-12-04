@@ -71,6 +71,15 @@ progressão, recompensas, dificuldade, movimento, spawn ou disponibilidade.
 - Dentro de uma sala com o tag `StageRoom` (corredor de entrada incluído), a
   luz vai em 1,5 s para um ajuste fixo (`DayCycle.stage()`, o meio-dia às 14h)
   e volta ao ciclo ao sair.
+- Durante esse fade o Sol percorre o céu **sempre para frente no tempo**
+  (`DayCycle.sweepClock`): entrar de noite é um nascer do Sol em time-lapse e
+  sair é um pôr do Sol, em vez de o relógio correr para trás. A transição de
+  cores continua em 1,5 s. Exceção deliberada: se o destino está só um pouco
+  atrás (até `MAX_RETREAT` = 6 h, por exemplo plaza às 15h indo para as 14h), o
+  Sol recua esse pouco, porque ir "para frente" seria girar quase um dia em 1,5 s.
+  Entrada e saída têm arcos próprios; se o jogador inverter o sentido no meio do
+  fade, a posição do Sol salta para o arco do novo sentido (as cores seguem
+  contínuas).
 - O meio-dia é igual à luz salva no mapa pelo `tools/mapbuild/blockout.luau`.
   Se mudar um, mude o outro. A prévia no Studio (`tools/mapbuild/previews.luau`)
   repete esses valores.
@@ -86,6 +95,35 @@ progressão, recompensas, dificuldade, movimento, spawn ou disponibilidade.
   continua sem teste automatizado é a ligação com o Roblox: escrita em
   `Lighting`, criação dos efeitos, cadência do Heartbeat, `StreamingEnabled` e
   a aparência. Isso se confere em Play.
+
+### Return Pads no mapa (`tools/mapbuild/blockout.luau`)
+
+Desenho aprovado em 02/12/2026, igual nos três pads de cada Stage (30 no mapa):
+
+- **Face:** SmoothPlastic de 7 studs. Gratuito `#FFC21C`, 2x magenta, 10x ciano.
+  Não usar Neon: o brilho desloca o dourado para limão.
+- **Anel e moldura:** anel fino `#2A2430` entre a face e a moldura clara, que
+  tem 0,25 stud.
+- **Luz:** uma `PointLight` fraca (alcance 5, brilho 1,5, branco quente, sem
+  sombras) a 2 studs acima do pad, num `Attachment`. Mantém o ouro dourado na
+  sombra da parede sem tingir as paredes (com alcance maior e luz colorida a
+  parede ficava esverdeada).
+- **Texto:** `BillboardGui` flutuando a **8,5 studs** acima do pad, sempre de
+  frente para a câmera. Tamanho fixo no mundo (8 x 2,2 studs), fora de
+  `AlwaysOnTop` (as paredes o ocultam), com `LightInfluence = 0` e `MaxDistance`
+  120. Texto branco em GothamBlack com contorno `UIStroke` `#2A2430` (4 px,
+  opaco) e um halo na cor do pad, feito de três `TextLabel` atrás com
+  `UIStroke` de 26, 18 e 10 px e transparência 0,9, 0,8 e 0,62.
+- **Por que flutuante:** o pad fica deitado e é visto de cerca de 11°, o que
+  achata um texto na superfície a poucos pixels (esticar o texto ajudou de
+  perto, mas não de longe). O `BillboardGui` lê a ~40 studs.
+- **Altura (03/12/2026):** 8,5 studs deixa o texto acima da cabeça de um avatar
+  padrão sobre o pad (~5,9 studs); 5,6 cobria a cabeça. Revisar quando o tamanho
+  dos Brainrots estiver definido: o mapa reserva até 8 studs de altura para eles.
+
+Alterações feitas no mapa à mão (sem regenerar) devem ser espelhadas no
+gerador, e vice-versa. O gerador não foi reexecutado para este desenho: a
+conferência foi feita no mapa aberto (30 pads, propriedade por propriedade).
 
 ## Dados dos jogadores (`server/platform/PlayerData`)
 

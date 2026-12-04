@@ -84,7 +84,10 @@ RETURN PADS NO MAPA
 - O pad gratuito deve ser o mais acessível e visualmente reconhecível.
 - Os pads pagos não devem obstruir a passagem nem provocar interações acidentais.
 - Disposição aprovada: os três pads ficam junto à parede da saída, no piso, com o mesmo tamanho e moldura. Vista de frente para a saída, o gratuito fica sozinho à direita, e o 2x e o 10x ficam lado a lado à esquerda. Não há nicho nem área separada.
-- Cores: gratuito em amarelo; 2x em magenta; 10x em ciano. Cada pad também traz o texto da categoria (RETURN, 2x, 10x).
+- Cores: gratuito em amarelo-ouro (#FFC21C); 2x em magenta; 10x em ciano. A face de cada pad é de plástico liso (não Neon, que desloca o dourado para limão).
+- Desenho aprovado (02/12/2026): a face tem 7 studs, com um anel fino escuro (#2A2430) entre ela e a moldura clara, que é fina (0,25 stud). Uma luz localizada e fraca (alcance curto, branco quente) acima de cada pad evita que a cor fique mostarda na sombra da parede, sem tingir as paredes.
+- Texto da categoria (RETURN, 2x, 10x): flutua acima do pad como uma interface 2D no mundo (BillboardGui), a 8,5 studs de altura, sempre voltado para a câmera. É branco, em fonte pesada (GothamBlack), com contorno escuro sólido (#2A2430) e um halo suave na cor do pad (dourado, magenta ou ciano). Tem tamanho fixo no mundo (8 x 2,2 studs), é ocultado pelas paredes, não depende da luz e fica legível a cerca de 40 studs. Um texto deitado sobre o pad ficava ilegível de longe, pelo ângulo rasante.
+- Altura do texto (aprovada em 03/12/2026): 8,5 studs, acima da cabeça de um avatar padrão sobre o pad (cerca de 5,9 studs). Revisar quando o tamanho dos Brainrots estiver definido: o mapa reserva até 8 studs de altura para eles, e um Brainrot desse porte sobre o pad pode esconder o texto.
 
 FUGA DE COMBATE
 - O jogador pode fugir de um combate.

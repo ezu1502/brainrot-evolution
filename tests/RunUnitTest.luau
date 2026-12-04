@@ -3,7 +3,8 @@
 -- Usage (server, during Play):
 --   require(game.ServerStorage.UnitTest.RunUnitTest)(filter, timeout)
 --     filter   optional: only case modules whose name contains it
---     timeout  optional: seconds per case (default 5)
+--     timeout  optional: seconds per case (default 60; some cases simulate
+--              hours of fake time one frame per step, so they take ~15 s)
 local ServerStorage = game:GetService("ServerStorage")
 
 local function fmt(value)
@@ -67,7 +68,7 @@ local function runOne(fn, timeout)
 end
 
 return function(filter, timeout)
-	timeout = timeout or 5
+	timeout = timeout or 60
 	local totals = { run = 0, passed = 0, failed = 0, failures = {} }
 
 	local function fail(label, message)

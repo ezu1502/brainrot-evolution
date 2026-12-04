@@ -9,7 +9,9 @@
 
 	Inside a Stage room (any model tagged "StageRoom", entry corridor
 	included) the light fades in STAGE_FADE seconds to a fixed daytime light,
-	so combat always looks the same. Leaving fades back to the cycle.
+	so combat always looks the same. Leaving fades back to the cycle. While
+	it fades, the sun sweeps forward in time (a sunrise or sunset
+	time-lapse) instead of running backwards.
 ]]
 
 local CollectionService = game:GetService("CollectionService")
@@ -78,9 +80,13 @@ local function apply(dt: number)
 	local goal = if position and insideStage(position) then 1 else 0
 	stageWeight = DayCycle.stepWeight(stageWeight, goal, dt, STAGE_FADE)
 
-	local sample = DayCycle.sample(DayCycle.clockAt(workspace:GetServerTimeNow()))
+	local clock = DayCycle.clockAt(workspace:GetServerTimeNow())
+	local sample = DayCycle.sample(clock)
 	if stageWeight > 0 then
-		sample = DayCycle.mix(sample, DayCycle.stage(), DayCycle.smoothstep(stageWeight))
+		local progress = DayCycle.smoothstep(stageWeight)
+		sample = DayCycle.mix(sample, DayCycle.stage(), progress)
+		-- The colours blend as above; the sun itself sweeps forward in time.
+		sample.lighting.ClockTime = DayCycle.sweepClock(clock, DayCycle.STAGE_CLOCK, progress, goal == 1)
 	end
 	write(Lighting, sample.lighting)
 	write(targets.atmosphere, sample.atmosphere)

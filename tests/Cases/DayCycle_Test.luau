@@ -254,4 +254,86 @@ return function(t)
 		expect.falsy(DayCycle.insideBox(turned, half, Vector3.new(0, 0, 15)))
 		expect.falsy(DayCycle.insideBox(turned, half, Vector3.new(25, 0, 0)))
 	end)
+
+	-- Shortest signed difference between two clock readings, in hours.
+	local function clockStep(previous, current)
+		return ((current - previous + 12) % 24) - 12
+	end
+
+	t.test("sweepHours: a real sweep goes forward, a small miss retreats a little", function()
+		expect.near(DayCycle.sweepHours(0.8, 14), 13.2, 1e-9) -- night -> day: sunrise
+		expect.near(DayCycle.sweepHours(22, 14), 16, 1e-9) -- night -> day through midnight
+		expect.near(DayCycle.sweepHours(14, 22), 8, 1e-9) -- day -> night: sunset
+		expect.equal(DayCycle.sweepHours(14, 14), 0)
+		expect.near(DayCycle.sweepHours(15, 14), -1, 1e-9) -- just past the target: short way back
+		expect.near(DayCycle.sweepHours(18.7, 14), -4.7, 1e-9)
+		expect.near(DayCycle.sweepHours(13, 14), 1, 1e-9)
+	end)
+
+	t.test("sweepHours: the limit between retreating and sweeping forward", function()
+		local limit = 24 - DayCycle.MAX_RETREAT
+		expect.near(DayCycle.sweepHours(14, 14 + limit), limit, 1e-9) -- exactly at the limit: forward
+		expect.truthy(DayCycle.sweepHours(14, 14 + limit + 0.1) < 0) -- just beyond: retreat
+		expect.near(DayCycle.sweepHours(14, 14 + limit + 0.1), -(DayCycle.MAX_RETREAT - 0.1), 1e-9)
+	end)
+
+	t.test("sweepHours: always lands on the target and never spins through almost a whole day", function()
+		for tenth = 0, 239 do
+			local from = tenth / 10
+			for _, to in { 14, 5.2, 0, 22.5 } do
+				local hours = DayCycle.sweepHours(from, to)
+				expect.truthy(hours >= -DayCycle.MAX_RETREAT - 1e-9 and hours <= 24 - DayCycle.MAX_RETREAT + 1e-9)
+				expect.near(clockStep(from + hours, to), 0, 1e-9) -- (from + hours) is the target, modulo 24
+			end
+		end
+	end)
+
+	t.test("sweepClock: starts at the plaza clock and ends at the Stage clock, both ways", function()
+		for _, plaza in { 0.8, 7, 13.5, 15, 19, 22 } do
+			expect.near(clockStep(DayCycle.sweepClock(plaza, 14, 0, true), plaza), 0, 1e-9)
+			expect.near(clockStep(DayCycle.sweepClock(plaza, 14, 1, true), 14), 0, 1e-9)
+			expect.near(clockStep(DayCycle.sweepClock(plaza, 14, 1, false), 14), 0, 1e-9)
+			expect.near(clockStep(DayCycle.sweepClock(plaza, 14, 0, false), plaza), 0, 1e-9)
+		end
+		expect.near(DayCycle.sweepClock(0.8, 14, 0.5, true), 7.4, 1e-9) -- halfway through the sunrise
+	end)
+
+	t.test("sweepClock: the sun moves forward in time, entering and leaving", function()
+		for _, plaza in { 0.8, 2, 5.5, 7, 9, 12, 13.5, 22, 23.5 } do
+			for _, entering in { true, false } do
+				local from, to = if entering then plaza else 14, if entering then 14 else plaza
+				local forward = DayCycle.sweepHours(from, to) >= 0
+				local previous = DayCycle.sweepClock(plaza, 14, if entering then 0 else 1, entering)
+				for step = 1, 100 do
+					local progress = if entering then step / 100 else 1 - step / 100
+					local current = DayCycle.sweepClock(plaza, 14, progress, entering)
+					local moved = clockStep(previous, current)
+					if forward then
+						expect.truthy(moved >= -1e-9)
+					else
+						expect.truthy(moved <= 1e-9)
+					end
+					expect.truthy(current >= 0 and current < 24)
+					previous = current
+				end
+			end
+		end
+	end)
+
+	t.test("sweepClock: entering at night is a sunrise and leaving at night is a sunset", function()
+		-- Night in the plaza (22:00): entering runs 22 -> 24 -> 14, leaving runs 14 -> 22.
+		local entering = DayCycle.sweepClock(22, 14, 0.25, true)
+		expect.near(entering, (22 + 16 * 0.25) % 24, 1e-9) -- 2:00, past midnight, still moving forward
+		local leaving = DayCycle.sweepClock(22, 14, 0.75, false)
+		expect.near(leaving, 14 + 8 * 0.25, 1e-9) -- 16:00, the afternoon heading to dusk
+	end)
+
+	t.test("sweepClock: entering and leaving together close a full forward lap (or return to the start)", function()
+		for tenth = 0, 239 do
+			local plaza = tenth / 10
+			local total = DayCycle.sweepHours(plaza, 14) + DayCycle.sweepHours(14, plaza)
+			-- 0 or 24 hours; compare on the circle, as rounding can give 23.999...
+			expect.near(clockStep(0, total), 0, 1e-9)
+		end
+	end)
 end

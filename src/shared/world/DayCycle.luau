@@ -193,6 +193,34 @@ function DayCycle.insideBox(cframe: CFrame, half: Vector3, position: Vector3): b
 	return math.abs(p.X) <= half.X and math.abs(p.Y) <= half.Y and math.abs(p.Z) <= half.Z
 end
 
+-- Largest sun retreat (in clock hours) that sweepClock accepts. Going back
+-- more than this would mean the sun is just past its target, and moving
+-- forward instead would spin it through almost a whole day in a second.
+DayCycle.MAX_RETREAT = 6
+
+-- Signed hours the sun moves from `from` to `to`: forward (positive, below
+-- 24 - MAX_RETREAT) for a real sweep, or a short retreat (negative, at most
+-- MAX_RETREAT) when `to` is only a little behind `from`.
+function DayCycle.sweepHours(from: number, to: number): number
+	local forward = (to - from) % 24
+	if forward > 24 - DayCycle.MAX_RETREAT then
+		return forward - 24
+	end
+	return forward
+end
+
+-- Sun position while the Stage fade runs, so the sky moves forward in time on
+-- the way in and on the way out (a sunrise or sunset time-lapse). `progress`
+-- is the smoothed fade weight: 0 = plaza clock, 1 = Stage clock. Entering
+-- sweeps plaza -> Stage; leaving sweeps Stage -> plaza, each its own arc.
+-- Only the sun moves this way; the colour blend is unaffected.
+function DayCycle.sweepClock(plazaClock: number, stageClock: number, progress: number, entering: boolean): number
+	if entering then
+		return (plazaClock + DayCycle.sweepHours(plazaClock, stageClock) * progress) % 24
+	end
+	return (stageClock + DayCycle.sweepHours(stageClock, plazaClock) * (1 - progress)) % 24
+end
+
 -- Fixed light of the Stage rooms: the identity's daytime, sun at 14:00.
 DayCycle.STAGE_CLOCK = 14
 function DayCycle.stage(): Sample
