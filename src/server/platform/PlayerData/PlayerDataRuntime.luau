@@ -11,6 +11,7 @@ local Config = require(script.Parent.Config)
 local PlayerSessions = require(script.Parent.PlayerSessions)
 local Schema = require(script.Parent.Schema)
 local SessionStore = require(script.Parent.SessionStore)
+local StateSender = require(script.Parent.StateSender)
 
 -- Changing the name starts every player over: use Schema migrations instead.
 local STORE_NAME = "PlayerData"
@@ -29,6 +30,8 @@ export type Environment = {
 	read clock: () -> number, -- elapsed seconds, never jumps
 	read sleep: (seconds: number) -> (),
 	read spawn: (callback: () -> ()) -> (),
+	-- Runs callback once, about `seconds` later, without yielding the caller.
+	read delay: (seconds: number, callback: () -> ()) -> (),
 	-- Calls callback repeatedly, waiting `seconds` between calls.
 	read every: (seconds: number, callback: () -> ()) -> (),
 	read random: () -> number, -- [0, 1)
@@ -60,7 +63,7 @@ function PlayerDataRuntime.new(environment: Environment)
 	end
 
 	-- Assigned below: sessions reports changes through it and it reads sessions.
-	local sendState: (player: Player) -> ()
+	local stateSender: any
 
 	local sessions = PlayerSessions.new({
 		store = SessionStore.new({
@@ -82,7 +85,7 @@ function PlayerDataRuntime.new(environment: Environment)
 		onChanged = function(userId: number)
 			local player = players:GetPlayerByUserId(userId)
 			if player then
-				sendState(player)
+				stateSender.changed(player)
 			end
 		end,
 		onLoaded = function(draft: any)
@@ -91,12 +94,19 @@ function PlayerDataRuntime.new(environment: Environment)
 		log = environment.log,
 	})
 
-	function sendState(player: Player)
-		local view = sessions.view(player.UserId)
-		if view then
+	-- Paces the PlayerState remote: status changes and explicit requests go out
+	-- at once, data-only changes are grouped (see StateSender).
+	stateSender = StateSender.new({
+		clock = environment.clock,
+		delay = environment.delay,
+		interval = Config.replicationInterval,
+		viewOf = function(player: Player): any
+			return sessions.view(player.UserId)
+		end,
+		send = function(player: Player, view: any)
 			environment.net.send("PlayerState", player, view)
-		end
-	end
+		end,
+	})
 
 	local runtime = {}
 
@@ -104,11 +114,13 @@ function PlayerDataRuntime.new(environment: Environment)
 		local problem = Config.validate(Config)
 		assert(problem == nil, `PlayerData config: {problem}`)
 
-		environment.net.on("RequestSync", sendState)
+		environment.net.on("RequestSync", function(player: Player)
+			stateSender.sync(player)
+		end)
 		environment.net.on("RetryLoad", function(player: Player)
 			if not sessions.retry(player.UserId) then
 				-- Refused: make sure the client shows the real state.
-				sendState(player)
+				stateSender.sync(player)
 			end
 		end)
 	end
@@ -126,6 +138,8 @@ function PlayerDataRuntime.new(environment: Environment)
 			onPlayerAdded(player)
 		end
 		players.PlayerRemoving:Connect(function(player: Player)
+			-- First: nothing scheduled may reach a player who is gone.
+			stateSender.forget(player)
 			sessions.close(player.UserId)
 		end)
 

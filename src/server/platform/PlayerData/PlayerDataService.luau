@@ -43,6 +43,9 @@ return PlayerDataRuntime.new({
 	spawn = function(callback: () -> ())
 		task.spawn(callback)
 	end,
+	delay = function(seconds: number, callback: () -> ())
+		task.delay(seconds, callback)
+	end,
 	every = function(seconds: number, callback: () -> ())
 		task.spawn(function()
 			while true do

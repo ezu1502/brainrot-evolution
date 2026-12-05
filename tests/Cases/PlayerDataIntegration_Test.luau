@@ -97,6 +97,11 @@ return function(t)
 			storeNames = {},
 			unpublished = false,
 			bound = {},
+			-- Grouped state sends (StateSender): run at once by default, so the
+			-- tests below see every change; manual mode keeps them in `delayed`
+			-- until runDelayed(), to test the grouping through the real runtime.
+			manualDelay = false,
+			delayed = {},
 		}
 		local tick
 		local ids = 0
@@ -143,6 +148,13 @@ return function(t)
 			spawn = function(callback)
 				task.spawn(callback)
 			end,
+			delay = function(_seconds, callback)
+				if server_.manualDelay then
+					table.insert(server_.delayed, callback)
+				else
+					callback()
+				end
+			end,
 			every = function(seconds, callback)
 				assert(not tick, "only one periodic loop expected")
 				tick = { seconds = seconds, callback = callback }
@@ -187,6 +199,15 @@ return function(t)
 
 		function server_.client(player, remote)
 			server_.handlers[remote](player)
+		end
+
+		-- Runs the grouped sends kept in manual mode.
+		function server_.runDelayed()
+			local callbacks = server_.delayed
+			server_.delayed = {}
+			for _, callback in callbacks do
+				callback()
+			end
 		end
 
 		return server_
@@ -469,5 +490,52 @@ return function(t)
 		for _, state in game_.statesFor(two) do
 			expect.equal(state.data and state.data.marker, nil)
 		end
+	end)
+
+	t.test("groups rapid changes and always delivers the last one", function()
+		local game_, _, shared = setup()
+		game_.manualDelay = true
+		local player = game_.players.add(11)
+		waitStatus(game_, player, "ready")
+		game_.runDelayed()
+		local before = #game_.statesFor(player)
+
+		-- The fake clock stands still: every change is inside the interval.
+		for index = 1, 50 do
+			expect.truthy(game_.runtime.update(player, setMarker("m" .. index)))
+		end
+		expect.equal(#game_.statesFor(player), before)
+		expect.equal(#game_.delayed, 1) -- one grouped send, however many changes
+		game_.runDelayed()
+		expect.equal(#game_.statesFor(player), before + 1)
+		expect.equal(game_.state(player).data.marker, "m50")
+
+		-- Once the interval has passed, a change goes out at once.
+		shared.time += 0.1
+		game_.runtime.update(player, setMarker("late"))
+		expect.equal(game_.state(player).data.marker, "late")
+		expect.equal(#game_.delayed, 0)
+
+		-- An explicit request is never delayed, even inside the interval.
+		game_.runtime.update(player, setMarker("requested"))
+		game_.client(player, "RequestSync")
+		expect.equal(game_.state(player).data.marker, "requested")
+		local count = #game_.statesFor(player)
+		game_.runDelayed() -- the grouped send it replaced sends nothing more
+		expect.equal(#game_.statesFor(player), count)
+	end)
+
+	t.test("a grouped send never reaches a player who left", function()
+		local game_ = setup()
+		game_.manualDelay = true
+		local player = game_.players.add(11)
+		waitStatus(game_, player, "ready")
+		game_.runDelayed()
+		game_.runtime.update(player, setMarker("pending"))
+		expect.equal(#game_.delayed, 1)
+		local before = #game_.sent
+		game_.players.remove(player)
+		game_.runDelayed()
+		expect.equal(#game_.sent, before)
 	end)
 end

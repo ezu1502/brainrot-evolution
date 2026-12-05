@@ -35,6 +35,10 @@ local Config = {
 	tickSeconds = 5,
 	sessions = table.freeze(sessions),
 	LEASE_MARGIN = LEASE_MARGIN,
+	-- Minimum spacing of grouped PlayerState sends (data-only changes), in
+	-- seconds. Status changes and explicit requests are never delayed.
+	-- Validated by StateSender.new.
+	replicationInterval = 0.1,
 }
 
 export type Timings = {

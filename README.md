@@ -179,6 +179,7 @@ conferência foi feita no mapa aberto (30 pads, propriedade por propriedade).
 | `PlayerSessions` | Estados, tentativas, autosave e saída do jogador |
 | `PlayerDataRuntime` | Lógica do serviço (jogadores, remotes, desligamento, `UpdateAsync`), com dependências injetadas |
 | `PlayerDataService` | API para o jogo; só liga o runtime ao Roblox. **Único módulo que alcança DataStores** |
+| `StateSender` | Decide **quando** o estado (`PlayerState`) vai ao cliente; não toca em persistência, trava, pausa ou save |
 | `Config` | Todos os prazos, com verificação das relações entre eles |
 
 Para outras partes do servidor: `get(player)` retorna dados somente leitura, ou
@@ -187,6 +188,20 @@ forma de alterar progresso: retorna `false` sem executar o `mutator` fora do
 estado `ready`, e não altera nada se ele falhar, fizer yield ou gerar dados
 inválidos. **Toda ação que mude progresso (ou cobre algo) deve passar por ela
 e tratar o retorno `false`.**
+
+**Envio do estado ao cliente (`StateSender`).** Mudança de status ou de motivo
+(carregando, pronto, pausado, falha) e pedidos explícitos (`RequestSync`,
+"Tentar novamente" recusado) saem **na hora**. Mudança só nos dados sai na
+hora se o último envio tiver pelo menos `Config.replicationInterval` (0,1 s);
+senão é agrupada num único envio no fim desse intervalo. O intervalo é um
+espaçamento **mínimo**, não uma promessa de N envios por segundo. Cada envio lê
+o estado **atual** no momento em que sai, então nunca é mais antigo que o
+anterior e a última mudança sempre chega. Quando o jogador sai, o que estava
+agendado para ele é descartado; numa nova entrada ele é outro objeto `Player`,
+que um agendamento antigo nunca alcança. Medido em 04/12/2026 na experiência de
+teste: 20 cliques/s geraram ~9 envios/s; cliques espaçados chegaram com a
+latência base (~0,05 s); com cliques rápidos, a espera extra ficou dentro da
+janela de 0,1 s.
 
 Regras de integridade:
 
