@@ -194,13 +194,35 @@ o nome do DataStore.
 Em um place não publicado, ou sem acesso do Studio à API, o jogo fica
 bloqueado na tela de falha. Isso é intencional.
 
-### Teste de persistência real: **PENDENTE, nunca executado**
+### Teste de persistência real: **aprovado (6 de 6 cenários)**
 
-Até aqui, tudo foi verificado com armazenamento **simulado** ou em um place sem
-publicação (só o caminho de falha). Nenhuma leitura ou escrita de um DataStore
-real foi validada. Em especial, não foram confirmados: carregar, salvar, liberar
-a trava, o retorno do `UpdateAsync` (que o serviço exige para confirmar uma
-escrita), os tempos reais e o `BindToClose`. **A fase 2 espera este teste.**
+Executado em 03/12/2026 no Studio, na experiência de teste `Brainrot - Dev
+Test` (privada, separada), com o código atual sincronizado pelo Rojo e um
+DataStore **real**. Ficaram confirmados: carregar, salvar (autosave), o retorno
+do `UpdateAsync`, liberar a trava no Stop (o `BindToClose` faz o save final), a
+expiração da trava de 300 s e o bloqueio de um registro inválido sem gravar por
+cima.
+
+| # | Resultado |
+|---|---|
+| 1 | Aprovado. Sem registro anterior; o primeiro Play criou `session`, `schemaVersion` 1, `createdAt`; tela de bloqueio desligada; nenhum aviso |
+| 2 | Aprovado. Após ~2 min, `session.updatedAt` avançou e `sessionCount` passou a 1 |
+| 3 | Aprovado (04/12/2026). Código publicado na experiência de teste; 4 entradas pelo cliente do Roblox, saindo e entrando logo em seguida: nenhuma tela de erro, `sessionCount` subiu exatamente 4 (de 4 para 8), `createdAt` igual, trava liberada ao sair. O `JobId` não fica no registro, então não se sabe se o Roblox usou servidores diferentes |
+| 4 | Aprovado. O Stop liberou a trava (`session` ausente, dados preservados); o novo Play carregou sem aviso, nova sessão, `createdAt` igual, `sessionCount` 2 no primeiro autosave |
+| 5 | Aprovado. 5 tentativas com `locked` e a tela "aberto em outro servidor"; após os 300 s, "Tentar novamente" assumiu a trava com os mesmos dados |
+| 6 | Aprovado. Uma única tentativa (`corrupt unrecognized record`), tela de bloqueio, registro intacto também após o Stop; restaurado, carregou normalmente |
+
+Teste extra (04/12/2026), saída com o servidor ativo: em Play, o jogador foi
+expulso pelo servidor (`Kick`) enquanto o servidor continuava rodando. A trava
+foi liberada em cerca de 2 s pela saída do jogador (não pelo desligamento),
+com os dados intactos; o Stop seguinte, sem jogadores, não gravou nada.
+
+Estado final do registro de teste: sem trava, `schemaVersion` 1, `sessionCount` 10.
+
+Observação: o `sessionCount` incrementado ao abrir só chega ao DataStore no
+primeiro save da sessão (autosave ou saída), não no carregamento.
+
+Com os seis cenários aprovados, a fase 2 está liberada.
 
 > Com o acesso à API habilitado, **qualquer Play grava dados reais**, mesmo um
 > Play feito para outra coisa. Use somente a experiência de teste.
@@ -212,12 +234,15 @@ DataStores. Se ela já estiver publicada, confira os itens 3 a 5 e **publique a
 versão atual** (*File → Publish to Roblox*): a versão publicada não acompanha o
 Rojo sozinha.
 
-1. Faça uma cópia de `brainrot-map.rbxl` **fora do repositório** e abra a cópia.
+A experiência de teste `Brainrot - Dev Test` já existe (privada): abra o place
+dela da nuvem no Studio e siga a partir do item 3. Para criar outra:
+
+1. Faça uma cópia de `map/brainrot-world.rbxl` **fora do repositório** e abra a cópia.
 2. *File → Publish to Roblox As*, criando uma experiência nova e privada.
 3. Habilite *Game Settings → Security → Enable Studio Access to API Services*.
 4. Rode `rojo serve`, conecte o plugin e confira o código no Explorer. Para o
    jogo publicado (cenário 3), publique **depois** dessa conferência.
-5. Não salve o place de teste por cima do `brainrot-map.rbxl` do repositório.
+5. Não salve o place de teste por cima de nenhum `.rbxl` do repositório.
 
 #### Como ler o resultado
 
@@ -252,19 +277,26 @@ O cenário 3 não garante que o Roblox use outro servidor. Para confirmar, compa
 
 #### Cenários 5 e 6: editar o registro de teste
 
-Rode **somente na experiência de teste, com o Play parado**, na Command Bar. Os
-comandos recusam agir fora do estado esperado. Eles foram ensaiados contra um
-armazenamento falso, **não** contra um DataStore real.
+Rode **somente na experiência de teste, com o Play parado**, na Command Bar, e
+**uma vez só** (se rodar de novo, a verificação recusa, o que é esperado). Os
+comandos recusam agir fora do estado esperado; foram usados contra o DataStore
+real em 03/12/2026. Pelo MCP do Studio a escrita é recusada (`Access forbidden`)
+enquanto a permissão *Save & load data → `universe-datastores.objects:update`*
+estiver desligada; a Command Bar não depende dela.
+
+`edit` avisa se nada mudou: quando a verificação recusa, o `UpdateAsync` não
+grava e retorna `nil`.
 
 ```lua
 local store = game:GetService("DataStoreService"):GetDataStore("PlayerData")
 local key = "player_" .. game:GetService("StudioService"):GetUserId()
 
 local function edit(change)
-	store:UpdateAsync(key, function(record, info)
+	local result = store:UpdateAsync(key, function(record, info)
 		change(record)
 		return record, info:GetUserIds(), info:GetMetadata()
 	end)
+	print(if result then "alterado" else "NADA FOI ALTERADO")
 end
 
 -- Cenário 5: imita a trava deixada por um servidor que caiu.
