@@ -131,6 +131,9 @@ return function(t)
 	t.test("adding one repeatedly stays exact", function()
 		local total = BigNum.ZERO
 		for i = 1, 100000 do
+			if i % 10_000 == 0 then
+				task.wait() -- let Studio breathe: long loops without a yield can drop the MCP connection
+			end
 			total = BigNum.add(total, BigNum.ONE)
 			if BigNum.toNumber(total) ~= i then
 				error(string.format("drifted at %d: %.17g", i, BigNum.toNumber(total)))
@@ -146,7 +149,10 @@ return function(t)
 
 	t.test("matches exact integer arithmetic on random input", function()
 		local random = Random.new(20261130)
-		for _ = 1, 20000 do
+		for i = 1, 20000 do
+			if i % 10_000 == 0 then
+				task.wait() -- let Studio breathe: long loops without a yield can drop the MCP connection
+			end
 			local x = random:NextInteger(0, 10 ^ random:NextInteger(1, 7))
 			local y = random:NextInteger(0, 10 ^ random:NextInteger(1, 7))
 			local high, low = math.max(x, y), math.min(x, y)
@@ -324,7 +330,10 @@ return function(t)
 
 	t.test("converts random integers back exactly", function()
 		local random = Random.new(99)
-		for _ = 1, 20000 do
+		for i = 1, 20000 do
+			if i % 10_000 == 0 then
+				task.wait() -- let Studio breathe: long loops without a yield can drop the MCP connection
+			end
 			local value = math.floor(random:NextNumber() * 10 ^ random:NextInteger(0, 15))
 			local result = BigNum.toNumber(N(value))
 			if result ~= value then

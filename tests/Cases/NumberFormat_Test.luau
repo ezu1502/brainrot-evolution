@@ -92,6 +92,9 @@ return function(t)
 
 	t.test("truncates every integer up to 200000 correctly", function()
 		for value = 1, 200000 do
+			if value % 10_000 == 0 then
+				task.wait() -- let Studio breathe: long loops without a yield can drop the MCP connection
+			end
 			local expected
 			if value < 1000 then
 				expected = tostring(value)

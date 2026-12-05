@@ -359,6 +359,16 @@ acesso à API habilitado, isso **grava dados reais**.
 Confira no total se os casos novos foram executados, e no Explorer se o Rojo
 entregou as mudanças.
 
+**Tempo e pausas.** O limite padrão é de 60 s por caso (o
+`PausedSaving_Test` simula horas de relógio falso, um quadro por passo, e leva
+~15 s). Laços longos **pausam** (`task.wait()`) a cada 10.000 repetições: sem
+pausa, o Studio fica congelado e, quando a suíte roda pelo MCP do Studio, a
+conexão cai ("Target is not reachable"). Isso aconteceu em 04/12/2026 com os
+laços de 100.000, 20.000 (dois) e 200.000 repetições do `BigNum_Test` e do
+`NumberFormat_Test`; a pausa não muda o que os testes verificam. Ao escrever um
+teste com laço longo, faça o mesmo. Depois da correção, a suíte completa passou
+na janela da experiência de teste aberta da nuvem: **159 de 159 em 47 s**.
+
 ### Integração dos dados do jogador
 
 `PlayerDataIntegration_Test` executa o `PlayerDataRuntime` de produção, iniciado
