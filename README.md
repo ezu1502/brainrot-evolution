@@ -57,6 +57,28 @@ Valor não negativo `m * 10^e`, em tabela imutável sem metatable.
 - Para salvar, use `serialize` / `deserialize`. `NumberFormat.short` serve só
   para exibição, trunca em vez de arredondar e usa sufixos **provisórios**.
 
+### Progressão e balanceamento (`shared/config/Balance`, `shared/rules`)
+
+| Módulo | Responsabilidade |
+|---|---|
+| `config/Balance` | **Só dados**: todos os números de balanceamento. Nenhum outro módulo repete esses valores |
+| `rules/Curves` | As formas de curva de Level (hoje `exponential`) e a validação de cada uma |
+| `rules/Progression` | A **única** entrada para Levels: `levelOf`, `requiredFor`, `costOf`, `progressOf` (dados da barra) |
+
+- O Level **não é guardado**: é sempre calculado a partir do Power. Mudar a curva
+  não exige migrar dados, mas **muda o Level exibido** dos jogadores existentes.
+- **Ajustar números:** edite só `Balance`. **Mudar a forma da curva:** crie um
+  tipo novo em `Curves` (com `validate` e `requiredFor`) e troque `curve` no
+  `Balance`; quem usa a progressão não muda.
+- Um `Balance` inválido impede o servidor de iniciar, com o motivo no Output.
+- `Progression_Test` verifica as mesmas propriedades para várias configurações:
+  os totais sobem, todo Level custa Power, nenhum Level é pulado, o Level é
+  alcançado exatamente no requisito, totais pequenos são inteiros e números
+  gigantes do `BigNum` (até 10^(10^9)) têm Level e barra coerentes.
+- **Provisório:** a curva atual (base 75, +15% por Level, início no Level 0) é
+  uma primeira hipótese a revisar com dados reais; os Rebirths não precisam
+  ficar exponencialmente mais demorados. Veja a seção 21 da especificação.
+
 ### Ciclo de dia e noite (`shared/world/DayCycle`, `client/world/DayNight`)
 
 **Puramente cosmético.** Nenhum sistema pode ler o ciclo para decidir

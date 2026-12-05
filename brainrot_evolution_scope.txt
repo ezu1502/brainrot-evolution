@@ -504,6 +504,9 @@ TOTEM DE FEEDBACK
 - Não haverá limite máximo de Level definido. A curva deverá permitir Levels extremamente altos, mas ainda difíceis de alcançar.
 - A cada 5 Levels é concedido um Rebirth normal: primeiro Rebirth no Level 5, segundo no Level 10, terceiro no Level 15 e assim sucessivamente.
 - Um Rebirth normal reseta o Power e, consequentemente, o Level/progresso de Level derivado dele.
+- Regra decidida (04/12/2026): o jogador começa no Level 0, e um Rebirth sempre o devolve ao Level 0 (Power zerado). O n-ésimo Rebirth exige o Level 5n, contado a partir do zero: o primeiro no Level 5, o segundo no Level 10, o terceiro no Level 15. O multiplicador de Power do Rebirth (seção 22) compensa a distância maior; ele não deve ser esquecido, mas só será aplicado com o sistema de Rebirth (fase 3).
+- Decisão provisória de balanceamento (04/12/2026), primeira versão: curva exponencial em que cada Level custa 15% a mais que o anterior, começando em 75 Power (do Level 0 para o 1). Do Level 0 ao 5 são 506 Power: cerca de 1 min 24 s clicando ativamente, na referência de 6 cliques por segundo e +1 Power por clique, sem multiplicadores.
+- Essa curva é uma hipótese, não um requisito permanente. Em especial, os Rebirths NÃO precisam ficar exponencialmente mais demorados ao longo do jogo: com só o multiplicador de Rebirth, o tempo de cada Rebirth quase dobra em relação ao anterior, o que deverá ser revisto com dados empíricos (por exemplo, outra forma de curva ou o efeito dos demais multiplicadores). Outros modelos de progressão podem ser experimentados; os parâmetros ficam em src/shared/config/Balance.luau e as formas de curva em src/shared/rules/Curves.luau.
 
 ======================================================================
 22. REBIRTH E SUPER REBIRTH — DIREÇÃO ATUALIZADA
