@@ -1,5 +1,6 @@
 --!strict
 -- Every remote of the game. Anything not listed here does not exist.
+local Balance = require(script.Parent.Parent.config.Balance)
 
 export type Inbound = {
 	-- Per player: bursts of `burst`, refilling `perSecond`.
@@ -18,9 +19,25 @@ local toServer: { [string]: Inbound } = {
 	RequestSync = { burst = 3, perSecond = 0.5, validate = noArguments },
 	-- The player asks to try loading their data again.
 	RetryLoad = { burst = 2, perSecond = 0.2, validate = noArguments },
+	-- The player clicked. No arguments: the server decides what a click is
+	-- worth. The limit is a balancing value, so it lives in Balance.
+	Click = {
+		burst = Balance.click.rate.burst,
+		perSecond = Balance.click.rate.perSecond,
+		validate = noArguments,
+	},
 }
 
-for _, definition in toServer do
+for name, definition in toServer do
+	-- A broken limit would block or flood a remote: refuse to start instead.
+	assert(
+		type(definition.burst) == "number" and definition.burst >= 1,
+		`Contract: {name}.burst must be a number >= 1`
+	)
+	assert(
+		type(definition.perSecond) == "number" and definition.perSecond > 0 and definition.perSecond < math.huge,
+		`Contract: {name}.perSecond must be a finite number > 0`
+	)
 	table.freeze(definition)
 end
 

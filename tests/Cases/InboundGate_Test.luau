@@ -69,13 +69,14 @@ return function(t)
 	end)
 
 	t.test("current inbound remotes accept no arguments at all", function()
-		local count = 0
-		for _, definition in Contract.toServer do
-			count += 1
+		local names = {}
+		for name, definition in Contract.toServer do
+			table.insert(names, name)
 			expect.truthy(definition.validate())
 			expect.falsy(definition.validate(nil))
 			expect.falsy(definition.validate({ status = "ready" }))
 		end
-		expect.equal(count, 2)
+		table.sort(names)
+		expect.equal(table.concat(names, ","), "Click,RequestSync,RetryLoad")
 	end)
 end

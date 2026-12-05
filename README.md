@@ -61,7 +61,7 @@ Valor não negativo `m * 10^e`, em tabela imutável sem metatable.
 
 | Módulo | Responsabilidade |
 |---|---|
-| `config/Balance` | **Só dados**: todos os números de balanceamento. Nenhum outro módulo repete esses valores |
+| `config/Balance` | **Só dados**: todos os números de balanceamento (progressão e clique). Nenhum outro módulo repete esses valores |
 | `rules/Curves` | As formas de curva de Level (hoje `exponential`) e a validação de cada uma |
 | `rules/Progression` | A **única** entrada para Levels: `levelOf`, `requiredFor`, `costOf`, `progressOf` (dados da barra) |
 
@@ -79,6 +79,28 @@ Valor não negativo `m * 10^e`, em tabela imutável sem metatable.
 - **Provisório:** a curva atual (base 65, +15% por Level, início no Level 0) é
   uma primeira hipótese a revisar com dados reais; os Rebirths não precisam
   ficar exponencialmente mais demorados. Veja a seção 21 da especificação.
+
+### Clique (`server/features/Click`, `shared/rules/Stats`)
+
+- O cliente envia `Click` **sem argumentos**: o servidor decide quanto o clique
+  vale (`Stats.clickGain`, hoje `Balance.click.power` = 1, sem multiplicadores) e
+  soma ao Power. Qualquer argumento faz o `Click` ser recusado.
+- `Stats` é o único módulo que sabe onde o Power fica nos dados (`stats.power`,
+  texto do `BigNum`) e quanto vale um clique. É compartilhado: o cliente usará a
+  mesma regra para mostrar o ganho na hora. Os multiplicadores das próximas
+  fases entram em `Stats.clickGain`.
+- **O clique só conta com o status `ready`.** Carregando, pausado por falha de
+  save, com falha ou saindo, o `PlayerData` recusa a alteração e o clique é
+  descartado: nada fica em fila e nada é creditado depois.
+- **Limite de cliques** (`Balance.click.rate`, aplicado pelo `InboundGate` antes
+  do handler): um "balde de fichas" por jogador, com até `burst` = 25 fichas,
+  repostas a `perSecond` = 20 por segundo. Cada `Click` gasta uma ficha; com o
+  balde vazio o clique é **descartado em silêncio** (sem fila, sem crédito
+  posterior, sem erro). Na prática: um pico curto de até 25 cliques passa, e o
+  ritmo sustentado fica em 20 por segundo. Mensagens recusadas por argumentos
+  também gastam ficha.
+- Validado em 04/12/2026 na experiência de teste: 40 cliques de uma vez
+  contaram 25; mais 10 em seguida contaram todos (Power 35, salvo no Stop).
 
 ### Ciclo de dia e noite (`shared/world/DayCycle`, `client/world/DayNight`)
 

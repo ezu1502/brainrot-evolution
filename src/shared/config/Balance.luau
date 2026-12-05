@@ -18,6 +18,12 @@
 	  growth      each Level costs this many times the previous one
 	  Reference pace: 6 clicks per second at +1 Power per click reaches the
 	  first Rebirth (Level 5, 439 Power) in about 1 min 13 s of active clicking.
+
+	click
+	  power       Power gained per click, before any multiplier
+	  rate        limit on Click messages per player, as a token bucket: up to
+	              `burst` clicks at once, refilled at `perSecond`. A click over
+	              the limit is dropped silently: no queue, no later credit.
 ]]
 
 return table.freeze({
@@ -26,5 +32,9 @@ return table.freeze({
 		startLevel = 0,
 		base = 65,
 		growth = 1.15,
+	}),
+	click = table.freeze({
+		power = 1,
+		rate = table.freeze({ perSecond = 20, burst = 25 }),
 	}),
 })
