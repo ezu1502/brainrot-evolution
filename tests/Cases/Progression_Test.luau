@@ -17,8 +17,9 @@ return function(t)
 		end
 	end
 
-	-- Different shapes: the game's values, another start Level, slow growth,
-	-- fast growth (reaches BigNum-only magnitudes) and an offset start.
+	-- Different shapes: an earlier candidate of the game's values, another start
+	-- Level, slow growth, fast growth (reaches BigNum-only magnitudes) and an
+	-- offset start.
 	local CONFIGS = {
 		{ curve = "exponential", startLevel = 0, base = 75, growth = 1.15 },
 		{ curve = "exponential", startLevel = 1, base = 75, growth = 1.15 },
@@ -38,21 +39,39 @@ return function(t)
 		expectBig(Progression.default.requiredFor(5), Progression.new(Balance.progression).requiredFor(5), "default vs Balance")
 	end)
 
-	t.test("the approved first version: base 75, +15% per Level, starting at Level 0", function()
+	t.test("the approved first version: base 65, +15% per Level, starting at Level 0", function()
 		-- These pin the values approved on 2026-12-04. Change them together with Balance.
-		local p = Progression.new({ curve = "exponential", startLevel = 0, base = 75, growth = 1.15 })
-		local totals = { [0] = 0, [1] = 75, [2] = 162, [3] = 261, [4] = 375, [5] = 506 }
+		local p = Progression.new({ curve = "exponential", startLevel = 0, base = 65, growth = 1.15 })
+		local totals = { [0] = 0, [1] = 65, [2] = 140, [3] = 226, [4] = 325, [5] = 439 }
 		for level, total in totals do
 			expectBig(p.requiredFor(level), N(total), "requiredFor(" .. level .. ")")
 		end
-		expectBig(p.costOf(0), N(75), "costOf(0)")
-		expectBig(p.costOf(1), N(87), "costOf(1)")
-		expectBig(p.costOf(4), N(131), "costOf(4)")
+		expectBig(p.costOf(0), N(65), "costOf(0)")
+		expectBig(p.costOf(1), N(75), "costOf(1)")
+		expectBig(p.costOf(4), N(114), "costOf(4)")
 		expect.equal(p.levelOf(BigNum.ZERO), 0)
-		expect.equal(p.levelOf(N(74)), 0)
-		expect.equal(p.levelOf(N(75)), 1)
-		expect.equal(p.levelOf(N(505)), 4)
-		expect.equal(p.levelOf(N(506)), 5) -- the first Rebirth
+		expect.equal(p.levelOf(N(64)), 0)
+		expect.equal(p.levelOf(N(65)), 1)
+		expect.equal(p.levelOf(N(438)), 4)
+		expect.equal(p.levelOf(N(439)), 5) -- the first Rebirth
+	end)
+
+	t.test("the Level is only a reading of the Power: it never spends or changes it", function()
+		local p = Progression.default
+		-- Whole amounts below 10^15, where BigNum is exact, so the split adds up exactly.
+		for _, amount in { 0, 64, 65, 439, 12345, 98765432101 } do
+			local power = N(amount)
+			local before = BigNum.serialize(power)
+			local progress = p.progressOf(power)
+			p.levelOf(power)
+			p.costOf(progress.level)
+			-- The value itself is untouched (BigNum values are frozen) ...
+			expect.equal(BigNum.serialize(power), before)
+			expect.truthy(table.isfrozen(power))
+			-- ... and the bar only splits it for display: the requirement of the
+			-- current Level plus the progress shown is the whole Power again.
+			expectBig(BigNum.add(p.requiredFor(progress.level), progress.current), power, "split of " .. before)
+		end
 	end)
 
 	t.test("every configuration: the start Level needs no Power, and 0 Power is the start Level", function()

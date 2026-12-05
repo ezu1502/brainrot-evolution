@@ -65,7 +65,8 @@ Valor não negativo `m * 10^e`, em tabela imutável sem metatable.
 | `rules/Curves` | As formas de curva de Level (hoje `exponential`) e a validação de cada uma |
 | `rules/Progression` | A **única** entrada para Levels: `levelOf`, `requiredFor`, `costOf`, `progressOf` (dados da barra) |
 
-- O Level **não é guardado**: é sempre calculado a partir do Power. Mudar a curva
+- O Level é só uma **leitura** do Power: subir de Level não consome nem altera o
+  Power. O Level **não é guardado**: é sempre calculado a partir do Power. Mudar a curva
   não exige migrar dados, mas **muda o Level exibido** dos jogadores existentes.
 - **Ajustar números:** edite só `Balance`. **Mudar a forma da curva:** crie um
   tipo novo em `Curves` (com `validate` e `requiredFor`) e troque `curve` no
@@ -75,7 +76,7 @@ Valor não negativo `m * 10^e`, em tabela imutável sem metatable.
   os totais sobem, todo Level custa Power, nenhum Level é pulado, o Level é
   alcançado exatamente no requisito, totais pequenos são inteiros e números
   gigantes do `BigNum` (até 10^(10^9)) têm Level e barra coerentes.
-- **Provisório:** a curva atual (base 75, +15% por Level, início no Level 0) é
+- **Provisório:** a curva atual (base 65, +15% por Level, início no Level 0) é
   uma primeira hipótese a revisar com dados reais; os Rebirths não precisam
   ficar exponencialmente mais demorados. Veja a seção 21 da especificação.
 
