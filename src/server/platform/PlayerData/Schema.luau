@@ -5,13 +5,35 @@
 	Changing the shape: raise VERSION and add migrations[oldVersion], which
 	turns data of that version into the next one. Never edit a migration that
 	has already run against real players.
+
+	Version 2 (phase 2):
+	  meta.createdAt     Unix time the profile was created
+	  meta.sessionCount  sessions opened so far
+	  stats.power        the player's Power, a BigNum in its serialized text
+	                     form ("0e0" for zero). The Level is derived from it
+	                     and never stored.
 ]]
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local BigNum = require(ReplicatedStorage.Shared.core.BigNum)
 
 local Schema = {}
 
-Schema.VERSION = 1
+Schema.VERSION = 2
 
-Schema.migrations = {} :: { [number]: (data: any) -> any }
+local ZERO_TEXT = BigNum.serialize(BigNum.ZERO)
+
+Schema.migrations = {
+	-- 1 -> 2: adds Power, starting at zero. Everything else is kept as is.
+	[1] = function(data: any): any
+		-- Version 1 never had stats: finding them means the record is not what
+		-- it claims to be, so refuse it (the record stays untouched).
+		assert(data.stats == nil, "version 1 data already has stats")
+		data.stats = { power = ZERO_TEXT }
+		return data
+	end,
+} :: { [number]: (data: any) -> any }
 
 -- Only for a player confirmed to have no save.
 function Schema.default(now: number): any
@@ -19,6 +41,9 @@ function Schema.default(now: number): any
 		meta = {
 			createdAt = now,
 			sessionCount = 0,
+		},
+		stats = {
+			power = ZERO_TEXT,
 		},
 	}
 end
@@ -84,6 +109,14 @@ function Schema.validate(data: unknown): string?
 	end
 	if not isCount(meta.sessionCount) then
 		return "meta.sessionCount is invalid"
+	end
+	local stats = (data :: any).stats
+	if type(stats) ~= "table" then
+		return "stats is missing"
+	end
+	-- deserialize accepts only canonical, non-negative BigNum text.
+	if BigNum.deserialize(stats.power) == nil then
+		return "stats.power is invalid"
 	end
 	return findUnstorable(data, "data", 0)
 end

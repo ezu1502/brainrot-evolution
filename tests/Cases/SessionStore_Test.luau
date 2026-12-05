@@ -21,12 +21,15 @@ return function(t)
 		return env
 	end
 
+	-- Records and data of the current version unless a test says otherwise.
 	local function envelope(data, session, version)
-		return { format = "BrainrotProfile", schemaVersion = version or 1, data = data, session = session }
+		return { format = "BrainrotProfile", schemaVersion = version or Schema.VERSION, data = data, session = session }
 	end
 
 	local function validData(count)
-		return { meta = { createdAt = 5, sessionCount = count or 3 } }
+		local data = Schema.default(5)
+		data.meta.sessionCount = count or 3
+		return data
 	end
 
 	local function expectFailure(result, reason)
@@ -91,7 +94,7 @@ return function(t)
 
 	t.test("refuses data saved by a newer version", function()
 		local env = setup()
-		env.fake.records[KEY] = envelope(validData(), nil, 2)
+		env.fake.records[KEY] = envelope(validData(), nil, Schema.VERSION + 1)
 		expectFailure(env.store.acquire(KEY, USER, "a"), "newer")
 		expect.equal(env.fake.writes, 0)
 	end)
@@ -254,7 +257,7 @@ return function(t)
 			data.second = true
 			return data
 		end))
-		env.fake.records[KEY] = envelope(validData())
+		env.fake.records[KEY] = envelope(validData(), nil, 1)
 		local result = env.store.acquire(KEY, USER, "a")
 		expect.truthy(result.ok and result.data.second)
 		expect.equal(env.fake.records[KEY].schemaVersion, 3)
@@ -264,7 +267,7 @@ return function(t)
 		local env = setup(schemaV3(function()
 			error("bad migration")
 		end))
-		env.fake.records[KEY] = envelope(validData())
+		env.fake.records[KEY] = envelope(validData(), nil, 1)
 		expectFailure(env.store.acquire(KEY, USER, "a"), "migration")
 		expect.equal(env.fake.writes, 0)
 		expect.equal(env.fake.records[KEY].schemaVersion, 1)
@@ -273,14 +276,53 @@ return function(t)
 
 	t.test("a missing or lossy migration leaves the record untouched", function()
 		local missing = setup(schemaV3(nil))
-		missing.fake.records[KEY] = envelope(validData())
+		missing.fake.records[KEY] = envelope(validData(), nil, 1)
 		expectFailure(missing.store.acquire(KEY, USER, "a"), "migration")
 
 		local lossy = setup(schemaV3(function()
 			return {}
 		end))
-		lossy.fake.records[KEY] = envelope(validData())
+		lossy.fake.records[KEY] = envelope(validData(), nil, 1)
 		expectFailure(lossy.store.acquire(KEY, USER, "a"), "corrupt")
 		expect.equal(missing.fake.writes + lossy.fake.writes, 0)
+	end)
+
+	-- The real migrations of the game, with the real Schema.
+	local function versionOneRecord(session)
+		return envelope({ meta = { createdAt = 5, sessionCount = 10 } }, session, 1)
+	end
+
+	t.test("a version 1 record loads, gains Power at zero and keeps everything else", function()
+		local env = setup()
+		env.fake.records[KEY] = versionOneRecord()
+		local result = env.store.acquire(KEY, USER, "a")
+		expect.truthy(result.ok)
+		expect.equal(result.data.stats.power, "0e0")
+		expect.equal(result.data.meta.createdAt, 5)
+		expect.equal(result.data.meta.sessionCount, 10)
+		local stored = env.fake.records[KEY]
+		expect.equal(stored.schemaVersion, Schema.VERSION)
+		expect.equal(stored.data.stats.power, "0e0")
+		expect.equal(stored.data.meta.sessionCount, 10)
+		expect.equal(stored.session.id, "a")
+	end)
+
+	t.test("a version 1 record locked by another server is not migrated", function()
+		local env = setup()
+		env.fake.records[KEY] = versionOneRecord({ id = "other", updatedAt = 1000 })
+		expectFailure(env.store.acquire(KEY, USER, "a"), "locked")
+		expect.equal(env.fake.writes, 0)
+		expect.equal(env.fake.records[KEY].schemaVersion, 1)
+		expect.equal(env.fake.records[KEY].data.stats, nil)
+	end)
+
+	t.test("a version 1 record that already has stats is refused and left untouched", function()
+		local env = setup()
+		local record = versionOneRecord()
+		record.data.stats = { power = "5e0" }
+		env.fake.records[KEY] = record
+		expectFailure(env.store.acquire(KEY, USER, "a"), "migration")
+		expect.equal(env.fake.writes, 0)
+		expect.equal(env.fake.records[KEY].data.stats.power, "5e0")
 	end)
 end

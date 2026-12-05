@@ -215,7 +215,10 @@ return function(t)
 		seed(env, 4, { id = "server-b", updatedAt = 1000 })
 		env.onBackoff = function(count)
 			if count == 2 then
-				env.store.release(KEY, USER, "server-b", { meta = { createdAt = 5, sessionCount = 9 } })
+				-- The other server writes data of the current version.
+				local data = Schema.default(5)
+				data.meta.sessionCount = 9
+				env.store.release(KEY, USER, "server-b", data)
 			end
 		end
 		env.sessions.open(USER)

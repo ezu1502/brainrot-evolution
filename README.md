@@ -214,6 +214,22 @@ A comparação da trava usa `os.time()` de servidores diferentes; a margem de
 Ao mudar o formato, aumente `Schema.VERSION` e adicione a migração. Não troque
 o nome do DataStore.
 
+**Formato atual: versão 2.**
+
+| Campo | Conteúdo |
+|---|---|
+| `meta.createdAt` | Quando o perfil foi criado (Unix) |
+| `meta.sessionCount` | Sessões abertas até agora |
+| `stats.power` | O Power, como texto do `BigNum` (`"0e0"` é zero). O Level é calculado dele, nunca guardado |
+
+A migração 1 → 2 só acrescenta `stats.power = "0e0"` e mantém o resto. Um
+registro v1 que já tenha `stats` é recusado e fica intocado. Validada em
+04/12/2026 contra o DataStore real na experiência de teste: o registro v1
+virou v2 no primeiro Play, com `createdAt` e `sessionCount` preservados.
+
+Nos testes, dados "válidos" nascem de `Schema.default` (versão atual); só os
+testes de migração semeiam versões antigas de propósito.
+
 Em um place não publicado, ou sem acesso do Studio à API, o jogo fica
 bloqueado na tela de falha. Isso é intencional.
 
@@ -337,7 +353,7 @@ Para o cenário 6, use a mesma preparação (`store`, `key`, `edit`) e:
 
 ```lua
 edit(function(record)
-	assert(record and record.session == nil and record.schemaVersion == 1, "estado inesperado")
+	assert(record and record.session == nil and record.schemaVersion == 2, "estado inesperado")
 	record.schemaVersion = "teste-corrompido"
 end)
 ```
@@ -348,11 +364,11 @@ Entre em Play, confira o bloqueio e que o registro não mudou, pare o Play e
 ```lua
 edit(function(record)
 	assert(record and record.schemaVersion == "teste-corrompido", "nada a restaurar")
-	record.schemaVersion = 1
+	record.schemaVersion = 2
 end)
 ```
 
-(`1` é o `Schema.VERSION` atual; ajuste se ele tiver mudado.)
+(`2` é o `Schema.VERSION` atual; ajuste se ele tiver mudado.)
 
 A pausa por falha ao salvar não tem roteiro real: não há forma confiável de
 provocar a indisponibilidade do DataStore. Ela está coberta só por simulação.
