@@ -47,13 +47,7 @@ local function region(gui: ScreenGui, name: string, anchor: Vector2, position: U
 	return frame
 end
 
-local function rescale(gui: ScreenGui)
-	local size = gui.AbsoluteSize
-	if size.X <= 0 or size.Y <= 0 then
-		return
-	end
-	local reference = Theme.referenceSize
-	local s = math.min(1, size.X / reference.X, size.Y / reference.Y)
+local function rescale(s: number)
 	for _, entry in regions do
 		local base = entry.base
 		entry.scale.Scale = s
@@ -242,10 +236,7 @@ function Hud.build(): ScreenGui
 	buildCenter(gui)
 	buildSide(gui)
 
-	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
-		rescale(gui)
-	end)
-	rescale(gui)
+	Widgets.autoScale(gui, rescale)
 	return gui
 end
 
@@ -282,7 +273,6 @@ end
 function Hud.init()
 	local gui = Hud.build()
 	gui.Parent = (Players.LocalPlayer :: Player):FindFirstChildOfClass("PlayerGui")
-	rescale(gui)
 end
 
 return Hud

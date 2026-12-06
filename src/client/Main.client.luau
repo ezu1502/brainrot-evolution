@@ -22,7 +22,11 @@ local modules = {
 	{ name = "Hud", module = require(root:WaitForChild("ui"):WaitForChild("Hud")) :: any },
 	{ name = "PowerHud", module = require(root:WaitForChild("ui"):WaitForChild("PowerHud")) :: any },
 	{ name = "ClickFeedback", module = require(root:WaitForChild("ui"):WaitForChild("ClickFeedback")) :: any },
+	-- Panels: the layer first, then the panels that open on it.
+	{ name = "PanelHost", module = require(root:WaitForChild("ui"):WaitForChild("PanelHost")) :: any },
+	{ name = "RebirthPanel", module = require(root:WaitForChild("ui"):WaitForChild("RebirthPanel")) :: any },
 	{ name = "Clicking", module = require(root:WaitForChild("features"):WaitForChild("Clicking")) :: any },
+	{ name = "Rebirthing", module = require(root:WaitForChild("features"):WaitForChild("Rebirthing")) :: any },
 	-- Cosmetic only: no other module reads the day/night state.
 	{ name = "DayNight", module = require(root:WaitForChild("world"):WaitForChild("DayNight")) :: any },
 }

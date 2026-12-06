@@ -34,6 +34,7 @@ return function(t)
 			expect.equal(Stats.rebirthsOf(data), count)
 			local expected = BigNum.mul(BigNum.fromNumber(Balance.click.power), Rebirth.default.multiplierOf(count))
 			expect.truthy(BigNum.eq(Stats.clickGain(data), expected))
+			expect.truthy(BigNum.eq(Stats.clickMultiplier(data), Rebirth.default.multiplierOf(count)))
 		end
 		-- With k = 1: x2 after the first Rebirth, x500 after the 499th.
 		Stats.setRebirths(data, 499)

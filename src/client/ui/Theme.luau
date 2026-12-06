@@ -24,6 +24,10 @@ return table.freeze({
 		cream = hex("F4EEE3"),
 		paleGold = hex("FFE9A8"),
 		palePink = hex("FFC9E3"),
+		muted = hex("6B6275"), -- small captions on light panels
+		disabled = hex("CFC8D6"), -- a button that cannot be used yet
+		disabledText = hex("4A4352"),
+		backdrop = hex("120E18"), -- behind an open panel
 	}),
 	-- Outline thickness of outlined text, by size.
 	stroke = table.freeze({
@@ -33,6 +37,8 @@ return table.freeze({
 	}),
 	-- Dark panels (counters, chips, tabs): ink with this transparency.
 	panelTransparency = 0.12,
+	-- The darkened screen behind an open panel (0 = opaque).
+	backdropTransparency = 0.38,
 	-- The HUD is laid out for this screen size and scaled down on smaller ones.
 	referenceSize = Vector2.new(1280, 720),
 	-- Click feedback: sizes in pixels, times in seconds. Pools are reused, so

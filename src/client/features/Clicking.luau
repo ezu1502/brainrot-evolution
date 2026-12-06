@@ -21,6 +21,7 @@ local ClickInput = require(script.Parent.Parent.input.ClickInput)
 local ClickLimiter = require(script.Parent.Parent.input.ClickLimiter)
 local ClickPrediction = require(script.Parent.Parent.state.ClickPrediction)
 local LevelTracker = require(script.Parent.Parent.state.LevelTracker)
+local ShownState = require(script.Parent.Parent.state.ShownState)
 local ClickFeedback = require(script.Parent.Parent.ui.ClickFeedback)
 local PowerHud = require(script.Parent.Parent.ui.PowerHud)
 
@@ -37,6 +38,13 @@ local current: Replica.State? = nil
 local function render()
 	local shown = prediction.shown()
 	PowerHud.set(shown)
+	local state = current
+	-- Everything else that shows stats (Rebirth badge, panels) reads this.
+	ShownState.publish({
+		power = shown,
+		data = if state then state.data else nil,
+		status = if state then state.status else nil,
+	})
 	if not shown then
 		levels.reset()
 		return

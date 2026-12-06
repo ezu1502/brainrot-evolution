@@ -12,11 +12,13 @@
 	  Stats.setPower(data, power)    stores a Power into (a draft of) the data
 	  Stats.rebirthsOf(data)         Rebirths done so far
 	  Stats.setRebirths(data, count) stores the Rebirth count
+	  Stats.clickMultiplier(data)    everything a click is multiplied by
+	                                 (today the Rebirth multiplier)
 	  Stats.clickGain(data)          Power earned by one click:
-	                                 base x Rebirth multiplier
+	                                 base x clickMultiplier
 
-	Multipliers of later phases (pads, pets...) join clickGain; its callers do
-	not change.
+	Multipliers of later phases (pads, pets...) join clickMultiplier; its
+	callers do not change.
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -58,8 +60,12 @@ function Stats.setRebirths(data: any, rebirths: number)
 	data.stats.rebirths = rebirths
 end
 
+function Stats.clickMultiplier(data: any): BigNum
+	return Rebirth.default.multiplierOf(Stats.rebirthsOf(data))
+end
+
 function Stats.clickGain(data: any): BigNum
-	return BigNum.mul(BASE_CLICK_GAIN, Rebirth.default.multiplierOf(Stats.rebirthsOf(data)))
+	return BigNum.mul(BASE_CLICK_GAIN, Stats.clickMultiplier(data))
 end
 
 return table.freeze(Stats)

@@ -21,8 +21,21 @@ return table.freeze({
 		pets = "Pets",
 		trails = "Trails",
 		shop = "Shop",
-		multiplier = "Multiplicador",
+		multiplier = "Multiplier",
 		opAuto = "OP Auto",
 		autoClick = "Auto Click",
+	}),
+	-- The Rebirth panel. %d is replaced by a number.
+	rebirthPanel = table.freeze({
+		title = "REBIRTH",
+		description = "Rebirth resets your Power and Level,\nand multiplies your Power forever.",
+		multiplier = "POWER MULTIPLIER",
+		rebirths = "REBIRTHS",
+		reachLevel = "Reach Level %d",
+		confirm = "REBIRTH!",
+		waiting = "...",
+		skip = "Skip Rebirth",
+		auto = "Auto Rebirth",
+		price = "R$ [price]",
 	}),
 })

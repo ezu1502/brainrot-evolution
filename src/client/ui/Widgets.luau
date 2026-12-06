@@ -258,9 +258,9 @@ export type ButtonProps = {
 	chip: Chip?, -- a dark chip at the right end (price, ON/OFF)
 }
 
--- Wide button: optional icon, text, optional chip. Returns the button and,
--- when there is one, the chip's label.
-function Widgets.button(props: ButtonProps): (TextButton, TextLabel?)
+-- Wide button: optional icon, text, optional chip. Returns the button, the
+-- chip's label (when there is one) and the text label.
+function Widgets.button(props: ButtonProps): (TextButton, TextLabel?, TextLabel)
 	local button = baseButton(props.name, props.size, props.color)
 	Widgets.corner(button, UDim.new(0, props.radius))
 	Widgets.border(button, props.border)
@@ -307,7 +307,7 @@ function Widgets.button(props: ButtonProps): (TextButton, TextLabel?)
 	end
 
 	Widgets.pressable(button)
-	return button, chipLabel
+	return button, chipLabel, label
 end
 
 -- Small dark rounded button with a caption, a value and an arrow, e.g.
@@ -338,6 +338,158 @@ function Widgets.chipButton(name: string, caption: string, value: string): (Text
 
 	Widgets.pressable(button)
 	return button, valueLabel
+end
+
+-- Calls apply(scale) now and whenever the screen changes size: 1 on the
+-- reference screen (Theme.referenceSize) or larger, less on smaller screens.
+function Widgets.autoScale(gui: ScreenGui, apply: (scale: number) -> ())
+	local function update()
+		local size = gui.AbsoluteSize
+		if size.X <= 0 or size.Y <= 0 then
+			return
+		end
+		local reference = Theme.referenceSize
+		apply(math.min(1, size.X / reference.X, size.Y / reference.Y))
+	end
+	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(update)
+	update()
+end
+
+export type PanelProps = { name: string, title: string, color: Color3, width: number }
+
+-- A window: coloured header with the title and a round close button, over a
+-- body that grows with its contents (a vertical list). Returns the window,
+-- its body (put the contents there) and the close button. Showing it, the
+-- backdrop and closing are PanelHost's.
+function Widgets.panel(props: PanelProps): (Frame, Frame, TextButton)
+	local radius = UDim.new(0, 28)
+	local panel = Instance.new("Frame")
+	panel.Name = props.name
+	panel.Active = true -- clicks on the window never reach the world or the backdrop
+	panel.AnchorPoint = Vector2.new(0.5, 0.5)
+	panel.Position = UDim2.fromScale(0.5, 0.5)
+	panel.Size = UDim2.fromOffset(props.width, 0)
+	panel.AutomaticSize = Enum.AutomaticSize.Y
+	panel.BackgroundColor3 = Theme.colors.cream
+	Widgets.corner(panel, radius)
+	Widgets.border(panel, 7)
+	local layout = Widgets.list(panel, Enum.FillDirection.Vertical, 0)
+	layout.VerticalAlignment = Enum.VerticalAlignment.Top
+
+	local header = Instance.new("Frame")
+	header.Name = "Header"
+	header.LayoutOrder = 1
+	header.Size = UDim2.new(1, 0, 0, 74)
+	header.BackgroundColor3 = props.color
+	Widgets.corner(header, radius)
+	header.Parent = panel
+	-- Squares the header's lower corners, and draws the ink line under it.
+	local square = Instance.new("Frame")
+	square.Name = "Square"
+	square.AnchorPoint = Vector2.new(0, 1)
+	square.Position = UDim2.fromScale(0, 1)
+	square.Size = UDim2.fromScale(1, 0.5)
+	square.BackgroundColor3 = props.color
+	square.BorderSizePixel = 0
+	square.Parent = header
+	local rule = Instance.new("Frame")
+	rule.Name = "Rule"
+	rule.AnchorPoint = Vector2.new(0, 1)
+	rule.Position = UDim2.fromScale(0, 1)
+	rule.Size = UDim2.new(1, 0, 0, 6)
+	rule.BackgroundColor3 = Theme.colors.ink
+	rule.BorderSizePixel = 0
+	rule.ZIndex = 2
+	rule.Parent = header
+
+	local title = Widgets.text({ name = "Title", text = props.title, size = 40, stroke = Theme.stroke.large })
+	title.AnchorPoint = Vector2.new(0.5, 0.5)
+	title.Position = UDim2.new(0.5, 0, 0.5, -3)
+	title.ZIndex = 2
+	title.Parent = header
+
+	local close = Instance.new("TextButton")
+	close.Name = "Close"
+	close.AutoButtonColor = false
+	close.AnchorPoint = Vector2.new(0.5, 0.5)
+	close.Position = UDim2.new(1, -7, 0, 7)
+	close.Size = UDim2.fromOffset(54, 54)
+	close.BackgroundColor3 = Theme.colors.tomato
+	close.Font = Theme.font
+	close.Text = "X"
+	close.TextSize = 26
+	close.TextColor3 = WHITE
+	close.ZIndex = 3
+	Widgets.corner(close, UDim.new(0.5, 0))
+	Widgets.border(close, 5)
+	Widgets.shade(close, 6 / 54)
+	Widgets.pressable(close)
+	close.Parent = header
+
+	local body = Instance.new("Frame")
+	body.Name = "Body"
+	body.LayoutOrder = 2
+	body.BackgroundTransparency = 1
+	body.Size = UDim2.fromScale(1, 0)
+	body.AutomaticSize = Enum.AutomaticSize.Y
+	Widgets.padding(body, 28, 28, 20, 26)
+	local bodyLayout = Widgets.list(body, Enum.FillDirection.Vertical, 18)
+	bodyLayout.VerticalAlignment = Enum.VerticalAlignment.Top
+	body.Parent = panel
+
+	return panel, body, close
+end
+
+-- White card with a caption over "before > after", e.g. "x1 > x2". Returns
+-- the card and its before and after labels.
+function Widgets.compareCard(name: string, caption: string, width: number): (Frame, TextLabel, TextLabel)
+	local card = Instance.new("Frame")
+	card.Name = name
+	card.BackgroundColor3 = WHITE
+	card.Size = UDim2.fromOffset(width, 0)
+	card.AutomaticSize = Enum.AutomaticSize.Y
+	Widgets.corner(card, UDim.new(0, 18))
+	Widgets.border(card, 5)
+	Widgets.padding(card, 14, 14, 12, 12)
+	Widgets.list(card, Enum.FillDirection.Vertical, 4)
+
+	local captionLabel = Widgets.text({ name = "Caption", text = caption, size = 15, color = Theme.colors.muted, bold = true })
+	captionLabel.LayoutOrder = 1
+	captionLabel.Parent = card
+	local row = Widgets.group("Values")
+	row.LayoutOrder = 2
+	Widgets.list(row, Enum.FillDirection.Horizontal, 10)
+	row.Parent = card
+	local before = Widgets.text({ name = "Before", text = "", size = 34, color = Theme.colors.ink })
+	before.LayoutOrder = 1
+	before.Parent = row
+	-- Gotham has no arrow glyph (→ shows as a box).
+	local arrow = Widgets.text({ name = "Arrow", text = ">", size = 34, color = Theme.colors.magenta })
+	arrow.LayoutOrder = 2
+	arrow.Parent = row
+	local after = Widgets.text({ name = "After", text = "", size = 34, color = Theme.colors.magenta })
+	after.LayoutOrder = 3
+	after.Parent = row
+	return card, before, after
+end
+
+-- Rounded dark bar with a coloured fill. Returns the bar and the fill: set
+-- fill.Size = UDim2.fromScale(fraction, 1).
+function Widgets.progressBar(name: string, size: Vector2, color: Color3): (Frame, Frame)
+	local bar = Instance.new("Frame")
+	bar.Name = name
+	bar.Size = UDim2.fromOffset(size.X, size.Y)
+	bar.BackgroundColor3 = Theme.colors.ink
+	Widgets.corner(bar, UDim.new(0.5, 0))
+	Widgets.padding(bar, 5, 5, 5, 5)
+	local fill = Instance.new("Frame")
+	fill.Name = "Fill"
+	fill.Size = UDim2.fromScale(0, 1)
+	fill.BackgroundColor3 = color
+	Widgets.corner(fill, UDim.new(0.5, 0))
+	Widgets.shade(fill, 0.18)
+	fill.Parent = bar
+	return bar, fill
 end
 
 return table.freeze(Widgets)

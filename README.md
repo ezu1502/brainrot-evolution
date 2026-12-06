@@ -117,7 +117,9 @@ Cadeia: `ClickInput` → `ClickLimiter` → `Net.send("Click")` →
 | `state/LevelTracker` | Diz quando o Level mostrado **subiu** (entrar no jogo ou cair de Level não conta) |
 | `ui/Hud` | A casca da HUD: monta as regiões a partir do `HudLayout`. As features acham seu botão pelo id (`Hud.button("rebirth")`), mudam textos com `Hud.setText` e põem peças na pilha central com `Hud.mount` |
 | `ui/HudLayout` | **Só dados**: o que aparece, onde, com qual cor, texto e ícone. Mover, recolorir, renomear, tirar ou pôr um botão é uma edição aqui |
-| `ui/Widgets` | As peças padrão, escritas uma vez: texto com contorno, ícone, bloco quadrado, pílula de contador, botão (com chip), chip, selo |
+| `ui/Widgets` | As peças padrão, escritas uma vez: texto com contorno, ícone, bloco quadrado, pílula de contador, botão (com chip), chip, selo, janela (`panel`), cartão "antes > depois", barra de progresso, ajuste a telas menores (`autoScale`) |
+| `ui/PanelHost` | A camada das janelas: fundo escurecido, **uma janela por vez**, fecha no X ou clicando fora; com uma janela aberta, nenhum clique chega ao mundo. Todo menu abre por aqui |
+| `state/ShownState` | O que o cliente mostra agora (Power previsto + últimos dados do servidor). O `Clicking` publica; HUD, selos e janelas leem daqui, então mostram sempre os mesmos números |
 | `ui/PowerHud` | Power e barra de Level com valores absolutos ("Lvl. 2   47 / 86"), montados na pilha central da HUD. Interface: `set`, `punch`, `levelUp` |
 | `ui/ClickFeedback` | "+1" que sobe do ponto do clique, faíscas e som. Usa conjuntos fixos de objetos reaproveitados: clicar no máximo não cria objetos |
 | `ui/Theme` | Cores, fonte, contornos, tempos e sons. **Estilo provisório**: o acabamento visual muda só aqui |
@@ -153,6 +155,30 @@ Cadeia: `ClickInput` → `ClickLimiter` → `Net.send("Click")` →
 - Validado em 05/12/2026 na experiência de teste: com 460 Power (Level 5), o
   Rebirth zerou o Power; 5 cliques deram 10 (x2); um segundo pedido no Level 0
   foi recusado; salvo como v3 com 1 Rebirth.
+
+**No cliente** (desenho aprovado no canvas, quadros 5 e 6):
+
+| Módulo | Papel |
+|---|---|
+| `state/RebirthView` | A conta pura do que mostrar: multiplicador e Rebirths antes > depois, Level atual / exigido, progresso e se o botão pode ser usado |
+| `ui/RebirthPanel` | Só a aparência do painel; medidas no bloco `LOOK`, cores no `Theme`, textos em `Labels.rebirthPanel` |
+| `features/Rebirthing` | Liga tudo: o botão Rebirth da HUD abre o painel; a confirmação envia o pedido; mantém o contador, o selo de % e o chip do multiplicador |
+
+- O **progresso** segue o Power mostrado (com os cliques previstos), mas o
+  **botão** só acende quando o Power **do servidor** basta: nunca se envia um
+  Rebirth que o servidor recusaria.
+- Depois do pedido o botão espera ("...") até a contagem de Rebirths subir e
+  o painel fecha; sem resposta em 3 s, volta a poder ser usado.
+- O fundo escurecido é da camada (`PanelHost`), não de cada painel: toda janela
+  aberta por ela vem com ele. A força é `Theme.backdropTransparency` (hoje
+  0,38, ou seja, 62% de escuro); de dia o efeito parece mais suave que à noite.
+  Um número menor escurece mais.
+- Skip Rebirth e Auto Rebirth aparecem sem ação (fase de monetização);
+  `RebirthPanel.button(id)` os entrega quando chegar a hora.
+- Validado em 05/12/2026 na experiência de teste: HUD com x2, 1 Rebirth e 0%;
+  painel bloqueado ("Reach Level 10"); clicar fora fechou sem dar Power; no
+  Level 10 o painel acendeu ("REBIRTH!", 100%); o clique nele fez o Rebirth:
+  painel fechou, Power 0, x3, 2 Rebirths; cliques valendo 3; salvo.
 
 ### Ciclo de dia e noite (`shared/world/DayCycle`, `client/world/DayNight`)
 
