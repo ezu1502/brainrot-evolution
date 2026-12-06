@@ -86,7 +86,7 @@ Valor não negativo `m * 10^e`, em tabela imutável sem metatable.
   vale (`Stats.clickGain`, hoje `Balance.click.power` = 1, sem multiplicadores) e
   soma ao Power. Qualquer argumento faz o `Click` ser recusado.
 - `Stats` é o único módulo que sabe onde o Power fica nos dados (`stats.power`,
-  texto do `BigNum`) e quanto vale um clique. É compartilhado: o cliente usará a
+  texto do `BigNum`) e quanto vale um clique. É compartilhado: o cliente usa a
   mesma regra para mostrar o ganho na hora. Os multiplicadores das próximas
   fases entram em `Stats.clickGain`.
 - **O clique só conta com o status `ready`.** Carregando, pausado por falha de
@@ -101,6 +101,32 @@ Valor não negativo `m * 10^e`, em tabela imutável sem metatable.
   também gastam ficha.
 - Validado em 04/12/2026 na experiência de teste: 40 cliques de uma vez
   contaram 25; mais 10 em seguida contaram todos (Power 35, salvo no Stop).
+
+### Clique no cliente e HUD (`client/features/Clicking`, `client/ui`)
+
+Cadeia: `ClickInput` → `ClickLimiter` → `Net.send("Click")` →
+`ClickPrediction` → `PowerHud` e `ClickFeedback`. Quem liga tudo é o
+`Clicking`; as peças não se conhecem.
+
+| Módulo | Papel |
+|---|---|
+| `input/ClickInput` | Clique do mouse, toque ou gatilho direito do controle **no mundo**. O que a interface já usou não conta |
+| `input/ClickLimiter` | O mesmo limite do servidor (lido do `Contract`), para não prever um clique que seria descartado |
+| `state/ClickPrediction` | Mostra o ganho na hora. A subida do Power do servidor confirma os cliques pendentes (nada é somado duas vezes); um Power menor no servidor vence e limpa tudo; clique não confirmado em 1,5 s é esquecido |
+| `state/LevelTracker` | Diz quando o Level mostrado **subiu** (entrar no jogo ou cair de Level não conta) |
+| `ui/PowerHud` | Power e barra de Level com valores absolutos ("Lvl. 2   47 / 86"); espaço dos 3 botões de compra já reservado. Interface: `set`, `punch`, `levelUp` |
+| `ui/ClickFeedback` | "+1" que sobe do ponto do clique, faíscas e som. Usa conjuntos fixos de objetos reaproveitados: clicar no máximo não cria objetos |
+| `ui/Theme` | Cores, fonte, contornos, tempos e sons. **Estilo provisório**: o acabamento visual muda só aqui |
+| `shared/content/Labels` | Os nomes exibidos ("Power", "Lvl.") |
+
+- Só envia e prevê com o status `ready`. Fora disso a tela do `DataGate` cobre
+  tudo e as previsões são descartadas.
+- **Subir de Level é discreto de propósito** (um brilho curto na barra e um
+  pulinho no "Lvl. N"): com os upgrades, o Level vai subir muitas vezes por
+  segundo.
+- Os sons são provisórios (arquivos que vêm com o Roblox, em `Theme.sounds`).
+- Validado em 05/12/2026 na experiência de teste: 10 e 40 cliques somaram 10 e
+  40, o Level subiu de 1 para 2 na hora certa, e o Power salvo bateu com a HUD.
 
 ### Ciclo de dia e noite (`shared/world/DayCycle`, `client/world/DayNight`)
 

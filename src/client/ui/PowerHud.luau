@@ -7,10 +7,13 @@
 
 	It only shows what it is given: PowerHud.set(power) with the Power to show
 	(the client's prediction). The Level comes from Shared.rules.Progression.
+	PowerHud.punch() bumps the number (a click); PowerHud.levelUp() marks a
+	new Level, discreetly.
 ]]
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
 
 local BigNum = require(ReplicatedStorage.Shared.core.BigNum)
 local NumberFormat = require(ReplicatedStorage.Shared.core.NumberFormat)
@@ -30,6 +33,12 @@ local powerNumber: TextLabel
 local levelText: TextLabel
 local progressText: TextLabel
 local fill: Frame
+local powerScale: UIScale
+local barGlow: UIStroke
+local punchTween: Tween? = nil
+local levelScale: UIScale
+local glowTween: Tween? = nil
+local hopTween: Tween? = nil
 
 local function outlined(text: TextLabel, thickness: number)
 	local stroke = Instance.new("UIStroke")
@@ -84,6 +93,8 @@ local function build(): ScreenGui
 	powerRow.AutomaticSize = Enum.AutomaticSize.XY
 	powerRow.Size = UDim2.new()
 	powerRow.Parent = block
+	powerScale = Instance.new("UIScale")
+	powerScale.Parent = powerRow
 	local rowLayout = Instance.new("UIListLayout")
 	rowLayout.FillDirection = Enum.FillDirection.Horizontal
 	rowLayout.VerticalAlignment = Enum.VerticalAlignment.Bottom
@@ -118,6 +129,11 @@ local function build(): ScreenGui
 		(barPadding :: any)[side] = UDim.new(0, 5)
 	end
 	barPadding.Parent = bar
+	barGlow = Instance.new("UIStroke")
+	barGlow.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	barGlow.Color = Theme.colors.gold
+	barGlow.Thickness = 0
+	barGlow.Parent = bar
 
 	fill = Instance.new("Frame")
 	fill.Name = "Fill"
@@ -134,6 +150,8 @@ local function build(): ScreenGui
 	levelText.ZIndex = 2
 	outlined(levelText, Theme.stroke.small)
 	levelText.Parent = bar
+	levelScale = Instance.new("UIScale")
+	levelScale.Parent = levelText
 
 	progressText = label("Progress", 21, Theme.colors.white)
 	progressText.AnchorPoint = Vector2.new(1, 0.5)
@@ -178,6 +196,36 @@ function PowerHud.set(power: BigNum.BigNum?)
 	levelText.Text = `{Labels.level} {progress.level}`
 	progressText.Text = `{NumberFormat.short(progress.current)} / {NumberFormat.short(progress.needed)}`
 	fill.Size = UDim2.fromScale(progress.fraction, 1)
+end
+
+-- A click: the number grows a little and settles back.
+function PowerHud.punch()
+	if punchTween then
+		punchTween:Cancel()
+	end
+	powerScale.Scale = Theme.effects.punchScale
+	local tween = TweenService:Create(powerScale, TweenInfo.new(Theme.effects.punchDuration, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Scale = 1 })
+	punchTween = tween
+	tween:Play()
+end
+
+-- A new Level, discreetly: the bar glows briefly and "Lvl. N" hops. Cheap
+-- to repeat, since later the Level goes up many times a second.
+function PowerHud.levelUp()
+	if glowTween then
+		glowTween:Cancel()
+	end
+	if hopTween then
+		hopTween:Cancel()
+	end
+	barGlow.Thickness = 3
+	barGlow.Transparency = 0.2
+	local glow = TweenService:Create(barGlow, TweenInfo.new(Theme.effects.levelUpGlow, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Transparency = 1 })
+	levelScale.Scale = Theme.effects.levelUpHop
+	local hop = TweenService:Create(levelScale, TweenInfo.new(Theme.effects.levelUpHopDuration, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Scale = 1 })
+	glowTween, hopTween = glow, hop
+	glow:Play()
+	hop:Play()
 end
 
 function PowerHud.init()

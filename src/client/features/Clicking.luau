@@ -1,6 +1,8 @@
 --!strict
 --[[
-	The click loop on the client: input -> limit -> send -> predict -> show.
+	The click loop on the client: input -> limit -> send -> predict -> show,
+	with the feedback (floating gain, punch, sparks, sound) and a discreet
+	mark on the bar when the shown Level goes up.
 
 	A click is sent and predicted only while the data is "ready". Loading,
 	paused or failed: nothing is sent and nothing is shown (the DataGate screen
@@ -12,11 +14,14 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Stats = require(ReplicatedStorage.Shared.rules.Stats)
+local Progression = require(ReplicatedStorage.Shared.rules.Progression)
 local Net = require(script.Parent.Parent.platform.Net)
 local Replica = require(script.Parent.Parent.platform.Replica)
 local ClickInput = require(script.Parent.Parent.input.ClickInput)
 local ClickLimiter = require(script.Parent.Parent.input.ClickLimiter)
 local ClickPrediction = require(script.Parent.Parent.state.ClickPrediction)
+local LevelTracker = require(script.Parent.Parent.state.LevelTracker)
+local ClickFeedback = require(script.Parent.Parent.ui.ClickFeedback)
 local PowerHud = require(script.Parent.Parent.ui.PowerHud)
 
 -- A predicted click not confirmed in this time was dropped by the server.
@@ -26,10 +31,20 @@ local Clicking = {}
 
 local prediction = ClickPrediction.new(os.clock, PREDICTION_TTL)
 local limiter = ClickLimiter.new(os.clock)
+local levels = LevelTracker.new()
 local current: Replica.State? = nil
 
 local function render()
-	PowerHud.set(prediction.shown())
+	local shown = prediction.shown()
+	PowerHud.set(shown)
+	if not shown then
+		levels.reset()
+		return
+	end
+	local level = Progression.default.levelOf(shown)
+	if levels.observe(level) then
+		PowerHud.levelUp()
+	end
 end
 
 local function onState(state: Replica.State)
@@ -43,7 +58,7 @@ local function onState(state: Replica.State)
 	render()
 end
 
-local function onClick(_position: Vector2)
+local function onClick(position: Vector2)
 	local state = current
 	if not state or state.status ~= "ready" or not state.data then
 		return
@@ -52,7 +67,10 @@ local function onClick(_position: Vector2)
 		return
 	end
 	Net.send("Click")
-	prediction.predict(Stats.clickGain(state.data))
+	local gain = Stats.clickGain(state.data)
+	prediction.predict(gain)
+	ClickFeedback.gain(position, gain)
+	PowerHud.punch()
 	render()
 end
 

@@ -26,4 +26,29 @@ return table.freeze({
 	}),
 	-- The HUD is laid out for this screen size and scaled down on smaller ones.
 	referenceSize = Vector2.new(1280, 720),
+	-- Click feedback: sizes in pixels, times in seconds. Pools are reused, so
+	-- feedback never creates objects while the player clicks.
+	effects = table.freeze({
+		gainTextSize = 34,
+		gainRise = 70,
+		gainDuration = 0.6,
+		gainPool = 30,
+		sparkSize = 9,
+		sparksPerClick = 4,
+		sparkDistance = 46,
+		sparkDuration = 0.35,
+		sparkPool = 48,
+		punchScale = 1.15,
+		punchDuration = 0.12,
+		-- New Level: a short glow on the bar and a small hop of "Lvl. N". Kept
+		-- discreet on purpose: with upgrades the Level goes up very often.
+		levelUpGlow = 0.5,
+		levelUpHop = 1.2,
+		levelUpHopDuration = 0.18,
+	}),
+	-- PROVISIONAL sounds: rbxasset paths ship with every Roblox client. Swap the
+	-- ids for the final sounds; an empty id plays nothing.
+	sounds = table.freeze({
+		click = table.freeze({ id = "rbxasset://sounds/volume_slider.ogg", volume = 0.35, minInterval = 0.05 }),
+	}),
 })

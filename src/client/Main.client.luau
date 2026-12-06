@@ -19,6 +19,7 @@ local modules = {
 	{ name = "DataGate", module = require(root:WaitForChild("ui"):WaitForChild("DataGate")) :: any },
 	-- The HUD view first: Clicking renders into it as soon as it subscribes.
 	{ name = "PowerHud", module = require(root:WaitForChild("ui"):WaitForChild("PowerHud")) :: any },
+	{ name = "ClickFeedback", module = require(root:WaitForChild("ui"):WaitForChild("ClickFeedback")) :: any },
 	{ name = "Clicking", module = require(root:WaitForChild("features"):WaitForChild("Clicking")) :: any },
 	-- Cosmetic only: no other module reads the day/night state.
 	{ name = "DayNight", module = require(root:WaitForChild("world"):WaitForChild("DayNight")) :: any },

@@ -4,6 +4,7 @@ return function(t)
 	local client = game:GetService("StarterPlayer").StarterPlayerScripts.Client
 	local ClickPrediction = require(client.state.ClickPrediction)
 	local ClickLimiter = require(client.input.ClickLimiter)
+	local LevelTracker = require(client.state.LevelTracker)
 	local shared = game:GetService("ReplicatedStorage").Shared
 	local BigNum = require(shared.core.BigNum)
 	local Contract = require(shared.net.Contract)
@@ -156,5 +157,18 @@ return function(t)
 			end
 		end
 		expect.equal(allowed, 0.5 * definition.perSecond)
+	end)
+
+	t.test("a Level going up is celebrated once; joining and resets are not", function()
+		local tracker = LevelTracker.new()
+		expect.falsy(tracker.observe(3)) -- the first Level seen (joining)
+		expect.falsy(tracker.observe(3)) -- same Level
+		expect.truthy(tracker.observe(4)) -- up: celebrate
+		expect.falsy(tracker.observe(4))
+		expect.truthy(tracker.observe(7)) -- several at once: one celebration
+		expect.falsy(tracker.observe(0)) -- down (a reset): no celebration
+		expect.truthy(tracker.observe(1))
+		tracker.reset()
+		expect.falsy(tracker.observe(5)) -- after a reset the next Level is a fresh start
 	end)
 end
