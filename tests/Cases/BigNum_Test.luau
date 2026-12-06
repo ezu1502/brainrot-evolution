@@ -35,7 +35,9 @@ return function(t)
 	end)
 
 	t.test("rounding that carries keeps the mantissa below 10", function()
-		expectParts(N(999999999999999999), 1, 18)
+		-- More digits than a double holds, on purpose: parsed at run time so the
+		-- literal is not flagged as truncated.
+		expectParts(N(tonumber("999999999999999999") :: number), 1, 18)
 		expectParts(N(9.9999999999999999), 1, 1)
 	end)
 

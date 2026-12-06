@@ -31,7 +31,8 @@ return function(t)
 				if typeof(value) == "Color3" then
 					worst = math.max(worst, math.abs(value.R - other.R), math.abs(value.G - other.G), math.abs(value.B - other.B))
 				elseif property ~= "ClockTime" then
-					worst = math.max(worst, math.abs(value - other) / math.max(1, math.abs(value), math.abs(other)))
+					local x, y = value :: number, other :: number
+					worst = math.max(worst, math.abs(x - y) / math.max(1, math.abs(x), math.abs(y)))
 				end
 			end
 		end

@@ -3,7 +3,6 @@ return function(t)
 	local core = game:GetService("ReplicatedStorage").Shared.core
 	local BigNum = require(core.BigNum)
 	local NumberFormat = require(core.NumberFormat)
-	local expect = t.expect
 
 	local function expectText(value, text)
 		local actual = NumberFormat.short(value)
