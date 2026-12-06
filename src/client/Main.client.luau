@@ -17,7 +17,9 @@ local modules = {
 	-- DataGate subscribes in init, before Replica.start requests the state.
 	{ name = "Replica", module = require(platform:WaitForChild("Replica")) :: any },
 	{ name = "DataGate", module = require(root:WaitForChild("ui"):WaitForChild("DataGate")) :: any },
-	-- The HUD view first: Clicking renders into it as soon as it subscribes.
+	-- The HUD first: PowerHud mounts into it, and Clicking renders into
+	-- PowerHud as soon as it subscribes.
+	{ name = "Hud", module = require(root:WaitForChild("ui"):WaitForChild("Hud")) :: any },
 	{ name = "PowerHud", module = require(root:WaitForChild("ui"):WaitForChild("PowerHud")) :: any },
 	{ name = "ClickFeedback", module = require(root:WaitForChild("ui"):WaitForChild("ClickFeedback")) :: any },
 	{ name = "Clicking", module = require(root:WaitForChild("features"):WaitForChild("Clicking")) :: any },

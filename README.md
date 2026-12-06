@@ -114,7 +114,10 @@ Cadeia: `ClickInput` → `ClickLimiter` → `Net.send("Click")` →
 | `input/ClickLimiter` | O mesmo limite do servidor (lido do `Contract`), para não prever um clique que seria descartado |
 | `state/ClickPrediction` | Mostra o ganho na hora. A subida do Power do servidor confirma os cliques pendentes (nada é somado duas vezes); um Power menor no servidor vence e limpa tudo; clique não confirmado em 1,5 s é esquecido |
 | `state/LevelTracker` | Diz quando o Level mostrado **subiu** (entrar no jogo ou cair de Level não conta) |
-| `ui/PowerHud` | Power e barra de Level com valores absolutos ("Lvl. 2   47 / 86"); espaço dos 3 botões de compra já reservado. Interface: `set`, `punch`, `levelUp` |
+| `ui/Hud` | A casca da HUD: monta as regiões a partir do `HudLayout`. As features acham seu botão pelo id (`Hud.button("rebirth")`), mudam textos com `Hud.setText` e põem peças na pilha central com `Hud.mount` |
+| `ui/HudLayout` | **Só dados**: o que aparece, onde, com qual cor, texto e ícone. Mover, recolorir, renomear, tirar ou pôr um botão é uma edição aqui |
+| `ui/Widgets` | As peças padrão, escritas uma vez: texto com contorno, ícone, bloco quadrado, pílula de contador, botão (com chip), chip, selo |
+| `ui/PowerHud` | Power e barra de Level com valores absolutos ("Lvl. 2   47 / 86"), montados na pilha central da HUD. Interface: `set`, `punch`, `levelUp` |
 | `ui/ClickFeedback` | "+1" que sobe do ponto do clique, faíscas e som. Usa conjuntos fixos de objetos reaproveitados: clicar no máximo não cria objetos |
 | `ui/Theme` | Cores, fonte, contornos, tempos e sons. **Estilo provisório**: o acabamento visual muda só aqui |
 | `shared/content/Labels` | Os nomes exibidos ("Power", "Lvl.") |
@@ -125,6 +128,13 @@ Cadeia: `ClickInput` → `ClickLimiter` → `Net.send("Click")` →
   pulinho no "Lvl. N"): com os upgrades, o Level vai subir muitas vezes por
   segundo.
 - Os sons são provisórios (arquivos que vêm com o Roblox, em `Theme.sounds`).
+- **Os botões da HUD ainda não fazem nada** (só a animação de apertar): cada
+  menu liga no seu botão pelo id quando for implementado. Clicar na HUD nunca
+  conta como clique no mundo. Ícones são emoji provisórios (troca por imagem no
+  `HudLayout`), e textos entre colchetes (`[QTD]`, `[preço]`, `[%]`) marcam
+  valores que ainda não existem.
+- A fonte Gotham não tem setas como `▸` e `◀` (aparecem como quadrados): use
+  `>` e `<`, ou uma imagem.
 - Validado em 05/12/2026 na experiência de teste: 10 e 40 cliques somaram 10 e
   40, o Level subiu de 1 para 2 na hora certa, e o Power salvo bateu com a HUD.
 

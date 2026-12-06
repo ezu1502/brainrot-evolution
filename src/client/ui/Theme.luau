@@ -11,6 +11,7 @@ end
 
 return table.freeze({
 	font = Enum.Font.GothamBlack,
+	fontBold = Enum.Font.GothamBold, -- small captions
 	colors = table.freeze({
 		ink = hex("2A2430"), -- the "meme outline" and dark panels
 		white = hex("FFFFFF"),
@@ -18,12 +19,20 @@ return table.freeze({
 		cyan = hex("16A9E0"),
 		magenta = hex("E5338C"),
 		tomato = hex("E0472E"),
+		green = hex("2FBF71"),
+		orange = hex("FF8A2A"),
+		cream = hex("F4EEE3"),
+		paleGold = hex("FFE9A8"),
+		palePink = hex("FFC9E3"),
 	}),
 	-- Outline thickness of outlined text, by size.
 	stroke = table.freeze({
 		large = 4,
 		small = 2.5,
+		caption = 2,
 	}),
+	-- Dark panels (counters, chips, tabs): ink with this transparency.
+	panelTransparency = 0.12,
 	-- The HUD is laid out for this screen size and scaled down on smaller ones.
 	referenceSize = Vector2.new(1280, 720),
 	-- Click feedback: sizes in pixels, times in seconds. Pools are reused, so
