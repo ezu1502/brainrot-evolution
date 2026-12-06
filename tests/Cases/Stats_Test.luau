@@ -20,10 +20,24 @@ return function(t)
 		end
 	end)
 
-	t.test("a click is worth the Power set in Balance (no multipliers yet)", function()
+	t.test("with no Rebirths a click is worth the Power set in Balance", function()
 		local data = Schema.default(1)
 		expect.truthy(BigNum.eq(Stats.clickGain(data), BigNum.fromNumber(Balance.click.power)))
 		expect.equal(Balance.click.power, 1)
+	end)
+
+	t.test("the click is multiplied by the Rebirth multiplier", function()
+		local Rebirth = require(shared.rules.Rebirth)
+		local data = Schema.default(1)
+		for _, count in { 1, 2, 9, 499 } do
+			Stats.setRebirths(data, count)
+			expect.equal(Stats.rebirthsOf(data), count)
+			local expected = BigNum.mul(BigNum.fromNumber(Balance.click.power), Rebirth.default.multiplierOf(count))
+			expect.truthy(BigNum.eq(Stats.clickGain(data), expected))
+		end
+		-- With k = 1: x2 after the first Rebirth, x500 after the 499th.
+		Stats.setRebirths(data, 499)
+		expect.truthy(BigNum.eq(Stats.clickGain(data), BigNum.fromNumber(500)))
 	end)
 
 	t.test("computing the click gain does not change the data", function()

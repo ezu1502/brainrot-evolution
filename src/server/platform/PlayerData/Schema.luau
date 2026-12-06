@@ -6,12 +6,13 @@
 	turns data of that version into the next one. Never edit a migration that
 	has already run against real players.
 
-	Version 2 (phase 2):
+	Version 3 (phase 3):
 	  meta.createdAt     Unix time the profile was created
 	  meta.sessionCount  sessions opened so far
 	  stats.power        the player's Power, a BigNum in its serialized text
 	                     form ("0e0" for zero). The Level is derived from it
 	                     and never stored.
+	  stats.rebirths     Rebirths done so far, a whole number (version 3).
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -20,7 +21,7 @@ local BigNum = require(ReplicatedStorage.Shared.core.BigNum)
 
 local Schema = {}
 
-Schema.VERSION = 2
+Schema.VERSION = 3
 
 local ZERO_TEXT = BigNum.serialize(BigNum.ZERO)
 
@@ -31,6 +32,14 @@ Schema.migrations = {
 		-- it claims to be, so refuse it (the record stays untouched).
 		assert(data.stats == nil, "version 1 data already has stats")
 		data.stats = { power = ZERO_TEXT }
+		return data
+	end,
+	-- 2 -> 3: adds the Rebirth count, starting at zero. Power and the rest are
+	-- kept as they are.
+	[2] = function(data: any): any
+		assert(type(data.stats) == "table", "version 2 data has no stats")
+		assert(data.stats.rebirths == nil, "version 2 data already has rebirths")
+		data.stats.rebirths = 0
 		return data
 	end,
 } :: { [number]: (data: any) -> any }
@@ -44,6 +53,7 @@ function Schema.default(now: number): any
 		},
 		stats = {
 			power = ZERO_TEXT,
+			rebirths = 0,
 		},
 	}
 end
@@ -117,6 +127,9 @@ function Schema.validate(data: unknown): string?
 	-- deserialize accepts only canonical, non-negative BigNum text.
 	if BigNum.deserialize(stats.power) == nil then
 		return "stats.power is invalid"
+	end
+	if not isCount(stats.rebirths) then
+		return "stats.rebirths is invalid"
 	end
 	return findUnstorable(data, "data", 0)
 end

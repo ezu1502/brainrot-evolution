@@ -64,6 +64,7 @@ Valor não negativo `m * 10^e`, em tabela imutável sem metatable.
 | `config/Balance` | **Só dados**: todos os números de balanceamento (progressão e clique). Nenhum outro módulo repete esses valores |
 | `rules/Curves` | As formas de curva de Level (hoje `exponential`) e a validação de cada uma |
 | `rules/Progression` | A **única** entrada para Levels: `levelOf`, `requiredFor`, `costOf`, `progressOf` (dados da barra) |
+| `rules/Rebirth` | As regras do Rebirth: Level exigido, se pode, progresso até o próximo e o multiplicador M(n) = (n + 1)^k |
 
 - O Level é só uma **leitura** do Power: subir de Level não consome nem altera o
   Power. O Level **não é guardado**: é sempre calculado a partir do Power. Mudar a curva
@@ -83,7 +84,7 @@ Valor não negativo `m * 10^e`, em tabela imutável sem metatable.
 ### Clique (`server/features/Click`, `shared/rules/Stats`)
 
 - O cliente envia `Click` **sem argumentos**: o servidor decide quanto o clique
-  vale (`Stats.clickGain`, hoje `Balance.click.power` = 1, sem multiplicadores) e
+  vale (`Stats.clickGain`: `Balance.click.power` = 1 × multiplicador do Rebirth) e
   soma ao Power. Qualquer argumento faz o `Click` ser recusado.
 - `Stats` é o único módulo que sabe onde o Power fica nos dados (`stats.power`,
   texto do `BigNum`) e quanto vale um clique. É compartilhado: o cliente usa a
@@ -137,6 +138,21 @@ Cadeia: `ClickInput` → `ClickLimiter` → `Net.send("Click")` →
   `>` e `<`, ou uma imagem.
 - Validado em 05/12/2026 na experiência de teste: 10 e 40 cliques somaram 10 e
   40, o Level subiu de 1 para 2 na hora certa, e o Power salvo bateu com a HUD.
+
+### Rebirth (`shared/rules/Rebirth`, `server/features/Rebirth`)
+
+- O n-ésimo Rebirth exige o **Level 5n** (`Balance.rebirth.levelsPerRebirth`):
+  o 1º no Level 5, o 2º no 10, o 3º no 15. O Rebirth zera o Power (volta ao
+  Level 0) e soma 1 à contagem. **Um por vez:** Levels a mais se perdem.
+- **Multiplicador:** M(n) = (n + 1)^k, com `k` em `Balance.rebirth.multiplier.k`.
+  Hoje `k = 1` (x1, x2, x3...), mas o `k` é usado de verdade no cálculo: mudar o
+  número muda o jogo, sem tocar no código. O clique vale `base × M(n)`.
+- O cliente envia `Rebirth` **sem argumentos**; o servidor confere o Level e
+  aplica. Só com o status `ready`, como o clique. Limite: 2 seguidos, 1 por
+  segundo.
+- Validado em 05/12/2026 na experiência de teste: com 460 Power (Level 5), o
+  Rebirth zerou o Power; 5 cliques deram 10 (x2); um segundo pedido no Level 0
+  foi recusado; salvo como v3 com 1 Rebirth.
 
 ### Ciclo de dia e noite (`shared/world/DayCycle`, `client/world/DayNight`)
 
@@ -287,18 +303,24 @@ A comparação da trava usa `os.time()` de servidores diferentes; a margem de
 Ao mudar o formato, aumente `Schema.VERSION` e adicione a migração. Não troque
 o nome do DataStore.
 
-**Formato atual: versão 2.**
+**Formato atual: versão 3.**
 
 | Campo | Conteúdo |
 |---|---|
 | `meta.createdAt` | Quando o perfil foi criado (Unix) |
 | `meta.sessionCount` | Sessões abertas até agora |
 | `stats.power` | O Power, como texto do `BigNum` (`"0e0"` é zero). O Level é calculado dele, nunca guardado |
+| `stats.rebirths` | Rebirths feitos até agora (número inteiro) |
 
 A migração 1 → 2 só acrescenta `stats.power = "0e0"` e mantém o resto. Um
 registro v1 que já tenha `stats` é recusado e fica intocado. Validada em
 04/12/2026 contra o DataStore real na experiência de teste: o registro v1
 virou v2 no primeiro Play, com `createdAt` e `sessionCount` preservados.
+
+A migração 2 → 3 só acrescenta `stats.rebirths = 0` e mantém o Power e o
+resto. Um registro v2 que já tenha `rebirths` é recusado e fica intocado.
+Validada em 05/12/2026 na experiência de teste: o registro v2 (Power 313)
+virou v3 no primeiro Play, com o Power preservado.
 
 Nos testes, dados "válidos" nascem de `Schema.default` (versão atual); só os
 testes de migração semeiam versões antigas de propósito.
@@ -426,7 +448,7 @@ Para o cenário 6, use a mesma preparação (`store`, `key`, `edit`) e:
 
 ```lua
 edit(function(record)
-	assert(record and record.session == nil and record.schemaVersion == 2, "estado inesperado")
+	assert(record and record.session == nil and record.schemaVersion == 3, "estado inesperado")
 	record.schemaVersion = "teste-corrompido"
 end)
 ```
@@ -437,11 +459,11 @@ Entre em Play, confira o bloqueio e que o registro não mudou, pare o Play e
 ```lua
 edit(function(record)
 	assert(record and record.schemaVersion == "teste-corrompido", "nada a restaurar")
-	record.schemaVersion = 2
+	record.schemaVersion = 3
 end)
 ```
 
-(`2` é o `Schema.VERSION` atual; ajuste se ele tiver mudado.)
+(`3` é o `Schema.VERSION` atual; ajuste se ele tiver mudado.)
 
 A pausa por falha ao salvar não tem roteiro real: não há forma confiável de
 provocar a indisponibilidade do DataStore. Ela está coberta só por simulação.

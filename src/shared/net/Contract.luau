@@ -26,6 +26,9 @@ local toServer: { [string]: Inbound } = {
 		perSecond = Balance.click.rate.perSecond,
 		validate = noArguments,
 	},
+	-- The player asks for a Rebirth. No arguments: the server checks the
+	-- Level and applies it. Pressed by hand, so a low limit.
+	Rebirth = { burst = 2, perSecond = 1, validate = noArguments },
 }
 
 for name, definition in toServer do

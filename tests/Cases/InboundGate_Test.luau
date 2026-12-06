@@ -77,6 +77,6 @@ return function(t)
 			expect.falsy(definition.validate({ status = "ready" }))
 		end
 		table.sort(names)
-		expect.equal(table.concat(names, ","), "Click,RequestSync,RetryLoad")
+		expect.equal(table.concat(names, ","), "Click,Rebirth,RequestSync,RetryLoad")
 	end)
 end

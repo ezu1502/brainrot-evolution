@@ -19,7 +19,7 @@ return function(t)
 	end
 
 	t.test("every older version has a migration to the next", function()
-		expect.equal(Schema.VERSION, 2)
+		expect.equal(Schema.VERSION, 3)
 		for from = 1, Schema.VERSION - 1 do
 			expect.equal(type(Schema.migrations[from]), "function")
 		end
@@ -31,6 +31,7 @@ return function(t)
 		expect.equal(data.meta.createdAt, 1000)
 		expect.equal(data.meta.sessionCount, 0)
 		expect.equal(data.stats.power, "0e0")
+		expect.equal(data.stats.rebirths, 0)
 		local power = BigNum.deserialize(data.stats.power)
 		expect.truthy(power ~= nil and BigNum.isZero(power))
 		expect.equal(Progression.default.levelOf(power), Progression.default.startLevel)
@@ -40,6 +41,7 @@ return function(t)
 		local data = migrateFrom(1, v1Data())
 		expect.equal(Schema.validate(data), nil)
 		expect.equal(data.stats.power, "0e0")
+		expect.equal(data.stats.rebirths, 0)
 		expect.equal(data.meta.createdAt, 5)
 		expect.equal(data.meta.sessionCount, 10)
 	end)
@@ -50,6 +52,42 @@ return function(t)
 		expect.throws(function()
 			Schema.migrations[1](data)
 		end)
+	end)
+
+	t.test("version 2 data migrates to version 3 keeping its Power, with no Rebirths", function()
+		local v2 = { meta = { createdAt = 5, sessionCount = 10 }, stats = { power = "3.13e2" } }
+		local data = migrateFrom(2, v2)
+		expect.equal(Schema.validate(data), nil)
+		expect.equal(data.stats.power, "3.13e2")
+		expect.equal(data.stats.rebirths, 0)
+		expect.equal(data.meta.sessionCount, 10)
+	end)
+
+	t.test("migration 2 refuses data that already has rebirths or has no stats", function()
+		expect.throws(function()
+			Schema.migrations[2]({ meta = { createdAt = 5, sessionCount = 1 }, stats = { power = "0e0", rebirths = 3 } })
+		end)
+		expect.throws(function()
+			Schema.migrations[2]({ meta = { createdAt = 5, sessionCount = 1 } })
+		end)
+	end)
+
+	t.test("accepts whole, non-negative Rebirth counts and refuses the rest", function()
+		for _, count in { 0, 1, 500, 2 ^ 40 } do
+			local data = Schema.default(1)
+			data.stats.rebirths = count
+			expect.equal(Schema.validate(data), nil)
+		end
+		for _, count in { -1, 1.5, 0 / 0, math.huge, "1", false } do
+			local data = Schema.default(1)
+			data.stats.rebirths = count
+			if Schema.validate(data) == nil then
+				error(`rebirths {tostring(count)} was accepted`)
+			end
+		end
+		local missing = Schema.default(1)
+		missing.stats.rebirths = nil
+		expect.equal(Schema.validate(missing), "stats.rebirths is invalid")
 	end)
 
 	t.test("accepts any canonical, non-negative Power", function()

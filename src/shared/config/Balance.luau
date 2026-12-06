@@ -19,6 +19,16 @@
 	  Reference pace: 6 clicks per second at +1 Power per click reaches the
 	  first Rebirth (Level 5, 439 Power) in about 1 min 13 s of active clicking.
 
+	rebirth
+	  levelsPerRebirth  the n-th Rebirth needs Level levelsPerRebirth * n
+	                    (5, 10, 15...); one Rebirth at a time, extra Levels
+	                    are lost
+	  multiplier.k      Power multiplier after n Rebirths: M(n) = (n + 1)^k.
+	                    k = 1 gives x1, x2, x3...; a k slightly above 1 makes
+	                    each Rebirth a little better than the last. A Super
+	                    Rebirth (later) will turn it into (n + m)^k, every
+	                    Super Rebirth raising m (today m = 1)
+
 	click
 	  power       Power gained per click, before any multiplier
 	  rate        limit on Click messages per player, as a token bucket: up to
@@ -32,6 +42,10 @@ return table.freeze({
 		startLevel = 0,
 		base = 65,
 		growth = 1.15,
+	}),
+	rebirth = table.freeze({
+		levelsPerRebirth = 5,
+		multiplier = table.freeze({ k = 1 }),
 	}),
 	click = table.freeze({
 		power = 1,

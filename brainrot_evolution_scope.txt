@@ -516,6 +516,7 @@ TOTEM DE FEEDBACK
 REBIRTH NORMAL
 - O usuário gosta da direção da fórmula M(n) = (n + 1)^k, em que n é a quantidade de Rebirths normais e k é um expoente pequeno. A fórmula representa um multiplicador de Power que cresce com a quantidade de Rebirths.
 - O valor exato de k e o balanceamento ainda não foram definidos.
+- Decisão (05/12/2026): começar com k = 1 (x1, x2, x3...), provisório. O k fica explícito na configuração (src/shared/config/Balance.luau) e é usado de verdade no cálculo, para poder ser ajustado depois sem mudar código. O multiplicador de Rebirth multiplica o valor do clique: clique = base × Rebirth × Training Pad (pets e Global Multiplier entrarão multiplicando depois).
 - A cada 5 Levels há um Rebirth normal, conforme a seção 21.
 - Para o planejamento atual, considerar que o Rebirth normal reseta somente Power; a lista definitiva de recursos/progressos que resetam ou persistem será decidida quando a estrutura geral do jogo estiver mais madura.
 
@@ -524,6 +525,7 @@ SUPER REBIRTH
 - A ideia é que o Super Rebirth zere a contagem de Rebirths normais, mas aumente permanentemente a força/eficiência de cada Rebirth normal futuro.
 - Uma fórmula conceitual discutida foi M(n,m) = (n + m)^k, em que n representa Rebirths normais e m representa a progressão de Super Rebirth. É apenas uma direção ilustrativa, não uma fórmula final aprovada.
 - Requisitos, efeitos exatos, quantidade de Super Rebirths e detalhes de reset ainda estão em aberto.
+- Decisão (05/12/2026): haverá Super Rebirth, depois do sistema de Rebirth normal. A fórmula do multiplicador passa a ser M(n, m) = (n + m)^k, em que cada Super Rebirth aumenta m. Hoje m = 1, o que equivale à fórmula atual (n + 1)^k. Ainda não implementado; marcado como TODO em src/shared/rules/Rebirth.luau. Falta decidir quanto cada Super Rebirth aumenta m, o requisito e o que ele reseta.
 
 SKIP REBIRTH
 - Mantém-se a decisão da seção 17: cada uso é comprado individualmente com Robux; concede o efeito e a contagem de um Rebirth normal, contribuindo para a progressão, mas sem resetar Power ou outros progressos.
