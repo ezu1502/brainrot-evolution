@@ -128,6 +128,40 @@ return table.freeze({
 		gainRise = 60,
 		gainDuration = 0.9,
 	}),
+	-- Fighting: the provisional enemies (shapes until the Brainrots come),
+	-- their health bars, the damage numbers and the strike ring. Sizes in
+	-- studs unless said otherwise, times in seconds.
+	combat = table.freeze({
+		meleeColor = hex("E0472E"),
+		shooterColor = hex("8E5BD9"),
+		eyeColor = hex("FFFFFF"),
+		enemySize = 4,
+		-- The map's enemy spawns are this high above the floor.
+		spawnHeight = 3,
+		barSize = Vector2.new(5, 0.7),
+		barFill = hex("FF4D4D"),
+		barMaxDistance = 140,
+		hitFlash = hex("FFFFFF"),
+		hitFlashDuration = 0.12,
+		defeatDuration = 0.25,
+		damageLight = hex("FFFFFF"),
+		damageHeavy = hex("FF8A2A"),
+		damageSize = Vector2.new(4, 1.6),
+		damageHeavyScale = 1.4,
+		damageRise = 3,
+		damageDuration = 0.8,
+		lightRing = hex("FFFFFF"),
+		heavyRing = hex("FF8A2A"),
+		ringDuration = 0.22,
+		ringTransparency = 0.35,
+		-- The HUD pieces, in pixels on the reference screen.
+		lightButton = 60,
+		heavyButton = 72,
+		cooldownShade = 0.28, -- transparency of the dark sweep while waiting
+		pipSize = 14,
+		pipAlive = hex("FF4D4D"),
+		pipDefeated = hex("5A5266"),
+	}),
 	-- PROVISIONAL sounds: rbxasset paths ship with every Roblox client. Swap the
 	-- ids for the final sounds; an empty id plays nothing.
 	sounds = table.freeze({

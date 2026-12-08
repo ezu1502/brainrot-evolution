@@ -8,7 +8,8 @@
 	  Hud.button("rebirth").Activated:Connect(openRebirth)
 	  Hud.setText("rebirths", "12")          -- counters, chips, badges
 	Other modules put their own pieces in the centre stack, in the order
-	HudLayout.center.slots gives: Hud.mount("power", frame).
+	HudLayout.center.slots gives: Hud.mount("power", frame), or ask for a
+	region of their own: Hud.region(name, anchor, position).
 
 	Smaller screens: every region scales down (never up) towards its own edge,
 	margins included, so the regions keep their places.
@@ -30,6 +31,8 @@ local regions: { Region } = {}
 local buttons: { [string]: GuiButton } = {}
 local texts: { [string]: TextLabel } = {}
 local center: Frame? = nil
+local root: ScreenGui? = nil
+local currentScale = 1
 
 local function register(id: string, button: GuiButton)
 	assert(buttons[id] == nil, `HUD id "{id}" is used twice`)
@@ -41,13 +44,16 @@ local function region(gui: ScreenGui, name: string, anchor: Vector2, position: U
 	frame.AnchorPoint = anchor
 	frame.Position = position
 	local scale = Instance.new("UIScale")
+	scale.Scale = currentScale
 	scale.Parent = frame
+	frame.Position = UDim2.new(position.X.Scale, position.X.Offset * currentScale, position.Y.Scale, position.Y.Offset * currentScale)
 	frame.Parent = gui
 	table.insert(regions, { frame = frame, base = position, scale = scale })
 	return frame
 end
 
 local function rescale(s: number)
+	currentScale = s
 	for _, entry in regions do
 		local base = entry.base
 		entry.scale.Scale = s
@@ -222,8 +228,10 @@ function Hud.build(): ScreenGui
 	table.clear(regions)
 	table.clear(buttons)
 	table.clear(texts)
+	currentScale = 1
 
 	local gui = Instance.new("ScreenGui")
+	root = gui
 	gui.Name = "Hud"
 	gui.ResetOnSpawn = false
 	gui.IgnoreGuiInset = false -- keep clear of Roblox's top bar
@@ -238,6 +246,15 @@ function Hud.build(): ScreenGui
 
 	Widgets.autoScale(gui, rescale)
 	return gui
+end
+
+-- A new empty region of the HUD, for a module that owns its own piece (the
+-- Stage panel, the strike buttons...). Placed like the shell's regions
+-- (offsets in reference pixels) and scaled with them.
+function Hud.region(name: string, anchor: Vector2, position: UDim2): Frame
+	local gui = root
+	assert(gui, "Hud.region before the HUD was built")
+	return region(gui, name, anchor, position)
 end
 
 -- Puts a piece in the centre stack, at its slot's place.

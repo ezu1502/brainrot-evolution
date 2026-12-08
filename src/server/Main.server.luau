@@ -14,6 +14,9 @@ local Entitlements = require(script.Parent.platform.Entitlements)
 local TrainingPads = require(script.Parent.features.TrainingPads)
 local Bubbles = require(script.Parent.features.Bubbles)
 local WorldPads = require(script.Parent.platform.WorldPads)
+local Fighting = require(script.Parent.features.Fighting)
+local WorldStages = require(script.Parent.platform.WorldStages)
+local Balance = require(ReplicatedStorage.Shared.config.Balance)
 local Pads = require(ReplicatedStorage.Shared.rules.Pads)
 
 local function onHeartbeat(callback: (dt: number) -> ())
@@ -42,6 +45,30 @@ local trainingPads = TrainingPads.new({
 local activePad = trainingPads.activeOf
 local random = Random.new()
 
+local autoClick = AutoClick.new({
+	net = Net,
+	playerData = PlayerDataService,
+	entitlements = Entitlements,
+	onHeartbeat = onHeartbeat,
+	onPlayerLeft = onPlayerLeft,
+	activePad = activePad,
+})
+
+local fighting = Fighting.new({
+	net = Net,
+	playerData = PlayerDataService,
+	rooms = WorldStages.rooms,
+	players = function()
+		return Players:GetPlayers()
+	end,
+	positionOf = WorldPads.positionOf,
+	clock = os.clock,
+	random = random,
+	autoMode = autoClick.modeOf,
+	onHeartbeat = onHeartbeat,
+	onPlayerLeft = onPlayerLeft,
+})
+
 local modules: { Bootstrap.Entry } = {
 	{ name = "Net", module = Net :: any },
 	{ name = "PlayerData", module = PlayerDataService :: any },
@@ -65,22 +92,16 @@ local modules: { Bootstrap.Entry } = {
 			onPlayerLeft = onPlayerLeft,
 		}) :: any,
 	},
-	{
-		name = "AutoClick",
-		module = AutoClick.new({
-			net = Net,
-			playerData = PlayerDataService,
-			entitlements = Entitlements,
-			onHeartbeat = onHeartbeat,
-			onPlayerLeft = onPlayerLeft,
-			activePad = activePad,
-		}) :: any,
-	},
+	{ name = "AutoClick", module = autoClick :: any },
+	{ name = "Fighting", module = fighting :: any },
 }
 
 Bootstrap.run(modules)
 -- A pad of the map that does not match the table would silently give nothing.
 for _, problem in WorldPads.problems(Pads.default.count) do
 	warn(`[Pads] {problem}`)
+end
+for _, problem in WorldStages.problems(Balance.stages.enemies.max) do
+	warn(`[Stages] {problem}`)
 end
 print(`[Server] started ({#modules} modules)`)

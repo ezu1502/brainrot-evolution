@@ -21,7 +21,13 @@ Phase 4, etapa por etapa:
 | Etapa | Estado |
 |---|---|
 | 0. Tela de combate no canvas (quadros 9 a 13) | Aprovada pelo usuário em 08/12/2026 |
-| 1. Regras puras (`Combat`, `Health`, `Stages`), números em `Balance`, dados v4 | Concluída, aguardando aprovação (347 de 347) |
+| 1. Regras puras (`Combat`, `Health`, `Stages`), números em `Balance`, dados v4 | Commit `ca2972d` (347 de 347) |
+| 2. Golpes leve e pesado em inimigos parados (horda privada, HUD de combate) | Concluída, testada e aprovada pelo usuário (368 de 368) |
+
+**Rojo 7.7.1 cai** quando um arquivo aparece e some antes de ele processar o
+evento (defeito aberto, rojo-rbx/rojo#1338). Editores que salvam por arquivo
+temporário (`nome.luau.tmp.*` renomeado em seguida) provocam isso. Com o
+`rojo serve` ligado, grave direto no arquivo ou copie por cima.
 
 Phase 3, etapa por etapa:
 
@@ -402,6 +408,40 @@ liga a entrada ao envio; as peças não se conhecem.
 - **PENDENTE (pedido em 08/12/2026):** fade in ao aparecer e fade out ao
   desaparecer. Hoje a bolha surge e some de uma vez (inclusive ao vencer e ao
   sair do pad); só o piscar avisa que vai sumir.
+
+### Combate nos Stages (`server/features/Fighting`, `client/features/Fighting`)
+
+- **Salas:** `server/platform/WorldStages` lê os modelos com o tag `StageRoom`
+  (`StageIndex`, `RoomVolume`, `EnemySpawn_1..8`, `BossSpawn`). Uma sala que
+  não bate (índice repetido, sem volume, spawns de menos) gera aviso ao iniciar.
+- **Horda privada:** cerca de 10 vezes por segundo o servidor vê em que sala
+  cada jogador está. Ao entrar, cria uma horda só dele (5 a 8 inimigos nos
+  spawns, vida de `Stages.enemyHealth`); ao sair, a horda some (a etapa 4 vai
+  guardar a horda vencida até o fim da jornada). Ninguém mais a vê: os
+  inimigos existem só no servidor e no cliente do dono.
+- **Golpes:** o cliente manda `Strike("light" | "heavy")` quando o próprio
+  relógio deixa; o servidor confere com a mesma regra (`shared/rules/Combat`)
+  e acerta todo inimigo a até `Balance.combat.radius` do personagem. Golpe no
+  vazio conta (gasta a espera); golpe cedo demais não acontece nem fica
+  guardado. Folga de 0,1 s para o atraso da rede, contada como se tivesse
+  chegado na hora (o ritmo nunca passa da regra).
+- **Auto-clicker:** ligado, dá golpes leves sozinho quando há inimigo ao
+  alcance; nunca golpeia o vazio.
+- **Entrada:** clique esquerdo (ou toque, ou R2) é golpe leve **e** continua
+  dando Power; clique direito curto, sem arrastar, é golpe pesado (arrastar
+  gira a câmera); no controle, L2. O clique direito **não** dá Power
+  (decidido em 08/12/2026). No celular, os botões Light e Heavy da HUD.
+- **Na tela** (`client/world/CombatVisuals`, `client/ui/CombatHud`): inimigos
+  provisórios (cubo vermelho com olhos) com barra de vida; ao acertar, piscam
+  e o dano sobe (branco no leve, laranja e maior no pesado); o derrotado
+  encolhe e some; um anel no chão mostra o alcance a cada golpe. Painel
+  "STAGE N" com uma bolinha por inimigo e os botões Light/Heavy com a espera.
+  Aparência em `Theme.combat`, posições em `HudLayout.combat`, textos em
+  `Labels.combat`.
+- Remotes: `StageState { stage, enemies }`, `EnemiesHit { kind, auto, damage,
+  hits }` e `Strike(kind)` (limite 6 seguidos, 6 por segundo).
+- Validado em 08/12/2026 na experiência de teste, no Stage 1 (aprovado pelo
+  usuário com alcance de 10 studs e intervalo de 0,25 s entre leve e pesado).
 
 ### Ciclo de dia e noite (`shared/world/DayCycle`, `client/world/DayNight`)
 

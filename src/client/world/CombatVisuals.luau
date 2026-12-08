@@ -1,0 +1,245 @@
+--!strict
+--[[
+	How a fight looks to the local player. Only looks: the server decides
+	every hit. Everything here is created on this client alone, so nobody
+	else sees this player's enemies.
+
+	  * enemies: PROVISIONAL shapes (a red cube with eyes for close combat)
+	    until the Brainrots come, with a red health bar above;
+	  * a hit: the enemy flashes, its bar drops and the damage floats up
+	    (white for a light strike, orange and bigger for a heavy one);
+	  * a defeated enemy shrinks away;
+	  * the strike itself: a ring on the floor around the character, as wide
+	    as the strike's reach (white light, orange heavy).
+
+	  CombatVisuals.show(enemies)         replaces the horde on screen
+	  CombatVisuals.clear()
+	  CombatVisuals.hit(id, health, damage, kind)
+	  CombatVisuals.ring(kind)
+
+	Looks in Theme.combat.
+]]
+
+local Debris = game:GetService("Debris")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
+
+local BigNum = require(ReplicatedStorage.Shared.core.BigNum)
+local NumberFormat = require(ReplicatedStorage.Shared.core.NumberFormat)
+local Labels = require(ReplicatedStorage.Shared.content.Labels)
+local Combat = require(ReplicatedStorage.Shared.rules.Combat)
+local Theme = require(script.Parent.Parent.ui.Theme)
+
+type BigNum = BigNum.BigNum
+type Kind = "light" | "heavy"
+
+export type EnemyInfo = {
+	id: number,
+	kind: string,
+	position: Vector3,
+	health: BigNum,
+	maxHealth: BigNum,
+}
+
+type Shown = { model: Model, body: BasePart, fill: Frame, maxHealth: BigNum, color: Color3 }
+
+local LOOK = Theme.combat
+
+local CombatVisuals = {}
+
+local folder: Folder? = nil
+local shown: { [number]: Shown } = {}
+
+local function container(): Folder
+	local existing = folder
+	if existing and existing.Parent then
+		return existing
+	end
+	local created = Instance.new("Folder")
+	created.Name = "LocalFight"
+	created.Parent = workspace
+	folder = created
+	return created
+end
+
+local function part(name: string, size: Vector3, color: Color3, parent: Instance): Part
+	local result = Instance.new("Part")
+	result.Name = name
+	result.Size = size
+	result.Color = color
+	result.Material = Enum.Material.SmoothPlastic
+	result.Anchored = true
+	result.CanCollide = false
+	result.CanQuery = false
+	result.CanTouch = false
+	result.Parent = parent
+	return result
+end
+
+local function healthBar(body: BasePart): Frame
+	local gui = Instance.new("BillboardGui")
+	gui.Name = "HealthBar"
+	gui.Size = UDim2.fromScale(LOOK.barSize.X, LOOK.barSize.Y)
+	gui.StudsOffsetWorldSpace = Vector3.new(0, LOOK.enemySize / 2 + 1.2, 0)
+	gui.LightInfluence = 0
+	gui.MaxDistance = LOOK.barMaxDistance
+	gui.Adornee = body
+	gui.Parent = body
+
+	local track = Instance.new("Frame")
+	track.Name = "Track"
+	track.Size = UDim2.fromScale(1, 1)
+	track.BackgroundColor3 = Theme.colors.ink
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0.5, 0)
+	corner.Parent = track
+	local padding = Instance.new("UIPadding")
+	padding.PaddingLeft = UDim.new(0, 3)
+	padding.PaddingRight = UDim.new(0, 3)
+	padding.PaddingTop = UDim.new(0, 3)
+	padding.PaddingBottom = UDim.new(0, 3)
+	padding.Parent = track
+	track.Parent = gui
+
+	local fill = Instance.new("Frame")
+	fill.Name = "Fill"
+	fill.Size = UDim2.fromScale(1, 1)
+	fill.BackgroundColor3 = LOOK.barFill
+	local fillCorner = Instance.new("UICorner")
+	fillCorner.CornerRadius = UDim.new(0.5, 0)
+	fillCorner.Parent = fill
+	fill.Parent = track
+	return fill
+end
+
+local function fractionOf(health: BigNum, maxHealth: BigNum): number
+	if BigNum.isZero(maxHealth) then
+		return 0
+	end
+	return math.clamp(BigNum.toNumber(BigNum.div(health, maxHealth)), 0, 1)
+end
+
+-- Where the enemy looks at first: the local character, or the room's entrance.
+local function facing(position: Vector3): Vector3
+	local character = (Players.LocalPlayer :: Player).Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	if root and root:IsA("BasePart") then
+		return Vector3.new(root.Position.X, position.Y, root.Position.Z)
+	end
+	return position + Vector3.new(0, 0, 1)
+end
+
+local function build(enemy: EnemyInfo): Shown
+	local size = LOOK.enemySize
+	local color = if enemy.kind == "shooter" then LOOK.shooterColor else LOOK.meleeColor
+	local model = Instance.new("Model")
+	model.Name = `Enemy{enemy.id}`
+	local center = enemy.position - Vector3.new(0, LOOK.spawnHeight - size / 2, 0)
+	local look = CFrame.lookAt(center, facing(center))
+	local body = part("Body", Vector3.new(size, size, size), color, model)
+	body.CFrame = look
+	for _, side in { -1, 1 } do
+		local eye = part("Eye", Vector3.new(size * 0.18, size * 0.24, 0.15), LOOK.eyeColor, model)
+		eye.CFrame = look * CFrame.new(side * size * 0.2, size * 0.18, -size / 2 - 0.05)
+	end
+	model.PrimaryPart = body
+	local fill = healthBar(body)
+	fill.Size = UDim2.fromScale(fractionOf(enemy.health, enemy.maxHealth), 1)
+	model.Parent = container()
+	return { model = model, body = body, fill = fill, maxHealth = enemy.maxHealth, color = color }
+end
+
+function CombatVisuals.clear()
+	for _, entry in shown do
+		entry.model:Destroy()
+	end
+	table.clear(shown)
+end
+
+function CombatVisuals.show(enemies: { EnemyInfo })
+	CombatVisuals.clear()
+	for _, enemy in enemies do
+		shown[enemy.id] = build(enemy)
+	end
+end
+
+local function damageNumber(at: Vector3, damage: BigNum, kind: Kind)
+	local heavy = kind == "heavy"
+	local scale = if heavy then LOOK.damageHeavyScale else 1
+	local anchor = part("DamageAnchor", Vector3.new(0.2, 0.2, 0.2), Color3.new(), container())
+	anchor.Transparency = 1
+	anchor.Position = at
+	local gui = Instance.new("BillboardGui")
+	gui.Size = UDim2.fromScale(LOOK.damageSize.X * scale, LOOK.damageSize.Y * scale)
+	gui.LightInfluence = 0
+	gui.AlwaysOnTop = true
+	gui.Adornee = anchor
+	gui.Parent = anchor
+	local label = Instance.new("TextLabel")
+	label.Size = UDim2.fromScale(1, 1)
+	label.BackgroundTransparency = 1
+	label.Font = Theme.font
+	label.TextScaled = true
+	label.Text = string.format(Labels.combat.damage, NumberFormat.short(damage))
+	label.TextColor3 = if heavy then LOOK.damageHeavy else LOOK.damageLight
+	local stroke = Instance.new("UIStroke")
+	stroke.Color = Theme.colors.ink
+	stroke.Thickness = 2.5
+	stroke.Parent = label
+	label.Parent = gui
+	local info = TweenInfo.new(LOOK.damageDuration, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+	TweenService:Create(gui, info, { StudsOffsetWorldSpace = Vector3.new(0, LOOK.damageRise, 0) }):Play()
+	TweenService:Create(label, info, { TextTransparency = 1 }):Play()
+	TweenService:Create(stroke, info, { Transparency = 1 }):Play()
+	Debris:AddItem(anchor, LOOK.damageDuration + 0.1)
+end
+
+function CombatVisuals.hit(id: number, health: BigNum, damage: BigNum, kind: Kind)
+	local entry = shown[id]
+	if not entry then
+		return
+	end
+	damageNumber(entry.body.Position + Vector3.new(0, LOOK.enemySize / 2 + 2, 0), damage, kind)
+	if BigNum.isZero(health) then
+		shown[id] = nil
+		local info = TweenInfo.new(LOOK.defeatDuration, Enum.EasingStyle.Back, Enum.EasingDirection.In)
+		for _, child in entry.model:GetChildren() do
+			if child:IsA("BasePart") then
+				TweenService:Create(child, info, { Size = child.Size * 0.1, Transparency = 1 }):Play()
+			end
+		end
+		local bar = entry.body:FindFirstChild("HealthBar")
+		if bar then
+			bar:Destroy()
+		end
+		Debris:AddItem(entry.model, LOOK.defeatDuration + 0.05)
+		return
+	end
+	entry.fill.Size = UDim2.fromScale(fractionOf(health, entry.maxHealth), 1)
+	entry.body.Color = LOOK.hitFlash
+	TweenService:Create(entry.body, TweenInfo.new(LOOK.hitFlashDuration), { Color = entry.color }):Play()
+end
+
+function CombatVisuals.ring(kind: Kind)
+	local character = (Players.LocalPlayer :: Player).Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	if not (root and root:IsA("BasePart") and humanoid) then
+		return
+	end
+	local feet = root.Position - Vector3.new(0, humanoid.HipHeight + root.Size.Y / 2 - 0.1, 0)
+	local diameter = Combat.default.radius * 2
+	local ring = part("StrikeRing", Vector3.new(0.2, 2, 2), if kind == "heavy" then LOOK.heavyRing else LOOK.lightRing, container())
+	ring.Shape = Enum.PartType.Cylinder
+	ring.Material = Enum.Material.Neon
+	ring.Transparency = LOOK.ringTransparency
+	ring.CastShadow = false
+	-- A cylinder's axis is X: lay it flat.
+	ring.CFrame = CFrame.new(feet) * CFrame.Angles(0, 0, math.rad(90))
+	local info = TweenInfo.new(LOOK.ringDuration, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+	TweenService:Create(ring, info, { Size = Vector3.new(0.2, diameter, diameter), Transparency = 1 }):Play()
+	Debris:AddItem(ring, LOOK.ringDuration + 0.05)
+end
+
+return CombatVisuals

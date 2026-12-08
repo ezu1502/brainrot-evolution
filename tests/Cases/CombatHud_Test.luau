@@ -1,0 +1,82 @@
+-- Tests for the client's fighting pieces: the Stage panel and strike buttons
+-- (ui/CombatHud, built off screen) and the right-click tap (input/StrikeInput).
+return function(t)
+	local client = game:GetService("StarterPlayer").StarterPlayerScripts.Client
+	local Hud = require(client.ui.Hud)
+	local CombatHud = require(client.ui.CombatHud)
+	local StrikeInput = require(client.input.StrikeInput)
+	local expect = t.expect
+
+	local function build()
+		local gui = Hud.build()
+		CombatHud.build()
+		return gui
+	end
+
+	t.test("hidden outside a Stage, shown with its number inside", function()
+		local gui = build()
+		local panel = gui:FindFirstChild("StagePanel") :: Frame
+		local strikes = gui:FindFirstChild("Strikes") :: Frame
+		expect.truthy(panel and strikes)
+		expect.falsy(panel.Visible)
+		expect.falsy(strikes.Visible)
+		CombatHud.setStage(3)
+		expect.truthy(panel.Visible)
+		expect.truthy(strikes.Visible)
+		expect.equal((panel:FindFirstChild("Title", true) :: TextLabel).Text, "STAGE 3")
+		CombatHud.setStage(nil)
+		expect.falsy(panel.Visible)
+		gui:Destroy()
+	end)
+
+	t.test("one pip per enemy, the defeated ones grey", function()
+		local gui = build()
+		local row = gui:FindFirstChild("Pips", true) :: Frame
+		local function colours()
+			local alive, defeated = 0, 0
+			for _, pip in row:GetChildren() do
+				if pip:IsA("Frame") and pip.Visible then
+					if pip.BackgroundColor3 == Color3.fromHex("FF4D4D") then
+						alive += 1
+					else
+						defeated += 1
+					end
+				end
+			end
+			return alive, defeated
+		end
+		CombatHud.setEnemies(7, 7)
+		expect.equal(select(1, colours()), 7)
+		CombatHud.setEnemies(4, 7)
+		local alive, defeated = colours()
+		expect.equal(alive, 4)
+		expect.equal(defeated, 3)
+		CombatHud.setEnemies(5, 5) -- a smaller horde hides the extra pips
+		alive, defeated = colours()
+		expect.equal(alive + defeated, 5)
+		gui:Destroy()
+	end)
+
+	t.test("the wait darkens the button and shows the seconds", function()
+		local gui = build()
+		local button = CombatHud.button("heavy")
+		local shade = button:FindFirstChild("Cooldown") :: Frame
+		local seconds = button:FindFirstChild("Seconds") :: TextLabel
+		CombatHud.setCooldown("heavy", 1.4, 2.8)
+		expect.near(shade.Size.Y.Scale, 0.5, 1e-6)
+		expect.equal(seconds.Text, "1.4")
+		CombatHud.setCooldown("heavy", 0, 2.1)
+		expect.equal(shade.Size.Y.Scale, 0)
+		expect.equal(seconds.Text, "")
+		expect.truthy(CombatHud.button("light"):IsA("GuiButton"))
+		gui:Destroy()
+	end)
+
+	t.test("a quick right-click without moving is a tap; a drag is not", function()
+		local here = Vector2.new(400, 300)
+		expect.truthy(StrikeInput.isTap(10, 10.1, here, here))
+		expect.truthy(StrikeInput.isTap(10, 10.1, here, here + Vector2.new(3, 3)))
+		expect.falsy(StrikeInput.isTap(10, 10 + StrikeInput.TAP_TIME + 0.05, here, here))
+		expect.falsy(StrikeInput.isTap(10, 10.1, here, here + Vector2.new(StrikeInput.TAP_MOVE, 0)))
+	end)
+end

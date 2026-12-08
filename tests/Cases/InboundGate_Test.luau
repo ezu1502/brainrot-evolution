@@ -68,11 +68,11 @@ return function(t)
 		expect.falsy(env.gate.allow("a", { field = 1 }))
 	end)
 
-	t.test("every inbound remote is known; all but SetAutoClick and CollectBubble take no arguments", function()
+	t.test("every inbound remote is known; all but SetAutoClick, CollectBubble and Strike take no arguments", function()
 		local names = {}
 		for name, definition in Contract.toServer do
 			table.insert(names, name)
-			if name == "SetAutoClick" or name == "CollectBubble" then
+			if name == "SetAutoClick" or name == "CollectBubble" or name == "Strike" then
 				continue -- checked below
 			end
 			expect.truthy(definition.validate())
@@ -80,7 +80,19 @@ return function(t)
 			expect.falsy(definition.validate({ status = "ready" }))
 		end
 		table.sort(names)
-		expect.equal(table.concat(names, ","), "Click,CollectBubble,Rebirth,RequestSync,RetryLoad,SetAutoClick")
+		expect.equal(table.concat(names, ","), "Click,CollectBubble,Rebirth,RequestSync,RetryLoad,SetAutoClick,Strike")
+	end)
+
+	t.test("Strike takes exactly one known strike kind", function()
+		local validate = Contract.toServer.Strike.validate
+		expect.truthy(validate("light"))
+		expect.truthy(validate("heavy"))
+		expect.falsy(validate())
+		expect.falsy(validate(nil))
+		for _, bad in { "Light", "kick", 1, true, { kind = "light" } } do
+			expect.falsy(validate(bad))
+		end
+		expect.falsy(validate("light", "heavy"))
 	end)
 
 	t.test("CollectBubble takes exactly one positive whole id", function()

@@ -41,6 +41,16 @@ return table.freeze({
 		multiplier = "x%s",
 		gain = "+%s",
 	}),
+	-- Fighting in the Stages. %d / %s are replaced by a number.
+	combat = table.freeze({
+		stage = "STAGE %d",
+		light = "LMB Light",
+		heavy = "RMB Heavy",
+		lightTouch = "Light", -- touch screens: the buttons are tapped
+		heavyTouch = "Heavy",
+		damage = "-%s",
+		seconds = "%.1f",
+	}),
 	-- The Rebirth panel. %d is replaced by a number.
 	rebirthPanel = table.freeze({
 		title = "REBIRTH",

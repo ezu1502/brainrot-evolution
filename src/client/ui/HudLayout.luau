@@ -90,4 +90,10 @@ return table.freeze({
 		purchases = table.freeze({ height = 48, gap = 16, items = purchases }),
 	}),
 	side = table.freeze({ width = 220, height = 48, gap = 4, offset = 16, items = side }),
+	-- Shown only inside a Stage: the Stage panel under STAGES (one pip per
+	-- enemy) and the two strike buttons over the side block.
+	combat = table.freeze({
+		stagePanel = table.freeze({ size = Vector2.new(300, 50), gap = 10 }),
+		strikes = table.freeze({ gap = 16, above = 8 }),
+	}),
 })

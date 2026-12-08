@@ -26,6 +26,14 @@ local function oneAutoClickMode(...: unknown): boolean
 	return type(mode) == "string" and AUTO_CLICK_MODES[mode] == true
 end
 
+local function oneStrikeKind(...: unknown): boolean
+	if select("#", ...) ~= 1 then
+		return false
+	end
+	local kind = ...
+	return kind == "light" or kind == "heavy"
+end
+
 -- Exactly one positive whole number, such as an id.
 local function oneId(...: unknown): boolean
 	if select("#", ...) ~= 1 then
@@ -57,6 +65,10 @@ local toServer: { [string]: Inbound } = {
 	-- The player popped a bubble: its id. The server checks it is theirs and
 	-- still there. At most a few bubbles are on screen at once.
 	CollectBubble = { burst = 6, perSecond = 4, validate = oneId },
+	-- The player strikes inside a Stage: "light" or "heavy". The client sends
+	-- one only when its own timer allows; the server checks the same timer.
+	-- The limit only stops floods: the timer is the real rule.
+	Strike = { burst = 6, perSecond = 6, validate = oneStrikeKind },
 }
 
 for name, definition in toServer do
@@ -87,5 +99,11 @@ return table.freeze({
 		"BubbleSpawned",
 		-- {} the player left the pads: their bubbles are gone.
 		"BubblesCleared",
+		-- { stage = number?, enemies = { { id, kind, position, health,
+		-- maxHealth } } } the Stage room the player is in and their horde.
+		"StageState",
+		-- { kind, auto, damage, hits = { { id, health } } } a strike of the
+		-- receiving player hit these enemies (health 0: defeated).
+		"EnemiesHit",
 	}),
 })
