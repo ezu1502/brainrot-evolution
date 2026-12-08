@@ -59,11 +59,31 @@ return table.freeze({
 		autoSound = false, -- 20 clicks a second of sound gets tiring
 		punchScale = 1.15,
 		punchDuration = 0.12,
+		-- The passive gain beside the Power hops at each of its ticks.
+		ratePulse = 1.25,
+		ratePulseDuration = 0.2,
 		-- New Level: a short glow on the bar and a small hop of "Lvl. N". Kept
 		-- discreet on purpose: with upgrades the Level goes up very often.
 		levelUpGlow = 0.5,
 		levelUpHop = 1.2,
 		levelUpHopDuration = 0.18,
+	}),
+	-- Training Pads in the world: surface colours of the map's identity, the
+	-- soft halo behind the Rebirth requirement, and the pulse and sparks of the
+	-- pad the player is on.
+	pads = table.freeze({
+		unlockedSurface = hex("16A9E0"),
+		lockedSurface = hex("8F877C"),
+		unlockedGlow = hex("3DDC5A"),
+		lockedGlow = hex("FF3B30"),
+		textHeight = 8.5, -- studs above the pad: clear of an avatar standing on it
+		textSize = Vector2.new(9, 3), -- studs
+		textMaxDistance = 140,
+		pulseColor = hex("FFF1B8"),
+		pulsePeriod = 1.4, -- seconds from the centre to the edges
+		pulseRings = 2,
+		sparkColor = hex("FFD54A"),
+		sparkRate = 9,
 	}),
 	-- PROVISIONAL sounds: rbxasset paths ship with every Roblox client. Swap the
 	-- ids for the final sounds; an empty id plays nothing.

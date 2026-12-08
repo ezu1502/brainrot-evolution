@@ -28,6 +28,13 @@ return table.freeze({
 		off = "OFF",
 		opPrice = "R$ [price]", -- shown on OP Auto until it is owned
 	}),
+	-- Training Pads: the floating text over each pad, and the passive gain
+	-- shown beside the Power. %s is replaced by a number.
+	pad = table.freeze({
+		multiplier = "X%s POWER",
+		rebirths = "%s Rebirths",
+		rate = "+%s/s",
+	}),
 	-- The Rebirth panel. %d is replaced by a number.
 	rebirthPanel = table.freeze({
 		title = "REBIRTH",

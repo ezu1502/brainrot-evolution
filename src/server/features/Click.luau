@@ -19,7 +19,6 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-local BigNum = require(ReplicatedStorage.Shared.core.BigNum)
 local Stats = require(ReplicatedStorage.Shared.rules.Stats)
 
 export type Dependencies = {
@@ -47,7 +46,7 @@ function Click.new(dependencies: Dependencies)
 	function feature.click(player: Player): boolean
 		local pad = activePad(player)
 		return playerData.update(player, function(draft: any)
-			Stats.setPower(draft, BigNum.add(Stats.powerOf(draft), Stats.clickGain(draft, pad)))
+			Stats.addClicks(draft, 1, pad)
 		end)
 	end
 

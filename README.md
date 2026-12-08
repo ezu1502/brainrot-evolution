@@ -23,8 +23,8 @@ Phase 3, etapa por etapa:
 | 2. Painel de Rebirth e valores reais na HUD | Commit `3db49c3` |
 | 3. Auto-clickers (gratuito 4/s, OP 20/s, rodados pelo servidor) | Commit local, revisada pelo usuário (261 de 261) |
 | 4. Training Pads no servidor (tabela em `Balance`, pads de teste no Play) | Commit local, aprovada pelo usuário (274 de 274) |
-| 5. Pads no cliente (placas, pad ativo, **feedback visual do ganho passivo**) | Próxima |
-| 6. Bolhas 2D na camada da HUD (sorteio e validação no servidor) | A fazer |
+| 5. Pads no cliente (texto flutuante, pad ativo, feedback do ganho passivo) | Commit local, aprovada pelo usuário (285 de 285) |
+| 6. Bolhas 2D na camada da HUD (sorteio e validação no servidor) | Próxima |
 | 7. Validação no mapa real (cópia do mapa publicada na Dev Test) | A fazer |
 
 Em 07/12/2026 a branch `fases-0-1` foi enviada ao GitHub até a etapa 4 da
@@ -33,8 +33,7 @@ de cada etapa estão na especificação (seções 15, 16, 22, 27 e 28, marcadas
 "Decisão (05/12/2026)").
 
 **Pendências conhecidas:** o OP Auto é liberado sem compra só na experiência
-de teste, até a fase de monetização (`server/platform/Entitlements.luau`); **o ganho passivo dos pads
-precisa de algum feedback visual** (pedido em 07/12/2026); os efeitos dos cliques
+de teste, até a fase de monetização (`server/platform/Entitlements.luau`); os efeitos dos cliques
 automáticos poluem um pouco a tela (mantidos assim por decisão de 07/12/2026,
 a rever no acabamento); ícones em emoji e sons são
 provisórios; o mapa (`brainrot-map.rbxl`) tem alterações locais que nunca entram
@@ -52,11 +51,27 @@ Levantados na revisão de 07/12/2026; cada um tem a hora de ser resolvido.
 |---|---|
 | **O custo dos dados cresce com o inventário.** Cada alteração copia e valida todos os dados, e o cliente recebe tudo até 10×/s. Medido (30 jogadores, 30 alterações/s): hoje 7 ms de CPU por segundo e 0,8 KB/s por jogador; com 100 pets, 349 ms e 42 KB/s; com 500 pets, 1.571 ms (inviável) e 210 KB/s. Separar o que muda sempre (Power) das coleções grandes e enviar só o que mudou | **Etapa própria antes da fase 6 (pets)** |
 | O clique à mão aceita até 20/s, o mesmo ritmo do OP Auto: um script teria o OP de graça. Baixar o limite manual (o usuário clica a ~6,5/s) | Antes de vender o OP Auto |
-| O mapa pode carregar os pads aos poucos no cliente; as placas do mapa têm texto fixo; nada avisa se o `Index` de um pad não bate com a tabela | Etapa 5 da Phase 3 |
-| A soma de cliques está repetida em três features (as bolhas seriam a quarta); `Clicking` concentra demais; o chip do multiplicador é atualizado pelo Rebirth | Junto das etapas 5 e 6 |
+| `Clicking` concentra demais no cliente (estado do servidor, previsão, entrada, pad) | Junto da etapa 6 |
 | Compras com Robux precisam confirmar que foram salvas antes de serem aceitas; ainda não há essa operação | Fase 8 |
 | A posição do personagem não é confiável (teletransporte): troféus e combate precisam de validação própria | Fase 4 |
 | Nada foi testado no celular | Antes de publicar |
+
+## Ideias de interface para avaliar depois
+
+Registradas a pedido em 07/12/2026; **nada disto está aplicado**.
+
+1. **STAGES na barra do topo do Roblox.** Hoje o botão fica abaixo da barra, no
+   centro, e ocupa bastante o campo de visão (por cima dos textos dos pads). O
+   centro da barra do Roblox é livre (na medição, a área livre ia de x = 208 até
+   a borda direita, com 58 px de altura; os botões do Roblox têm 44 px, a partir
+   de y = 12). Proposta: o botão num `ScreenGui` próprio com `IgnoreGuiInset`,
+   160 × 44 px sem escala, centrado na tela e deslocado só para não cobrir os
+   botões do Roblox (`GuiService.TopbarInset`). Há um rascunho pronto fora do
+   repositório (`brainrot-backups/codigo/2026-12-07_ideia-stages-na-barra`), com
+   um teste, que passou na análise de tipos mas **nunca rodou no jogo**.
+2. **Rewards, Quests e Settings** também ocupam um bom pedaço do alto à direita;
+   como o lado direito da barra é livre, poderiam subir para a mesma linha, em
+   tamanho menor.
 
 ## Como trabalhar
 
@@ -280,13 +295,23 @@ Cadeia: `ClickInput` → `ClickLimiter` → `Net.send("Click")` →
 - **Passivo:** em cima de um pad ativo o jogador também ganha Power sem fazer
   nada, `Balance.padPassive.perSecond` = 3 vezes por segundo, cada vez valendo
   um clique naquele pad. Soma com os cliques à mão e os auto-clickers. Na tela
-  o número sobe sozinho, sem "+N" nem faíscas. **PENDENTE (pedido em
-  07/12/2026):** dar algum feedback visual a esse ganho (previsto para a etapa
-  5), cuidando para não poluir mais a tela.
+  um "+36/s" ao lado do Power (pulando a cada ganho) e faíscas subindo do pad,
+  sem efeitos sobre a tela.
 - **Clique = base × Rebirth × Pad**, à mão e automático. A regra está no
   `Stats.clickMultiplier(data, pad)`, a mesma no servidor e na previsão.
 - No Roblox o próprio cliente move o personagem: um trapaceiro poderia se
   teletransportar para um pad, mas só os já liberados contam.
+- **Visual** (`client/world/PadVisuals`, só no cliente, o mapa não é alterado):
+  sobre cada pad um texto que sempre encara a câmera, "X3 POWER" e
+  "2 Rebirths", este com brilho vermelho (bloqueado) ou verde (liberado) pelos
+  Rebirths do próprio jogador; superfície cinza ou ciano; no pad em que se
+  está, anéis pulsando do centro às bordas e faíscas. O número e a placa fixos
+  do mapa são escondidos. Aparência em `Theme.pads`, textos em `Labels.pad`;
+  o que cada pad mostra é a conta pura `state/PadView`.
+- Ao iniciar, o servidor avisa no Output sobre pads com `Index` repetido ou
+  fora da tabela, ou sem `PadZone`.
+- Atenção: em `BillboardGui`, `ExtentsOffsetWorldSpace` é em frações do
+  tamanho da peça, não em studs; para studs use `StudsOffsetWorldSpace`.
 - **Pads de teste** (para places sem o mapa), só durante o Play, na Command
   Bar do **servidor**:
 

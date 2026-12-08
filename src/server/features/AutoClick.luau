@@ -24,7 +24,6 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-local BigNum = require(ReplicatedStorage.Shared.core.BigNum)
 local Pacer = require(ReplicatedStorage.Shared.core.Pacer)
 local Balance = require(ReplicatedStorage.Shared.config.Balance)
 local Stats = require(ReplicatedStorage.Shared.rules.Stats)
@@ -123,8 +122,7 @@ function AutoClick.new(dependencies: Dependencies)
 				guard.run(player, function()
 					local pad = activePad(player)
 					playerData.update(player, function(draft: any)
-						local gain = BigNum.mul(Stats.clickGain(draft, pad), BigNum.fromNumber(due))
-						Stats.setPower(draft, BigNum.add(Stats.powerOf(draft), gain))
+						Stats.addClicks(draft, due, pad)
 					end)
 				end)
 			end

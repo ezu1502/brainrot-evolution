@@ -8,6 +8,8 @@
 	(the client's prediction). The Level comes from Shared.rules.Progression.
 	PowerHud.punch() bumps the number (a click); PowerHud.levelUp() marks a
 	new Level, discreetly.
+	PowerHud.setRate(text?) shows the passive gain beside the Power ("+36/s")
+	and PowerHud.pulseRate() makes it hop at each passive tick.
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -36,6 +38,9 @@ local powerScale: UIScale
 local barGlow: UIStroke
 local punchTween: Tween? = nil
 local levelScale: UIScale
+local rateText: TextLabel
+local rateScale: UIScale
+local rateTween: Tween? = nil
 local glowTween: Tween? = nil
 local hopTween: Tween? = nil
 
@@ -53,6 +58,13 @@ local function build()
 	local powerName = Widgets.text({ name = "Name", text = Labels.power, size = 26, color = Theme.colors.gold, stroke = Theme.stroke.small })
 	powerName.LayoutOrder = 2
 	powerName.Parent = powerRow
+
+	rateText = Widgets.text({ name = "Rate", text = "", size = 22, color = Theme.colors.green, stroke = Theme.stroke.small })
+	rateText.LayoutOrder = 3
+	rateText.Visible = false
+	rateText.Parent = powerRow
+	rateScale = Instance.new("UIScale")
+	rateScale.Parent = rateText
 
 	-- Level bar.
 	bar = Instance.new("Frame")
@@ -132,6 +144,23 @@ function PowerHud.levelUp()
 	glowTween, hopTween = glow, hop
 	glow:Play()
 	hop:Play()
+end
+
+function PowerHud.setRate(text: string?)
+	rateText.Visible = text ~= nil
+	if text then
+		rateText.Text = text
+	end
+end
+
+function PowerHud.pulseRate()
+	if rateTween then
+		rateTween:Cancel()
+	end
+	rateScale.Scale = Theme.effects.ratePulse
+	local tween = TweenService:Create(rateScale, TweenInfo.new(Theme.effects.ratePulseDuration, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Scale = 1 })
+	rateTween = tween
+	tween:Play()
 end
 
 -- After Hud.init: the pieces go into the HUD's centre stack.

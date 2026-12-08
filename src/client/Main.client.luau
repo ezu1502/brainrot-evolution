@@ -28,6 +28,8 @@ local modules = {
 	{ name = "Clicking", module = require(root:WaitForChild("features"):WaitForChild("Clicking")) :: any },
 	{ name = "Rebirthing", module = require(root:WaitForChild("features"):WaitForChild("Rebirthing")) :: any },
 	{ name = "AutoClicking", module = require(root:WaitForChild("features"):WaitForChild("AutoClicking")) :: any },
+	{ name = "StatsHud", module = require(root:WaitForChild("features"):WaitForChild("StatsHud")) :: any },
+	{ name = "PadVisuals", module = require(root:WaitForChild("world"):WaitForChild("PadVisuals")) :: any },
 	-- Cosmetic only: no other module reads the day/night state.
 	{ name = "DayNight", module = require(root:WaitForChild("world"):WaitForChild("DayNight")) :: any },
 }

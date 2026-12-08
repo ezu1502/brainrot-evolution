@@ -17,6 +17,8 @@
 	                                 on (a locked pad counts as none)
 	  Stats.clickGain(data, pad?)    Power earned by one click:
 	                                 base x clickMultiplier
+	  Stats.addClicks(data, count, pad?)  adds that many clicks to the Power:
+	                                 the one way clicks of any source count
 
 	The pad is not part of the data (it is where the player is standing), so it
 	is passed in. Multipliers of later phases (pets...) join clickMultiplier.
@@ -69,6 +71,12 @@ end
 
 function Stats.clickGain(data: any, pad: number?): BigNum
 	return BigNum.mul(BASE_CLICK_GAIN, Stats.clickMultiplier(data, pad))
+end
+
+-- Adds `count` clicks (by hand, automatic or passive) to (a draft of) the data.
+function Stats.addClicks(data: any, count: number, pad: number?)
+	local gain = BigNum.mul(Stats.clickGain(data, pad), BigNum.fromNumber(count))
+	Stats.setPower(data, BigNum.add(Stats.powerOf(data), gain))
 end
 
 return table.freeze(Stats)

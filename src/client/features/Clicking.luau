@@ -101,13 +101,14 @@ function Clicking.autoClick()
 end
 
 -- A passive click of the pad the player is on (the server credits it): the
--- number rises early, with no effects.
+-- number rises early and the "+N/s" beside it hops, with no screen effects.
 function Clicking.passiveClick()
 	local state = current
 	if not state or state.status ~= "ready" or not state.data then
 		return
 	end
 	prediction.predict(Stats.clickGain(state.data, activePad))
+	PowerHud.pulseRate()
 	render()
 end
 

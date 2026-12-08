@@ -30,7 +30,6 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-local BigNum = require(ReplicatedStorage.Shared.core.BigNum)
 local Pacer = require(ReplicatedStorage.Shared.core.Pacer)
 local Balance = require(ReplicatedStorage.Shared.config.Balance)
 local Pads = require(ReplicatedStorage.Shared.rules.Pads)
@@ -123,8 +122,7 @@ function TrainingPads.new(dependencies: Dependencies)
 					local pad = active[player]
 					-- Refused (not ready): lost, like any click.
 					dependencies.playerData.update(player, function(draft: any)
-						local gain = BigNum.mul(Stats.clickGain(draft, pad), BigNum.fromNumber(due))
-						Stats.setPower(draft, BigNum.add(Stats.powerOf(draft), gain))
+						Stats.addClicks(draft, due, pad)
 					end)
 				end)
 			end

@@ -27,6 +27,34 @@ function WorldPads.zones(root: Instance?): { { index: number, zone: CFrame, size
 	return result
 end
 
+-- What is wrong with the pads in the world, for a warning at start: an
+-- Index that is not a row of the table (1 to count) or used twice, or a pad
+-- with no PadZone. Such a pad would silently give nothing.
+function WorldPads.problems(count: number, root: Instance?): { string }
+	local inside = root or workspace
+	local used: { [number]: string } = {}
+	local problems = {}
+	for _, model in CollectionService:GetTagged(TAG) do
+		if not model:IsDescendantOf(inside) then
+			continue
+		end
+		local name = model:GetFullName()
+		local index = model:GetAttribute("Index")
+		if type(index) ~= "number" or index % 1 ~= 0 or index < 1 or index > count then
+			table.insert(problems, `{name}: Index {tostring(index)} is not a pad of the table (1 to {count})`)
+		elseif used[index] then
+			table.insert(problems, `{name}: Index {index} is already used by {used[index]}`)
+		else
+			used[index] = name
+		end
+		local zone = model:FindFirstChild("PadZone", true)
+		if not (zone and zone:IsA("BasePart")) then
+			table.insert(problems, `{name}: no PadZone part`)
+		end
+	end
+	return problems
+end
+
 -- Where the player's living character is, or nil.
 function WorldPads.positionOf(player: Player): Vector3?
 	local character = player.Character

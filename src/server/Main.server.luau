@@ -13,6 +13,7 @@ local AutoClick = require(script.Parent.features.AutoClick)
 local Entitlements = require(script.Parent.platform.Entitlements)
 local TrainingPads = require(script.Parent.features.TrainingPads)
 local WorldPads = require(script.Parent.platform.WorldPads)
+local Pads = require(ReplicatedStorage.Shared.rules.Pads)
 
 local function onHeartbeat(callback: (dt: number) -> ())
 	RunService.Heartbeat:Connect(callback)
@@ -59,4 +60,8 @@ local modules: { Bootstrap.Entry } = {
 }
 
 Bootstrap.run(modules)
+-- A pad of the map that does not match the table would silently give nothing.
+for _, problem in WorldPads.problems(Pads.default.count) do
+	warn(`[Pads] {problem}`)
+end
 print(`[Server] started ({#modules} modules)`)

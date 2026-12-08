@@ -2,8 +2,8 @@
 --[[
 	The Rebirth on the client: the HUD's Rebirth button opens the panel; the
 	panel's confirmation sends the request; the server decides. Also keeps the
-	HUD's Rebirth counter, the progress badge on the Rebirth button and the
-	multiplier chip up to date.
+	HUD's Rebirth counter and the progress badge on the Rebirth button up to
+	date.
 
 	After a request the button waits ("...") until the server's Rebirth count
 	goes up, then the panel closes; if nothing comes in WAIT_LIMIT seconds
@@ -14,7 +14,6 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local BigNum = require(ReplicatedStorage.Shared.core.BigNum)
 local NumberFormat = require(ReplicatedStorage.Shared.core.NumberFormat)
-local Stats = require(ReplicatedStorage.Shared.rules.Stats)
 local Net = require(script.Parent.Parent.platform.Net)
 local ShownState = require(script.Parent.Parent.state.ShownState)
 local RebirthView = require(script.Parent.Parent.state.RebirthView)
@@ -39,8 +38,7 @@ end
 
 local function render()
 	local view = viewNow()
-	local shown = latest
-	if not view or not shown then
+	if not view then
 		return
 	end
 	if waitingFrom and view.rebirths > waitingFrom then
@@ -49,7 +47,6 @@ local function render()
 	end
 	Hud.setText("rebirths", NumberFormat.short(BigNum.fromNumber(view.rebirths)))
 	Hud.setText("rebirth.badge", RebirthView.percentText(view.progress))
-	Hud.setText("multiplier", "x" .. NumberFormat.short(Stats.clickMultiplier(shown.data, shown.pad)))
 	RebirthPanel.show(view, waitingFrom ~= nil)
 end
 
