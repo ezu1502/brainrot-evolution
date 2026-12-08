@@ -72,7 +72,7 @@ return function(t)
 		local names = {}
 		for name, definition in Contract.toServer do
 			table.insert(names, name)
-			if name == "SetAutoClick" or name == "CollectBubble" or name == "Strike" then
+			if name == "SetAutoClick" or name == "CollectBubble" or name == "Strike" or name == "DeathChoice" then
 				continue -- checked below
 			end
 			expect.truthy(definition.validate())
@@ -80,7 +80,19 @@ return function(t)
 			expect.falsy(definition.validate({ status = "ready" }))
 		end
 		table.sort(names)
-		expect.equal(table.concat(names, ","), "Click,CollectBubble,Rebirth,RequestSync,RetryLoad,SetAutoClick,Strike")
+		expect.equal(table.concat(names, ","), "Click,CollectBubble,DeathChoice,Rebirth,RequestSync,RetryLoad,SetAutoClick,Strike")
+	end)
+
+	t.test("DeathChoice takes exactly one known choice", function()
+		local validate = Contract.toServer.DeathChoice.validate
+		for _, choice in { "return", "revive", "clear" } do
+			expect.truthy(validate(choice))
+		end
+		expect.falsy(validate())
+		for _, bad in { "Return", "respawn", 1, true, { choice = "revive" } } do
+			expect.falsy(validate(bad))
+		end
+		expect.falsy(validate("revive", "clear"))
 	end)
 
 	t.test("Strike takes exactly one known strike kind", function()

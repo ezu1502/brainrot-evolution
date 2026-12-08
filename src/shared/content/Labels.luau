@@ -50,6 +50,19 @@ return table.freeze({
 		heavyTouch = "Heavy",
 		damage = "-%s",
 		seconds = "%.1f",
+		health = "HP",
+		healthValue = "%s / %s",
+		regen = "+%d%%/s",
+	}),
+	-- The "You Died!" screen.
+	death = table.freeze({
+		title = "YOU DIED!",
+		stage = "Stage %d",
+		enemiesLeft = "Stage %d  -  %d enemies left",
+		returnButton = "RETURN",
+		revive = "REVIVE",
+		clear = "CLEAR THIS STAGE",
+		price = "R$ [price]",
 	}),
 	-- The Rebirth panel. %d is replaced by a number.
 	rebirthPanel = table.freeze({

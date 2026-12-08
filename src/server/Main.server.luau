@@ -65,6 +65,19 @@ local fighting = Fighting.new({
 	clock = os.clock,
 	random = random,
 	autoMode = autoClick.modeOf,
+	entitlements = Entitlements,
+	hold = function(player: Player, held: boolean)
+		local character = player.Character
+		local root = character and character:FindFirstChild("HumanoidRootPart")
+		if root and root:IsA("BasePart") then
+			root.Anchored = held
+		end
+	end,
+	respawn = function(player: Player)
+		task.spawn(function()
+			player:LoadCharacterAsync()
+		end)
+	end,
 	onHeartbeat = onHeartbeat,
 	onPlayerLeft = onPlayerLeft,
 })

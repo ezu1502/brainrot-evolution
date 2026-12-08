@@ -161,6 +161,25 @@ return table.freeze({
 		pipSize = 14,
 		pipAlive = hex("FF4D4D"),
 		pipDefeated = hex("5A5266"),
+		-- The player's health bar (pixels) and what shows a hit on them.
+		healthBarSize = Vector2.new(400, 36),
+		healthFill = hex("2FBF71"),
+		healthLow = hex("FF4D4D"), -- the fill below lowFraction
+		lowFraction = 0.3,
+		regenGlow = hex("2FBF71"),
+		hurtNumber = hex("FF4D4D"),
+		hurtFlash = hex("E0472E"),
+		hurtFlashTransparency = 0.7, -- at the strongest moment
+		hurtFlashDuration = 0.35,
+		-- Enemies in motion and their attacks (studs, seconds).
+		followSpeed = 14, -- how fast a drawn enemy catches up with the server
+		windupColor = hex("FFE04A"),
+		windupGrow = 1.25,
+		projectileColor = hex("C79BFF"),
+		projectileSize = 1.4,
+		-- The "You Died!" card (pixels).
+		deathWidth = 520,
+		deathBackdrop = 0.45,
 	}),
 	-- PROVISIONAL sounds: rbxasset paths ship with every Roblox client. Swap the
 	-- ids for the final sounds; an empty id plays nothing.

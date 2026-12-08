@@ -21,6 +21,8 @@ local TEST_UNIVERSES: { [number]: boolean } = {
 
 local FREE_FOR_TESTING: { [string]: boolean } = {
 	opAuto = true, -- the 20 Hz OP auto-clicker
+	revive = true, -- "You Died!": back on the spot
+	clearStage = true, -- "You Died!": the rest of the horde defeated
 }
 
 local Entitlements = {}

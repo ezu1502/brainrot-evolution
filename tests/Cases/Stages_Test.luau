@@ -84,6 +84,17 @@ return function(t)
 		end
 	end)
 
+	t.test("about 30% of the enemies are shooters", function()
+		local random = Random.new(11)
+		local shooters = 0
+		for _ = 1, 2000 do
+			if stages.enemyKind(random) == "shooter" then
+				shooters += 1
+			end
+		end
+		expect.truthy(shooters > 500 and shooters < 700)
+	end)
+
 	t.test("bosses in 10, 20 and 30 with a horde, 35 alone", function()
 		for _, stage in { 10, 20, 30 } do
 			local boss = stages.bossOf(stage)
@@ -118,7 +129,7 @@ return function(t)
 			local base = {
 				recommendedPower = { first = 100, growth = 2.5 },
 				trophies = { first = 10, growth = 1.6 },
-				enemies = { min = 5, max = 8, hitsToDefeat = 5, hitsToDefeatPlayer = 10 },
+				enemies = { min = 5, max = 8, hitsToDefeat = 5, hitsToDefeatPlayer = 10, shooterShare = 0.3 },
 				bosses = { { stage = 10, horde = true } },
 			}
 			for key, value in changes do
@@ -130,9 +141,10 @@ return function(t)
 		for _, bad in {
 			config({ recommendedPower = { first = 0, growth = 2.5 } }),
 			config({ trophies = { first = 10, growth = 0.5 } }),
-			config({ enemies = { min = 0, max = 8, hitsToDefeat = 5, hitsToDefeatPlayer = 10 } }),
-			config({ enemies = { min = 6, max = 5, hitsToDefeat = 5, hitsToDefeatPlayer = 10 } }),
-			config({ enemies = { min = 5, max = 8, hitsToDefeat = 0, hitsToDefeatPlayer = 10 } }),
+			config({ enemies = { min = 0, max = 8, hitsToDefeat = 5, hitsToDefeatPlayer = 10, shooterShare = 0.3 } }),
+			config({ enemies = { min = 6, max = 5, hitsToDefeat = 5, hitsToDefeatPlayer = 10, shooterShare = 0.3 } }),
+			config({ enemies = { min = 5, max = 8, hitsToDefeat = 0, hitsToDefeatPlayer = 10, shooterShare = 0.3 } }),
+			config({ enemies = { min = 5, max = 8, hitsToDefeat = 5, hitsToDefeatPlayer = 10, shooterShare = 1.5 } }),
 			config({ bosses = { { stage = 20, horde = true }, { stage = 10, horde = true } } }),
 			config({ bosses = { { stage = 10, horde = "yes" } } }),
 		} do

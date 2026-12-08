@@ -27,6 +27,7 @@
 	  rules.trophiesOf(stage) -> BigNum
 	  rules.rewardOf(stage, padMultiplier) -> BigNum   what a Return Pad pays
 	  rules.hordeSize(random) -> number    a horde size, min..max
+	  rules.enemyKind(random) -> "melee" | "shooter"   (enemies.shooterShare)
 	  rules.bossOf(stage) -> Boss?         nil for a Stage without a boss
 	  rules.highestAfterClear(highest, stage) -> number
 	        the highest Stage cleared after clearing `stage`
@@ -42,6 +43,8 @@ local Health = require(script.Parent.Health)
 
 type BigNum = BigNum.BigNum
 
+export type EnemyKind = "melee" | "shooter"
+
 export type Boss = {
 	read horde: boolean,
 }
@@ -53,6 +56,7 @@ export type Rules = {
 	read trophiesOf: (stage: number) -> BigNum,
 	read rewardOf: (stage: number, padMultiplier: number) -> BigNum,
 	read hordeSize: (random: Random) -> number,
+	read enemyKind: (random: Random) -> EnemyKind,
 	read bossOf: (stage: number) -> Boss?,
 	read highestAfterClear: (highest: number, stage: number) -> number,
 }
@@ -123,6 +127,9 @@ function Stages.validate(config: unknown): string?
 	if not isFinite(enemies.hitsToDefeatPlayer) or enemies.hitsToDefeatPlayer <= 0 then
 		return "enemies.hitsToDefeatPlayer must be a finite number > 0"
 	end
+	if not isFinite(enemies.shooterShare) or enemies.shooterShare < 0 or enemies.shooterShare > 1 then
+		return "enemies.shooterShare must be a number from 0 to 1"
+	end
 	if type(c.bosses) ~= "table" then
 		return "bosses must be a table"
 	end
@@ -157,6 +164,7 @@ function Stages.new(config: any, health: Health.Rules): Rules
 	local trophyGrowth: number = config.trophies.growth
 	local hordeMin: number = config.enemies.min
 	local hordeMax: number = config.enemies.max
+	local shooterShare: number = config.enemies.shooterShare
 	local hitsToDefeat = BigNum.fromNumber(config.enemies.hitsToDefeat)
 	local hitsToDefeatPlayer = BigNum.fromNumber(config.enemies.hitsToDefeatPlayer)
 	local bosses: { [number]: Boss } = {}
@@ -200,6 +208,10 @@ function Stages.new(config: any, health: Health.Rules): Rules
 		return random:NextInteger(hordeMin, hordeMax)
 	end
 
+	local function enemyKind(random: Random): EnemyKind
+		return if random:NextNumber() < shooterShare then "shooter" else "melee"
+	end
+
 	local function bossOf(stage: number): Boss?
 		checkStage(stage)
 		return bosses[stage]
@@ -218,6 +230,7 @@ function Stages.new(config: any, health: Health.Rules): Rules
 		trophiesOf = trophiesOf,
 		rewardOf = rewardOf,
 		hordeSize = hordeSize,
+		enemyKind = enemyKind,
 		bossOf = bossOf,
 		highestAfterClear = highestAfterClear,
 	})

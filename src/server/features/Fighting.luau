@@ -1,63 +1,92 @@
 --!strict
 --[[
 	Fighting inside the Stages, run by the server: which Stage room each
-	player is in, their private horde, and every strike.
+	player is in, their private horde, every strike, the enemies' attacks, the
+	player's health and death.
 
 	Rooms: about 10 times a second each character is tested against every
 	room's box (WorldStages). Entering a room spawns a new horde for that
-	player alone (Stages.hordeSize enemies at the room's spawns, health from
-	Stages.enemyHealth); leaving it drops the horde. Nobody else sees it: the
-	enemies exist only here and on the owner's client. (Step 4 will keep a
-	defeated horde for the rest of the run.)
+	player alone (Stages.hordeSize enemies, each a melee or a shooter, at the
+	room's spawns) and fills their health; leaving drops the horde. Nobody
+	else sees it: the enemies exist only here and on the owner's client.
+	(Step 4 will keep a defeated horde for the rest of the run.)
 
 	Strikes: the client sends Strike(kind) when its own timer allows. The
-	server checks the same timer (Shared.rules.Combat) and hits every enemy of
-	that player within the strike's radius of the character, for
-	Combat.damageOf(Power, kind). A strike in the void still counts (it is
-	the player's choice). A strike asked for too early does not happen and is
-	not queued. Network jitter: a strike up to SLACK seconds early is taken,
-	but timed as if it came on time, so the pace never goes above the rule.
+	server checks the same timer (Shared.rules.Combat) and hits every enemy
+	within reach of the character, for Combat.damageOf(Power, kind). A strike
+	into the void still counts. Too early: it does not happen and is not
+	queued. Network jitter: up to SLACK early is taken, timed as if on time.
+	Every strike made (void included) restarts the health recovery delay.
 
-	Auto-clicker: while a player's auto-clicker is on, a light strike happens
-	by itself whenever an enemy is in reach and the timer allows. It never
-	strikes the void.
+	Auto-clicker: while it is on, a light strike happens by itself whenever an
+	enemy is in reach and the timer allows. It never strikes the void, so it
+	never holds back the recovery.
+
+	Enemies (server/features/EnemyBrain, Balance.enemies) chase the player
+	inside the room and never leave it. Melee ones wind up (shown to the
+	client) and hit if the player is still close; shooters fire shots that
+	fly straight and can be dodged. Damage: Stages.enemyDamage(stage) times
+	the kind's damageFactor. Outside the room nothing hurts.
+
+	Health (Shared.rules.Health): max = 0.7 x Power, at least 50; recovers
+	15%/s from 1.5 s after the last strike. At zero the player dies: the
+	character is held in place and the client shows "You Died!". The choice
+	(DeathChoice) is:
+	  return  back to the spawn (a new character); the horde is dropped
+	  revive  (paid) back on the spot with full health; the horde stays and
+	          waits REVIVE_GRACE seconds before attacking again
+	  clear   (paid) the rest of the horde is defeated, then revive
+	Paid choices ask Entitlements ("revive", "clearStage"): free only in the
+	test experience until monetization.
 
 	Remotes, to the owner only:
-	  StageState { stage = number?, enemies = { Enemy } }   on every room change
-	  EnemiesHit { kind, auto, damage, hits = { { id, health } } }
-	      health 0: defeated (and gone)
-	and Strike(kind) from the client.
+	  StageState      { stage = number?, enemies = { Enemy } }  on room changes
+	                  (and when a horde is cleared by a choice)
+	  EnemiesHit      { kind, auto, damage, hits = { { id, health } } }
+	  EnemiesMoved    { { id, position } }   at MOVE_SEND_RATE while moving
+	  EnemyAction     { id, action = "windup", duration }
+	  ProjectileFired { id, from, velocity, lifetime }
+	  PlayerHit       { damage, projectile = number? }
+	  HealthState     { health, max, regenerating, dead }
+	and Strike(kind), DeathChoice(choice) from the client.
 
 	Dependencies are injected so tests can drive it without a world:
-	  net          { on(name, handler), send(name, player, payload) }
-	  playerData   { get(player) -> data? }
-	  rooms        () -> { [number]: Room }   (WorldStages.rooms)
-	  players      () -> { Player }
-	  positionOf   (player) -> Vector3?   nil with no living character
-	  clock        () -> seconds, never jumps
-	  random       Random
-	  autoMode     (player) -> "off" | "free" | "op"
-	  onHeartbeat  (callback(dt))
-	  onPlayerLeft (callback(player))
-	  log          (message)  reports a player's failure (optional: warn)
+	  net           { on(name, handler), send(name, player, payload) }
+	  playerData    { get(player) -> data? }
+	  rooms         () -> { [number]: Room }   (WorldStages.rooms)
+	  players       () -> { Player }
+	  positionOf    (player) -> Vector3?   nil with no living character
+	  clock         () -> seconds, never jumps
+	  random        Random
+	  autoMode      (player) -> "off" | "free" | "op"
+	  entitlements  { has(player, name) -> boolean }
+	  hold          (player, held)   freezes / frees the character (death)
+	  respawn       (player)         a new character at the spawn
+	  brain         EnemyBrain (optional: EnemyBrain.default; tests pass others)
+	  onHeartbeat   (callback(dt))
+	  onPlayerLeft  (callback(player))
+	  log           (message)  reports a player's failure (optional: warn)
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local BigNum = require(ReplicatedStorage.Shared.core.BigNum)
 local Pacer = require(ReplicatedStorage.Shared.core.Pacer)
+local Balance = require(ReplicatedStorage.Shared.config.Balance)
 local Combat = require(ReplicatedStorage.Shared.rules.Combat)
+local Health = require(ReplicatedStorage.Shared.rules.Health)
 local Stages = require(ReplicatedStorage.Shared.rules.Stages)
 local Stats = require(ReplicatedStorage.Shared.rules.Stats)
 local Pads = require(ReplicatedStorage.Shared.rules.Pads)
 local PerPlayer = require(script.Parent.Parent.platform.PerPlayer)
 local WorldStages = require(script.Parent.Parent.platform.WorldStages)
+local EnemyBrain = require(script.Parent.EnemyBrain)
 
 type BigNum = BigNum.BigNum
 
 export type Enemy = {
 	id: number,
-	kind: "melee",
+	kind: EnemyBrain.Kind,
 	position: Vector3,
 	health: BigNum,
 	maxHealth: BigNum,
@@ -77,6 +106,12 @@ export type Dependencies = {
 	read clock: () -> number,
 	read random: Random,
 	read autoMode: (player: Player) -> string,
+	read entitlements: {
+		read has: (player: Player, entitlement: string) -> boolean,
+	},
+	read hold: (player: Player, held: boolean) -> (),
+	read respawn: (player: Player) -> (),
+	read brain: EnemyBrain.Brain?,
 	read onHeartbeat: (callback: (dt: number) -> ()) -> (),
 	read onPlayerLeft: (callback: (player: Player) -> ()) -> (),
 	read log: ((message: string) -> ())?,
@@ -84,44 +119,108 @@ export type Dependencies = {
 
 type Hit = { id: number, health: BigNum }
 
+type Foe = {
+	id: number,
+	health: BigNum,
+	maxHealth: BigNum,
+	body: EnemyBrain.Body,
+}
+
+type Shot = { position: Vector3, velocity: Vector3, expires: number }
+
 type State = {
 	stage: number?,
-	enemies: { [number]: Enemy },
+	room: WorldStages.Room?,
+	foes: { [number]: Foe },
+	shots: { [number]: Shot },
 	timer: Combat.Timer,
+	health: BigNum,
+	maxHealth: BigNum,
+	lastStrike: number?,
+	dead: boolean,
+	moved: boolean,
+	healthSentAt: number,
+	healthChanged: boolean,
 }
 
 local ROOM_CHECKS_PER_SECOND = 10
 -- How early a strike may arrive (network jitter) and still count.
 local SLACK = 0.1
+-- Enemy positions are sent at most this many times a second.
+local MOVE_SEND_RATE = 10
+-- Health changes from recovery are sent at most this often (hits: at once).
+local HEALTH_SEND_INTERVAL = 0.2
+-- After a revive, the horde waits this long before attacking.
+local REVIVE_GRACE = 1.5
 
 local Fighting = {}
 
 Fighting.SLACK = SLACK
+Fighting.REVIVE_GRACE = REVIVE_GRACE
 
 function Fighting.new(dependencies: Dependencies)
 	local combat = Combat.default
+	local health = Health.default
 	local stages = Stages.default
+	local brain = dependencies.brain or EnemyBrain.default
+	local enemyConfig = brain.config
 	local clock = dependencies.clock
 	local states: { [Player]: State } = {}
 	local nextId = 0
-	local pacer = Pacer.new(ROOM_CHECKS_PER_SECOND, 1 / ROOM_CHECKS_PER_SECOND)
+	local roomPacer = Pacer.new(ROOM_CHECKS_PER_SECOND, 1 / ROOM_CHECKS_PER_SECOND)
+	local tickPacer = Pacer.new(enemyConfig.tickRate, 1 / enemyConfig.tickRate)
+	local movePacer = Pacer.new(MOVE_SEND_RATE, 1 / MOVE_SEND_RATE)
+	local tickLength = 1 / enemyConfig.tickRate
 	local roomGuard = PerPlayer.new("stage room check", dependencies.log or warn)
-	local autoGuard = PerPlayer.new("auto strike", dependencies.log or warn)
+	local tickGuard = PerPlayer.new("fight tick", dependencies.log or warn)
+
+	local function newId(): number
+		nextId += 1
+		return nextId
+	end
 
 	local function stateOf(player: Player): State
 		local existing = states[player]
 		if existing then
 			return existing
 		end
-		local created: State = { stage = nil, enemies = {}, timer = combat.newTimer() }
+		local created: State = {
+			stage = nil,
+			room = nil,
+			foes = {},
+			shots = {},
+			timer = combat.newTimer(),
+			health = BigNum.ZERO,
+			maxHealth = BigNum.ZERO,
+			lastStrike = nil,
+			dead = false,
+			moved = false,
+			healthSentAt = -math.huge,
+			healthChanged = false,
+		}
 		states[player] = created
 		return created
 	end
 
+	local function powerOf(player: Player): BigNum?
+		local data = dependencies.playerData.get(player)
+		return if data then Stats.powerOf(data) else nil
+	end
+
+	local function asEnemy(foe: Foe): Enemy
+		return {
+			id = foe.id,
+			kind = foe.body.kind,
+			position = foe.body.position,
+			health = foe.health,
+			maxHealth = foe.maxHealth,
+		}
+	end
+
 	local function sendStage(player: Player, state: State)
 		local list: { Enemy } = {}
-		for _, enemy in state.enemies do
-			table.insert(list, table.clone(enemy))
+		for _, foe in state.foes do
+			table.insert(list, asEnemy(foe))
 		end
 		table.sort(list, function(a: Enemy, b: Enemy): boolean
 			return a.id < b.id
@@ -129,26 +228,54 @@ function Fighting.new(dependencies: Dependencies)
 		dependencies.net.send("StageState", player, { stage = state.stage, enemies = list })
 	end
 
+	local function regenerating(state: State, now: number): boolean
+		if state.dead or BigNum.gte(state.health, state.maxHealth) then
+			return false
+		end
+		local last = state.lastStrike
+		return last == nil or now - last >= Balance.health.regenDelay
+	end
+
+	local function sendHealth(player: Player, state: State)
+		local now = clock()
+		state.healthSentAt = now
+		state.healthChanged = false
+		dependencies.net.send("HealthState", player, {
+			health = state.health,
+			max = state.maxHealth,
+			regenerating = regenerating(state, now),
+			dead = state.dead,
+		})
+	end
+
 	-- A new horde at the room's spawns, in a random order.
 	local function spawnHorde(state: State, room: WorldStages.Room)
-		table.clear(state.enemies)
+		table.clear(state.foes)
+		table.clear(state.shots)
+		local random = dependencies.random
 		local spawns = table.clone(room.spawns)
 		for index = #spawns, 2, -1 do
-			local other = dependencies.random:NextInteger(1, index)
+			local other = random:NextInteger(1, index)
 			spawns[index], spawns[other] = spawns[other], spawns[index]
 		end
-		local size = math.min(stages.hordeSize(dependencies.random), #spawns)
-		local health = stages.enemyHealth(room.index)
+		local size = math.min(stages.hordeSize(random), #spawns)
+		local enemyHealth = stages.enemyHealth(room.index)
+		local now = clock()
 		for index = 1, size do
-			nextId += 1
-			state.enemies[nextId] = {
-				id = nextId,
-				kind = "melee",
-				position = spawns[index],
-				health = health,
-				maxHealth = health,
+			local id = newId()
+			state.foes[id] = {
+				id = id,
+				health = enemyHealth,
+				maxHealth = enemyHealth,
+				body = brain.newEnemy(stages.enemyKind(random), spawns[index], now, random),
 			}
 		end
+	end
+
+	local function boundsOf(room: WorldStages.Room): EnemyBrain.Bounds
+		local half = room.size / 2
+		local center = room.volume.Position
+		return { min = center - half, max = center + half }
 	end
 
 	local function roomAt(position: Vector3?): WorldStages.Room?
@@ -169,20 +296,32 @@ function Fighting.new(dependencies: Dependencies)
 	function feature.check()
 		for _, player in dependencies.players() do
 			roomGuard.run(player, function()
+				local existing = states[player]
+				if existing and existing.dead then
+					return -- held in place until they choose
+				end
 				local room = roomAt(dependencies.positionOf(player))
 				local stage = if room then room.index else nil
-				local state = states[player]
-				if (state and state.stage) == stage then
+				if (existing and existing.stage) == stage then
 					return
 				end
-				local current = stateOf(player)
-				current.stage = stage
+				local state = stateOf(player)
+				state.stage = stage
+				state.room = room
 				if room then
-					spawnHorde(current, room)
+					spawnHorde(state, room)
+					local power = powerOf(player) or BigNum.ZERO
+					state.maxHealth = health.maxOf(power)
+					state.health = state.maxHealth
+					state.lastStrike = nil
 				else
-					table.clear(current.enemies)
+					table.clear(state.foes)
+					table.clear(state.shots)
 				end
-				sendStage(player, current)
+				sendStage(player, state)
+				if room then
+					sendHealth(player, state)
+				end
 			end)
 		end
 	end
@@ -192,15 +331,34 @@ function Fighting.new(dependencies: Dependencies)
 		return if state then state.stage else nil
 	end
 
-	-- The enemies of a player, by id (read only; for tests and later steps).
+	-- The enemies of a player, by id (copies; for tests and later steps).
 	function feature.enemiesOf(player: Player): { [number]: Enemy }
+		local result: { [number]: Enemy } = {}
 		local state = states[player]
-		return if state then state.enemies else {}
+		if state then
+			for id, foe in state.foes do
+				result[id] = asEnemy(foe)
+			end
+		end
+		return result
+	end
+
+	function feature.healthOf(player: Player): (BigNum?, BigNum?)
+		local state = states[player]
+		if not state or state.stage == nil then
+			return nil, nil
+		end
+		return state.health, state.maxHealth
+	end
+
+	function feature.isDead(player: Player): boolean
+		local state = states[player]
+		return state ~= nil and state.dead
 	end
 
 	local function anyInReach(state: State, center: Vector3): boolean
-		for _, enemy in state.enemies do
-			if combat.reaches(center, enemy.position) then
+		for _, foe in state.foes do
+			if combat.reaches(center, foe.body.position) then
 				return true
 			end
 		end
@@ -209,18 +367,18 @@ function Fighting.new(dependencies: Dependencies)
 
 	-- Hits every enemy in reach; tells the owner if anything was hit.
 	local function land(player: Player, state: State, kind: Combat.Kind, center: Vector3, auto: boolean)
-		local data = dependencies.playerData.get(player)
-		if data == nil then
+		local power = powerOf(player)
+		if power == nil then
 			return
 		end
-		local damage = combat.damageOf(Stats.powerOf(data), kind)
+		local damage = combat.damageOf(power, kind)
 		local hits: { Hit } = {}
-		for id, enemy in state.enemies do
-			if combat.reaches(center, enemy.position) then
-				enemy.health = BigNum.subOrZero(enemy.health, damage)
-				table.insert(hits, { id = id, health = enemy.health })
-				if BigNum.isZero(enemy.health) then
-					state.enemies[id] = nil
+		for id, foe in state.foes do
+			if combat.reaches(center, foe.body.position) then
+				foe.health = BigNum.subOrZero(foe.health, damage)
+				table.insert(hits, { id = id, health = foe.health })
+				if BigNum.isZero(foe.health) then
+					state.foes[id] = nil
 				end
 			end
 		end
@@ -235,8 +393,8 @@ function Fighting.new(dependencies: Dependencies)
 	-- A strike the player asked for; returns whether it happened.
 	function feature.strike(player: Player, kind: Combat.Kind): boolean
 		local state = states[player]
-		if not state or state.stage == nil then
-			return false -- strikes only exist inside a Stage
+		if not state or state.stage == nil or state.dead then
+			return false -- strikes only exist inside a Stage, alive
 		end
 		local center = dependencies.positionOf(player)
 		if center == nil then
@@ -252,21 +410,217 @@ function Fighting.new(dependencies: Dependencies)
 			return false
 		end
 		state.timer = combat.afterStrike(state.timer, kind, at)
+		state.lastStrike = now
 		land(player, state, kind, center, false)
 		return true
+	end
+
+	local function die(player: Player, state: State)
+		state.dead = true
+		table.clear(state.shots)
+		for _, foe in state.foes do
+			foe.body.windupEnds = nil
+		end
+		dependencies.hold(player, true)
+		sendHealth(player, state)
+	end
+
+	local function hurt(player: Player, state: State, factor: number, projectile: number?)
+		local stage = state.stage
+		if stage == nil or state.dead then
+			return
+		end
+		local damage = BigNum.mul(stages.enemyDamage(stage), BigNum.fromNumber(factor))
+		state.health = BigNum.subOrZero(state.health, damage)
+		dependencies.net.send("PlayerHit", player, { damage = damage, projectile = projectile })
+		if BigNum.isZero(state.health) then
+			die(player, state)
+		else
+			sendHealth(player, state)
+		end
+	end
+
+	-- Back on the spot with full health; the horde waits a moment.
+	local function revive(player: Player, state: State)
+		local now = clock()
+		state.dead = false
+		state.health = state.maxHealth
+		state.lastStrike = nil
+		for _, foe in state.foes do
+			foe.body.readyAt = math.max(foe.body.readyAt, now + REVIVE_GRACE)
+			foe.body.windupEnds = nil
+		end
+		dependencies.hold(player, false)
+		sendHealth(player, state)
+	end
+
+	-- The player's choice on the "You Died!" screen; returns whether it was
+	-- applied.
+	function feature.choose(player: Player, choice: string): boolean
+		local state = states[player]
+		if not state or not state.dead then
+			return false
+		end
+		if choice == "return" then
+			state.dead = false
+			state.stage = nil
+			state.room = nil
+			table.clear(state.foes)
+			table.clear(state.shots)
+			dependencies.hold(player, false)
+			sendStage(player, state)
+			sendHealth(player, state)
+			dependencies.respawn(player)
+			return true
+		elseif choice == "revive" then
+			if not dependencies.entitlements.has(player, "revive") then
+				return false
+			end
+			revive(player, state)
+			return true
+		elseif choice == "clear" then
+			if not dependencies.entitlements.has(player, "clearStage") then
+				return false
+			end
+			table.clear(state.foes)
+			sendStage(player, state)
+			revive(player, state)
+			return true
+		end
+		return false
+	end
+
+	-- One AI tick of a player's fight.
+	local function tick(player: Player, state: State, now: number, dt: number)
+		local room = state.room
+		local target = dependencies.positionOf(player)
+		if room == nil or target == nil then
+			return
+		end
+		-- Max health follows the Power; recovery after the delay.
+		local power = powerOf(player)
+		if power then
+			state.maxHealth = health.maxOf(power)
+		end
+		local before = state.health
+		local last = state.lastStrike
+		state.health = health.regenerate(state.health, state.maxHealth, dt, if last then now - last else nil)
+		if not BigNum.eq(before, state.health) then
+			state.healthChanged = true
+		end
+
+		local bounds = boundsOf(room)
+		local positions: { [number]: Vector3 } = {}
+		for id, foe in state.foes do
+			positions[id] = foe.body.position
+		end
+		for id, foe in state.foes do
+			local others = {}
+			for otherId, position in positions do
+				if otherId ~= id then
+					table.insert(others, position)
+				end
+			end
+			local from = foe.body.position
+			local action = brain.step(foe.body, { now = now, dt = dt, target = target, others = others, bounds = bounds })
+			positions[id] = foe.body.position
+			if foe.body.position ~= from then
+				state.moved = true
+			end
+			if action then
+				if action.kind == "windup" then
+					dependencies.net.send("EnemyAction", player, { id = id, action = "windup", duration = action.duration })
+				elseif action.kind == "strike" then
+					local gap = Vector3.new(target.X - foe.body.position.X, 0, target.Z - foe.body.position.Z).Magnitude
+					if gap <= enemyConfig.melee.hitReach then
+						hurt(player, state, enemyConfig.melee.damageFactor, nil)
+					end
+				elseif action.kind == "fire" and action.direction then
+					local shotId = newId()
+					local velocity = action.direction * enemyConfig.shooter.projectileSpeed
+					state.shots[shotId] = {
+						position = foe.body.position,
+						velocity = velocity,
+						expires = now + enemyConfig.shooter.projectileLifetime,
+					}
+					dependencies.net.send("ProjectileFired", player, {
+						id = shotId,
+						from = foe.body.position,
+						velocity = velocity,
+						lifetime = enemyConfig.shooter.projectileLifetime,
+					})
+				end
+			end
+			if state.dead then
+				return
+			end
+		end
+
+		-- Shots fly straight; one hits when its path passes close enough.
+		for shotId, shot in state.shots do
+			local from = shot.position
+			local to = from + shot.velocity * dt
+			local path = to - from
+			local length = path.Magnitude
+			local along = if length > 0 then math.clamp((target - from):Dot(path) / (length * length), 0, 1) else 0
+			local closest = from + path * along
+			if (target - closest).Magnitude <= enemyConfig.shooter.projectileRadius then
+				state.shots[shotId] = nil
+				hurt(player, state, enemyConfig.shooter.damageFactor, shotId)
+				if state.dead then
+					return
+				end
+			elseif now >= shot.expires or not Pads.contains(room.volume, room.size, to) then
+				state.shots[shotId] = nil
+			else
+				shot.position = to
+			end
+		end
+
+		if state.healthChanged and now - state.healthSentAt >= HEALTH_SEND_INTERVAL then
+			sendHealth(player, state)
+		end
+	end
+
+	local function sendMoves()
+		for player, state in states do
+			if not state.moved or state.stage == nil then
+				continue
+			end
+			state.moved = false
+			local list = {}
+			for id, foe in state.foes do
+				table.insert(list, { id = id, position = foe.body.position })
+			end
+			dependencies.net.send("EnemiesMoved", player, list)
+		end
+	end
+
+	-- Every fight one tick forward (enemies, shots, health).
+	function feature.step(dt: number)
+		local now = clock()
+		for player, state in states do
+			if state.stage == nil or state.dead then
+				continue
+			end
+			tickGuard.run(player, function()
+				tick(player, state, now, dt)
+			end)
+		end
 	end
 
 	-- The auto-clickers' light strikes, for everyone whose time has come.
 	function feature.autoStrikes()
 		for player, state in states do
-			if state.stage == nil or next(state.enemies) == nil or dependencies.autoMode(player) == "off" then
+			if state.stage == nil or state.dead or next(state.foes) == nil or dependencies.autoMode(player) == "off" then
 				continue
 			end
-			autoGuard.run(player, function()
+			tickGuard.run(player, function()
 				local center = dependencies.positionOf(player)
 				local now = clock()
 				if center and combat.canStrike(state.timer, "light", now) and anyInReach(state, center) then
 					state.timer = combat.afterStrike(state.timer, "light", now)
+					state.lastStrike = now
 					land(player, state, "light", center, true)
 				end
 			end)
@@ -277,6 +631,9 @@ function Fighting.new(dependencies: Dependencies)
 		dependencies.net.on("Strike", function(player: Player, kind: Combat.Kind)
 			feature.strike(player, kind)
 		end)
+		dependencies.net.on("DeathChoice", function(player: Player, choice: string)
+			feature.choose(player, choice)
+		end)
 		dependencies.onPlayerLeft(function(player: Player)
 			states[player] = nil
 		end)
@@ -284,8 +641,14 @@ function Fighting.new(dependencies: Dependencies)
 
 	function feature.start()
 		dependencies.onHeartbeat(function(dt: number)
-			if pacer.step(dt) > 0 then
+			if roomPacer.step(dt) > 0 then
 				feature.check()
+			end
+			for _ = 1, tickPacer.step(dt) do
+				feature.step(tickLength)
+			end
+			if movePacer.step(dt) > 0 then
+				sendMoves()
 			end
 			feature.autoStrikes()
 		end)

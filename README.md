@@ -22,7 +22,8 @@ Phase 4, etapa por etapa:
 |---|---|
 | 0. Tela de combate no canvas (quadros 9 a 13) | Aprovada pelo usuário em 08/12/2026 |
 | 1. Regras puras (`Combat`, `Health`, `Stages`), números em `Balance`, dados v4 | Commit `ca2972d` (347 de 347) |
-| 2. Golpes leve e pesado em inimigos parados (horda privada, HUD de combate) | Concluída, testada e aprovada pelo usuário (368 de 368) |
+| 2. Golpes leve e pesado em inimigos parados (horda privada, HUD de combate) | Commit `44c3336` (368 de 368) |
+| 3. Inimigos que perseguem, atacam e atiram; vida, recuperação, morte ("You Died!") | Concluída, testada e aprovada pelo usuário (392 de 392) |
 
 **Rojo 7.7.1 cai** quando um arquivo aparece e some antes de ele processar o
 evento (defeito aberto, rojo-rbx/rojo#1338). Editores que salvam por arquivo
@@ -442,6 +443,29 @@ liga a entrada ao envio; as peças não se conhecem.
   hits }` e `Strike(kind)` (limite 6 seguidos, 6 por segundo).
 - Validado em 08/12/2026 na experiência de teste, no Stage 1 (aprovado pelo
   usuário com alcance de 10 studs e intervalo de 0,25 s entre leve e pesado).
+- **Inimigos** (`server/features/EnemyBrain`, regras puras; números em
+  `Balance.enemies`): uns 30% atiram (`stages.enemies.shooterShare`), o resto
+  luta de perto. Perseguem o jogador dentro da sala, mantêm distância entre si
+  e das paredes, e nunca saem da sala. O de perto chega a `reach`, **prepara o
+  golpe** por `windup` (incha e fica amarelo na tela: dá para se afastar) e
+  acerta se o jogador ainda estiver a `hitReach`. O atirador fica a uns
+  `range` e atira a cada `fireEvery`; o tiro voa reto e acerta a
+  `projectileRadius` do jogador (pequeno, a favor do jogador). O primeiro
+  ataque de cada um sai em momentos diferentes (`firstAttack`). Dano:
+  `Stages.enemyDamage` × `damageFactor` do tipo.
+- **Vida** (servidor, em BigNum): cheia ao entrar na sala; máximo segue o
+  Power; recupera 15%/s a partir de 1,5 s do último golpe (todo golpe conta,
+  até no vazio; apanhar não interrompe). Barra verde "HP" acima do Power, que
+  brilha com "+15%/s" ao recuperar e fica vermelha abaixo de 30%; um flash
+  vermelho na tela a cada golpe recebido.
+- **Morte:** com vida zero o personagem fica parado e abre "You Died!":
+  RETURN (spawn, horda descartada), REVIVE (pago: vida cheia no lugar; a horda
+  espera 1,5 s) e CLEAR THIS STAGE (pago: o resto da horda some, depois
+  revive). Os pagos passam por `Entitlements` (`revive`, `clearStage`): grátis
+  só na experiência de teste até a monetização.
+- Remotes novos: `EnemiesMoved`, `EnemyAction`, `ProjectileFired`,
+  `PlayerHit`, `HealthState` e `DeathChoice(choice)` (limite 3 seguidos, 1 por
+  segundo).
 
 ### Ciclo de dia e noite (`shared/world/DayCycle`, `client/world/DayNight`)
 

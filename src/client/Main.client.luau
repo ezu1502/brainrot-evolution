@@ -37,6 +37,7 @@ local modules = {
 	{ name = "Bubbling", module = require(root:WaitForChild("features"):WaitForChild("Bubbling")) :: any },
 	-- Fighting in the Stages: its HUD pieces first, then the feature.
 	{ name = "CombatHud", module = require(root:WaitForChild("ui"):WaitForChild("CombatHud")) :: any },
+	{ name = "DeathScreen", module = require(root:WaitForChild("ui"):WaitForChild("DeathScreen")) :: any },
 	{ name = "Fighting", module = require(root:WaitForChild("features"):WaitForChild("Fighting")) :: any },
 	-- Cosmetic only: no other module reads the day/night state.
 	{ name = "DayNight", module = require(root:WaitForChild("world"):WaitForChild("DayNight")) :: any },

@@ -85,7 +85,8 @@ return table.freeze({
 		width = 640,
 		gap = 8,
 		-- Top to bottom. "power" and "levelBar" are PowerHud's, the rest the shell's.
-		slots = table.freeze({ "multiplier", "power", "levelBar", "purchases" }),
+		-- "health" is CombatHud's and shows only inside a Stage.
+		slots = table.freeze({ "health", "multiplier", "power", "levelBar", "purchases" }),
 		multiplier = table.freeze({ id = "multiplier", value = "x1" }),
 		purchases = table.freeze({ height = 48, gap = 16, items = purchases }),
 	}),

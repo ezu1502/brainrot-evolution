@@ -91,6 +91,23 @@
 	                              that defeat a common enemy
 	  enemies.hitsToDefeatPlayer  and enemy hits that defeat that player
 	  bosses            the boss Stages; horde = the boss comes with a horde
+	  enemies.shooterShare  chance that an enemy of a horde is a shooter
+
+	enemies       how enemies behave (server/features/EnemyBrain). Speeds in
+	              studs per second, distances in studs, times in seconds.
+	  tickRate      behaviour updates per second
+	  separation    distance enemies keep from each other
+	  wallMargin    distance they keep from the room's walls
+	  firstAttack   min..max wait before an enemy's first attack, so a horde
+	                does not strike all at once
+	  melee         close combat: walks up to `reach`, winds up for `windup`
+	                (shown, so it can be dodged), then hits if the player is
+	                still within `hitReach`; waits `cooldown` between attacks
+	  shooter       keeps about `range` away and fires every `fireEvery`; the
+	                shot flies at `projectileSpeed` for `projectileLifetime`
+	                and hits within `projectileRadius` of the player (small,
+	                in the player's favour: the server sees them a bit late)
+	  damageFactor  times Stages.enemyDamage, per kind
 ]]
 
 return table.freeze({
@@ -155,12 +172,35 @@ return table.freeze({
 	stages = table.freeze({
 		recommendedPower = table.freeze({ first = 100, growth = 2.5 }),
 		trophies = table.freeze({ first = 10, growth = 1.6 }),
-		enemies = table.freeze({ min = 5, max = 8, hitsToDefeat = 5, hitsToDefeatPlayer = 10 }),
+		enemies = table.freeze({ min = 5, max = 8, hitsToDefeat = 5, hitsToDefeatPlayer = 10, shooterShare = 0.3 }),
 		bosses = table.freeze({
 			table.freeze({ stage = 10, horde = true }),
 			table.freeze({ stage = 20, horde = true }),
 			table.freeze({ stage = 30, horde = true }),
 			table.freeze({ stage = 35, horde = false }),
+		}),
+	}),
+	enemies = table.freeze({
+		tickRate = 20,
+		separation = 4.5,
+		wallMargin = 3,
+		firstAttack = table.freeze({ min = 0.8, max = 2.5 }),
+		melee = table.freeze({
+			speed = 9,
+			reach = 5,
+			windup = 0.6,
+			hitReach = 6.5,
+			cooldown = 2,
+			damageFactor = 1,
+		}),
+		shooter = table.freeze({
+			speed = 7,
+			range = 22,
+			fireEvery = 3,
+			projectileSpeed = 30,
+			projectileRadius = 1.6,
+			projectileLifetime = 2.5,
+			damageFactor = 1,
 		}),
 	}),
 })

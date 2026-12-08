@@ -4,8 +4,14 @@
 	every hit. Everything here is created on this client alone, so nobody
 	else sees this player's enemies.
 
-	  * enemies: PROVISIONAL shapes (a red cube with eyes for close combat)
-	    until the Brainrots come, with a red health bar above;
+	  * enemies: PROVISIONAL shapes until the Brainrots come (a red cube
+	    with eyes for close combat, a purple ball for shooters), with a red
+	    health bar above. They glide to where the server says they are and
+	    face the player;
+	  * a melee wind-up: the enemy swells and turns yellow, so the player
+	    can step away;
+	  * shots: purple orbs flying straight (the server decides the hit);
+	  * the player hit: a red number over the character;
 	  * a hit: the enemy flashes, its bar drops and the damage floats up
 	    (white for a light strike, orange and bigger for a heavy one);
 	  * a defeated enemy shrinks away;
@@ -16,6 +22,12 @@
 	  CombatVisuals.clear()
 	  CombatVisuals.hit(id, health, damage, kind)
 	  CombatVisuals.ring(kind)
+	  CombatVisuals.move({ { id, position } })
+	  CombatVisuals.windup(id, duration)
+	  CombatVisuals.projectile(id, from, velocity, lifetime)
+	  CombatVisuals.removeProjectile(id)
+	  CombatVisuals.playerHit(damage)
+	  CombatVisuals.update(dt)            every frame (motion and shots)
 
 	Looks in Theme.combat.
 ]]
@@ -42,7 +54,17 @@ export type EnemyInfo = {
 	maxHealth: BigNum,
 }
 
-type Shown = { model: Model, body: BasePart, fill: Frame, maxHealth: BigNum, color: Color3 }
+type Shown = {
+	model: Model,
+	body: BasePart,
+	fill: Frame,
+	maxHealth: BigNum,
+	color: Color3,
+	size: Vector3,
+	center: Vector3, -- where it is drawn now
+	target: Vector3, -- where the server says it is
+}
+type Shot = { part: BasePart, from: Vector3, velocity: Vector3, age: number, lifetime: number }
 
 local LOOK = Theme.combat
 
@@ -50,6 +72,7 @@ local CombatVisuals = {}
 
 local folder: Folder? = nil
 local shown: { [number]: Shown } = {}
+local shots: { [number]: Shot } = {}
 
 local function container(): Folder
 	local existing = folder
@@ -130,14 +153,24 @@ local function facing(position: Vector3): Vector3
 	return position + Vector3.new(0, 0, 1)
 end
 
+-- Where an enemy is drawn: the server's position is the spawn height above
+-- the floor, the shape stands on the floor.
+local function drawnAt(position: Vector3): Vector3
+	return position - Vector3.new(0, LOOK.spawnHeight - LOOK.enemySize / 2, 0)
+end
+
 local function build(enemy: EnemyInfo): Shown
 	local size = LOOK.enemySize
-	local color = if enemy.kind == "shooter" then LOOK.shooterColor else LOOK.meleeColor
+	local shooter = enemy.kind == "shooter"
+	local color = if shooter then LOOK.shooterColor else LOOK.meleeColor
 	local model = Instance.new("Model")
 	model.Name = `Enemy{enemy.id}`
-	local center = enemy.position - Vector3.new(0, LOOK.spawnHeight - size / 2, 0)
+	local center = drawnAt(enemy.position)
 	local look = CFrame.lookAt(center, facing(center))
 	local body = part("Body", Vector3.new(size, size, size), color, model)
+	if shooter then
+		body.Shape = Enum.PartType.Ball
+	end
 	body.CFrame = look
 	for _, side in { -1, 1 } do
 		local eye = part("Eye", Vector3.new(size * 0.18, size * 0.24, 0.15), LOOK.eyeColor, model)
@@ -147,7 +180,16 @@ local function build(enemy: EnemyInfo): Shown
 	local fill = healthBar(body)
 	fill.Size = UDim2.fromScale(fractionOf(enemy.health, enemy.maxHealth), 1)
 	model.Parent = container()
-	return { model = model, body = body, fill = fill, maxHealth = enemy.maxHealth, color = color }
+	return {
+		model = model,
+		body = body,
+		fill = fill,
+		maxHealth = enemy.maxHealth,
+		color = color,
+		size = body.Size,
+		center = center,
+		target = center,
+	}
 end
 
 function CombatVisuals.clear()
@@ -155,6 +197,68 @@ function CombatVisuals.clear()
 		entry.model:Destroy()
 	end
 	table.clear(shown)
+	for _, shot in shots do
+		shot.part:Destroy()
+	end
+	table.clear(shots)
+end
+
+function CombatVisuals.move(list: { { id: number, position: Vector3 } })
+	for _, entry in list do
+		local enemy = shown[entry.id]
+		if enemy then
+			enemy.target = drawnAt(entry.position)
+		end
+	end
+end
+
+function CombatVisuals.windup(id: number, duration: number)
+	local enemy = shown[id]
+	if not enemy then
+		return
+	end
+	local grow = TweenInfo.new(duration, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+	TweenService:Create(enemy.body, grow, { Color = LOOK.windupColor, Size = enemy.size * LOOK.windupGrow }):Play()
+	task.delay(duration, function()
+		if enemy.body.Parent then
+			TweenService:Create(enemy.body, TweenInfo.new(0.15), { Color = enemy.color, Size = enemy.size }):Play()
+		end
+	end)
+end
+
+function CombatVisuals.projectile(id: number, from: Vector3, velocity: Vector3, lifetime: number)
+	local size = LOOK.projectileSize
+	local orb = part("Shot", Vector3.new(size, size, size), LOOK.projectileColor, container())
+	orb.Shape = Enum.PartType.Ball
+	orb.Material = Enum.Material.Neon
+	orb.CastShadow = false
+	orb.Position = from
+	shots[id] = { part = orb, from = from, velocity = velocity, age = 0, lifetime = lifetime }
+end
+
+function CombatVisuals.removeProjectile(id: number)
+	local shot = shots[id]
+	if shot then
+		shot.part:Destroy()
+		shots[id] = nil
+	end
+end
+
+function CombatVisuals.update(dt: number)
+	local alpha = 1 - math.exp(-LOOK.followSpeed * dt)
+	for _, enemy in shown do
+		local center = enemy.center:Lerp(enemy.target, alpha)
+		enemy.center = center
+		enemy.model:PivotTo(CFrame.lookAt(center, facing(center)))
+	end
+	for id, shot in shots do
+		shot.age += dt
+		if shot.age >= shot.lifetime then
+			CombatVisuals.removeProjectile(id)
+		else
+			shot.part.Position = shot.from + shot.velocity * shot.age
+		end
+	end
 end
 
 function CombatVisuals.show(enemies: { EnemyInfo })
@@ -164,7 +268,7 @@ function CombatVisuals.show(enemies: { EnemyInfo })
 	end
 end
 
-local function damageNumber(at: Vector3, damage: BigNum, kind: Kind)
+local function damageNumber(at: Vector3, damage: BigNum, kind: Kind, color: Color3?)
 	local heavy = kind == "heavy"
 	local scale = if heavy then LOOK.damageHeavyScale else 1
 	local anchor = part("DamageAnchor", Vector3.new(0.2, 0.2, 0.2), Color3.new(), container())
@@ -182,7 +286,7 @@ local function damageNumber(at: Vector3, damage: BigNum, kind: Kind)
 	label.Font = Theme.font
 	label.TextScaled = true
 	label.Text = string.format(Labels.combat.damage, NumberFormat.short(damage))
-	label.TextColor3 = if heavy then LOOK.damageHeavy else LOOK.damageLight
+	label.TextColor3 = color or if heavy then LOOK.damageHeavy else LOOK.damageLight
 	local stroke = Instance.new("UIStroke")
 	stroke.Color = Theme.colors.ink
 	stroke.Thickness = 2.5
@@ -193,6 +297,15 @@ local function damageNumber(at: Vector3, damage: BigNum, kind: Kind)
 	TweenService:Create(label, info, { TextTransparency = 1 }):Play()
 	TweenService:Create(stroke, info, { Transparency = 1 }):Play()
 	Debris:AddItem(anchor, LOOK.damageDuration + 0.1)
+end
+
+-- The damage the player took, floating over their head.
+function CombatVisuals.playerHit(damage: BigNum)
+	local character = (Players.LocalPlayer :: Player).Character
+	local head = character and character:FindFirstChild("Head")
+	if head and head:IsA("BasePart") then
+		damageNumber(head.Position + Vector3.new(1.5, 1.5, 0), damage, "light", LOOK.hurtNumber)
+	end
 end
 
 function CombatVisuals.hit(id: number, health: BigNum, damage: BigNum, kind: Kind)

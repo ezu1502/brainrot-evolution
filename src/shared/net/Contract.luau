@@ -34,6 +34,18 @@ local function oneStrikeKind(...: unknown): boolean
 	return kind == "light" or kind == "heavy"
 end
 
+-- The choices of the "You Died!" screen.
+local DEATH_CHOICES: { [string]: boolean } = { ["return"] = true, revive = true, clear = true }
+table.freeze(DEATH_CHOICES)
+
+local function oneDeathChoice(...: unknown): boolean
+	if select("#", ...) ~= 1 then
+		return false
+	end
+	local choice = ...
+	return type(choice) == "string" and DEATH_CHOICES[choice] == true
+end
+
 -- Exactly one positive whole number, such as an id.
 local function oneId(...: unknown): boolean
 	if select("#", ...) ~= 1 then
@@ -69,6 +81,9 @@ local toServer: { [string]: Inbound } = {
 	-- one only when its own timer allows; the server checks the same timer.
 	-- The limit only stops floods: the timer is the real rule.
 	Strike = { burst = 6, perSecond = 6, validate = oneStrikeKind },
+	-- The player's choice on the "You Died!" screen: "return", "revive" or
+	-- "clear". The server checks they are dead and may have it.
+	DeathChoice = { burst = 3, perSecond = 1, validate = oneDeathChoice },
 }
 
 for name, definition in toServer do
@@ -105,5 +120,16 @@ return table.freeze({
 		-- { kind, auto, damage, hits = { { id, health } } } a strike of the
 		-- receiving player hit these enemies (health 0: defeated).
 		"EnemiesHit",
+		-- { { id, position } } where the receiving player's enemies are now.
+		"EnemiesMoved",
+		-- { id, action = "windup", duration } an enemy is about to strike.
+		"EnemyAction",
+		-- { id, from, velocity, lifetime } an enemy's shot, flying straight.
+		"ProjectileFired",
+		-- { damage, projectile? } the receiving player was hit.
+		"PlayerHit",
+		-- { health, max, regenerating, dead } the receiving player's health
+		-- inside a Stage.
+		"HealthState",
 	}),
 })

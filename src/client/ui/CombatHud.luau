@@ -5,20 +5,30 @@
 	    horde (grey once defeated);
 	  * the strike buttons over the auto-click buttons: Light and Heavy, each
 	    darkened from the top while it waits, with the seconds left. They are
-	    real buttons: on a touch screen they are how a player strikes.
+	    real buttons: on a touch screen they are how a player strikes;
+	  * the player's health bar over the Power ("HP 430 / 574", green, red
+	    when low), glowing with "+15%/s" while it recovers;
+	  * a red flash over the screen when the player is hit.
 
 	  CombatHud.setStage(stage?)            nil hides everything
 	  CombatHud.setEnemies(alive, total)
 	  CombatHud.setCooldown(kind, left, total)   left 0: ready
+	  CombatHud.setHealth(health, max, regenerating)
+	  CombatHud.hurt()                      the red flash
 	  CombatHud.button(kind) -> GuiButton
 	  CombatHud.build()                     (exposed for tests; init builds it)
 
 	Looks in Theme.combat, places in HudLayout.combat, texts in Labels.combat.
 ]]
 
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 
+local BigNum = require(ReplicatedStorage.Shared.core.BigNum)
+local NumberFormat = require(ReplicatedStorage.Shared.core.NumberFormat)
+local Balance = require(ReplicatedStorage.Shared.config.Balance)
 local Labels = require(ReplicatedStorage.Shared.content.Labels)
 local Theme = require(script.Parent.Theme)
 local Widgets = require(script.Parent.Widgets)
@@ -38,6 +48,9 @@ local panelTitle: TextLabel? = nil
 local pips: Frame? = nil
 local strikesRegion: Frame? = nil
 local strikes: { [Kind]: Strike } = {}
+type HealthBar = { bar: Frame, fill: Frame, value: TextLabel, regen: TextLabel, glow: UIStroke }
+local healthBar: HealthBar? = nil
+local flash: Frame? = nil
 
 local function buildPanel()
 	local layout = HudLayout.combat.stagePanel
@@ -139,10 +152,53 @@ local function buildStrikes()
 	strikesRegion = region
 end
 
+local function buildHealth()
+	local bar, fill = Widgets.progressBar("Health", LOOK.healthBarSize, LOOK.healthFill)
+	bar.Visible = false
+	local glow = Instance.new("UIStroke")
+	glow.Name = "Glow"
+	glow.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	glow.Color = LOOK.regenGlow
+	glow.Thickness = 4
+	glow.Transparency = 1
+	glow.Parent = bar
+
+	local overlay = Instance.new("Frame")
+	overlay.Name = "Texts"
+	overlay.BackgroundTransparency = 1
+	overlay.Size = UDim2.fromScale(1, 1)
+	overlay.ZIndex = 2
+	Widgets.padding(overlay, 12, 12)
+	local list = Widgets.list(overlay, Enum.FillDirection.Horizontal, 8)
+	list.HorizontalAlignment = Enum.HorizontalAlignment.Left
+	overlay.Parent = bar
+
+	local caption = Widgets.text({ name = "Caption", text = TEXT.health, size = 18, stroke = Theme.stroke.small })
+	caption.LayoutOrder = 1
+	caption.ZIndex = 2
+	caption.Parent = overlay
+	local regen = Widgets.text({ name = "Regen", text = "", size = 14, stroke = Theme.stroke.small })
+	regen.LayoutOrder = 2
+	regen.ZIndex = 2
+	regen.Parent = overlay
+	local value = Widgets.text({ name = "Value", text = "", size = 18, stroke = Theme.stroke.small })
+	value.LayoutOrder = 3
+	value.ZIndex = 2
+	value.TextXAlignment = Enum.TextXAlignment.Right
+	local grow = Instance.new("UIFlexItem")
+	grow.FlexMode = Enum.UIFlexMode.Fill
+	grow.Parent = value
+	value.Parent = overlay
+
+	Hud.mount("health", bar)
+	healthBar = { bar = bar, fill = fill, value = value, regen = regen, glow = glow }
+end
+
 function CombatHud.build()
 	table.clear(strikes)
 	buildPanel()
 	buildStrikes()
+	buildHealth()
 end
 
 function CombatHud.setStage(stage: number?)
@@ -150,6 +206,9 @@ function CombatHud.setStage(stage: number?)
 	assert(region and title and strikeRegion, "CombatHud.setStage before build")
 	region.Visible = stage ~= nil
 	strikeRegion.Visible = stage ~= nil
+	if healthBar then
+		healthBar.bar.Visible = stage ~= nil
+	end
 	if stage then
 		title.Text = string.format(TEXT.stage, stage)
 	end
@@ -189,6 +248,30 @@ function CombatHud.setCooldown(kind: Kind, left: number, total: number)
 	strike.seconds.Text = if left > 0 then string.format(TEXT.seconds, left) else ""
 end
 
+function CombatHud.setHealth(health: BigNum.BigNum, max: BigNum.BigNum, regenerating: boolean)
+	local entry = healthBar
+	assert(entry, "CombatHud.setHealth before build")
+	local fraction = 0
+	if not BigNum.isZero(max) then
+		fraction = math.clamp(BigNum.toNumber(BigNum.div(health, max)), 0, 1)
+	end
+	entry.fill.Size = UDim2.fromScale(fraction, 1)
+	entry.fill.Visible = fraction > 0
+	entry.fill.BackgroundColor3 = if fraction < LOOK.lowFraction then LOOK.healthLow else LOOK.healthFill
+	entry.value.Text = string.format(TEXT.healthValue, NumberFormat.short(health), NumberFormat.short(max))
+	entry.regen.Text = if regenerating then string.format(TEXT.regen, math.round(Balance.health.regenPerSecond * 100)) else ""
+	entry.glow.Transparency = if regenerating then 0.2 else 1
+end
+
+function CombatHud.hurt()
+	local frame = flash
+	if not frame then
+		return
+	end
+	frame.BackgroundTransparency = LOOK.hurtFlashTransparency
+	TweenService:Create(frame, TweenInfo.new(LOOK.hurtFlashDuration), { BackgroundTransparency = 1 }):Play()
+end
+
 function CombatHud.button(kind: Kind): GuiButton
 	local strike = strikes[kind]
 	assert(strike, "CombatHud.button before build")
@@ -197,6 +280,20 @@ end
 
 function CombatHud.init()
 	CombatHud.build()
+	-- The hit flash covers the whole screen, under the HUD.
+	local gui = Instance.new("ScreenGui")
+	gui.Name = "HurtFlash"
+	gui.ResetOnSpawn = false
+	gui.IgnoreGuiInset = true
+	gui.DisplayOrder = 5
+	local frame = Instance.new("Frame")
+	frame.Size = UDim2.fromScale(1, 1)
+	frame.BackgroundColor3 = LOOK.hurtFlash
+	frame.BackgroundTransparency = 1
+	frame.BorderSizePixel = 0
+	frame.Parent = gui
+	gui.Parent = (Players.LocalPlayer :: Player):FindFirstChildOfClass("PlayerGui")
+	flash = frame
 end
 
 return CombatHud

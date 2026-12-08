@@ -11,6 +11,7 @@ return function(t)
 	local Balance = require(shared.config.Balance)
 	local Stages = require(shared.rules.Stages)
 	local Stats = require(shared.rules.Stats)
+	local EnemyBrain = require(server.features.EnemyBrain)
 	local expect = t.expect
 
 	local N = BigNum.fromNumber
@@ -43,27 +44,49 @@ return function(t)
 		bossSpawn = nil,
 	})
 
-	-- Always the largest horde, at the spawns in order.
+	-- Always the largest horde, at the spawns in order, all melee (0.99 is
+	-- never under the shooter share) and attacking as late as allowed.
 	local LARGEST = {
 		NextInteger = function(_self, _min, max)
 			return max
 		end,
+		NextNumber = function()
+			return 0.99
+		end,
 	}
 
-	local function setup()
+	-- Enemies that never move nor attack: for the strike tests.
+	local function stillConfig()
+		local config = table.clone(Balance.enemies) :: any
+		config.firstAttack = { min = 1e6, max = 1e6 }
+		config.melee = table.clone(config.melee)
+		config.melee.speed = 1e-9
+		config.shooter = table.clone(config.shooter)
+		config.shooter.speed = 1e-9
+		config.separation = 1e-9
+		return config
+	end
+	local STILL = EnemyBrain.new(stillConfig())
+
+	local function setup(options)
+		options = options or {}
 		local env = {
 			time = 100,
 			position = { [PLAYER] = OUTSIDE, [OTHER] = OUTSIDE },
 			players = { PLAYER, OTHER },
 			data = Schema.default(1),
 			auto = { [PLAYER] = "off", [OTHER] = "off" },
+			owns = options.owns or {},
+			held = {},
+			respawned = {},
 			sent = {},
+			handlers = {},
 		}
 		Stats.setPower(env.data, N(100))
 		env.feature = Fighting.new({
 			net = {
 				on = function(name, handler)
-					env.handler = { name = name, run = handler }
+					env.handlers[name] = handler
 				end,
 				send = function(name, player, payload)
 					table.insert(env.sent, { name = name, player = player, payload = payload })
@@ -75,7 +98,7 @@ return function(t)
 				end,
 			},
 			rooms = function()
-				return { [1] = ROOM }
+				return options.rooms or { [1] = ROOM }
 			end,
 			players = function()
 				return env.players
@@ -86,10 +109,23 @@ return function(t)
 			clock = function()
 				return env.time
 			end,
-			random = LARGEST :: any,
+			random = (options.random or LARGEST) :: any,
 			autoMode = function(player)
 				return env.auto[player]
 			end,
+			entitlements = {
+				has = function(_player, name)
+					return env.owns[name] == true
+				end,
+			},
+			hold = function(player, held)
+				env.held[player] = held
+			end,
+			respawn = function(player)
+				env.respawned[player] = true
+				env.position[player] = OUTSIDE
+			end,
+			brain = options.brain or STILL,
 			onHeartbeat = function(callback)
 				env.heartbeat = callback
 			end,
@@ -177,6 +213,7 @@ return function(t)
 			expectBig(entry.health, N(400)) -- 500 - 100
 		end
 		local far = env.feature.enemiesOf(PLAYER)[hit.hits[4].id + 1]
+		expect.truthy(far ~= nil)
 		expectBig(far.health, N(500))
 	end)
 
@@ -300,9 +337,225 @@ return function(t)
 	t.test("the Strike remote goes to the feature", function()
 		local env = setup()
 		enter(env, PLAYER)
-		expect.equal(env.handler.name, "Strike")
-		env.handler.run(PLAYER, "heavy")
+		env.handlers.Strike(PLAYER, "heavy")
 		expectBig(lastHit(env).damage, N(320))
+	end)
+
+	-- Enemies that fight back (step 3) -----------------------------------------
+
+	-- Stage 1's room with a single spawn.
+	local function soloRoom(offset)
+		return {
+			[1] = table.freeze({
+				index = 1,
+				volume = ROOM.volume,
+				size = ROOM.size,
+				spawns = { CENTER + offset },
+				bossSpawn = nil,
+			}),
+		}
+	end
+
+	local function brainWith(change)
+		local config = table.clone(Balance.enemies) :: any
+		config.melee = table.clone(config.melee)
+		config.shooter = table.clone(config.shooter)
+		config.firstAttack = { min = 0, max = 0 }
+		change(config)
+		return EnemyBrain.new(config)
+	end
+
+	local ALL_SHOOTERS = {
+		NextInteger = LARGEST.NextInteger,
+		NextNumber = function()
+			return 0
+		end,
+	}
+
+	local function runUntil(env, name, seconds)
+		for _ = 1, math.round(seconds * 64) do
+			env.time += 1 / 64
+			env.heartbeat(1 / 64)
+			if #sentOf(env, name, PLAYER) > 0 then
+				return true
+			end
+		end
+		return false
+	end
+
+	t.test("entering fills the health: 0.7 x Power, at least 50", function()
+		local env = setup()
+		enter(env, PLAYER)
+		local health, max = env.feature.healthOf(PLAYER)
+		expectBig(max, N(70))
+		expectBig(health, N(70))
+		local states = sentOf(env, "HealthState", PLAYER)
+		expect.equal(#states, 1)
+		expect.equal(states[1].dead, false)
+		expect.equal(env.feature.healthOf(OTHER), nil)
+	end)
+
+	t.test("melee enemies come close, wind up and hit", function()
+		local env = setup({ brain = EnemyBrain.default })
+		enter(env, PLAYER)
+		run(env, 4)
+		local windups = sentOf(env, "EnemyAction", PLAYER)
+		expect.truthy(#windups > 0)
+		expect.equal(windups[1].action, "windup")
+		expect.equal(windups[1].duration, Balance.enemies.melee.windup)
+		local hits = sentOf(env, "PlayerHit", PLAYER)
+		expect.truthy(#hits > 0)
+		expectBig(hits[1].damage, Stages.default.enemyDamage(1)) -- 7 in Stage 1
+		local health = env.feature.healthOf(PLAYER)
+		expect.truthy(BigNum.lt(health, N(70)))
+		expect.truthy(#sentOf(env, "EnemiesMoved", PLAYER) > 0)
+	end)
+
+	t.test("stepping away during the wind-up dodges the hit", function()
+		local brain = brainWith(function(c)
+			c.melee.windup = 0.5
+		end)
+		local env = setup({ brain = brain, rooms = soloRoom(Vector3.new(4, 0, 0)) })
+		enter(env, PLAYER)
+		expect.truthy(runUntil(env, "EnemyAction", 1))
+		env.position[PLAYER] = CENTER + Vector3.new(-25, 0, 0)
+		run(env, 0.6)
+		expect.equal(#sentOf(env, "PlayerHit", PLAYER), 0)
+		-- Standing still, the next one lands.
+		run(env, 6)
+		expect.truthy(#sentOf(env, "PlayerHit", PLAYER) > 0)
+	end)
+
+	t.test("enemies never leave the room", function()
+		local env = setup({ brain = EnemyBrain.default })
+		enter(env, PLAYER)
+		-- The player at the very edge: enemies stop at the wall margin.
+		env.position[PLAYER] = CENTER + Vector3.new(35.5, 0, 0)
+		run(env, 6)
+		local limit = ROOM.volume.Position.X + ROOM.size.X / 2 - Balance.enemies.wallMargin
+		for _, enemy in env.feature.enemiesOf(PLAYER) do
+			expect.truthy(enemy.position.X <= limit + 1e-6)
+		end
+	end)
+
+	t.test("a shot hits a player who stands still", function()
+		local env = setup({ brain = EnemyBrain.default, random = ALL_SHOOTERS, rooms = soloRoom(Vector3.new(0, 0, 22)) })
+		enter(env, PLAYER)
+		expect.truthy(runUntil(env, "ProjectileFired", 3))
+		local shot = sentOf(env, "ProjectileFired", PLAYER)[1]
+		expect.truthy(math.abs(shot.velocity.Magnitude - Balance.enemies.shooter.projectileSpeed) < 1e-6)
+		run(env, 1.2)
+		local hits = sentOf(env, "PlayerHit", PLAYER)
+		expect.equal(#hits, 1)
+		expect.equal(hits[1].projectile, shot.id)
+	end)
+
+	t.test("a shot can be dodged by moving aside", function()
+		local env = setup({ brain = EnemyBrain.default, random = ALL_SHOOTERS, rooms = soloRoom(Vector3.new(0, 0, 22)) })
+		enter(env, PLAYER)
+		expect.truthy(runUntil(env, "ProjectileFired", 3))
+		env.position[PLAYER] = CENTER + Vector3.new(8, 0, 0)
+		run(env, 1.2)
+		expect.equal(#sentOf(env, "PlayerHit", PLAYER), 0)
+	end)
+
+	t.test("health recovers 15%/s, from 1.5 s after the last strike", function()
+		local brain = brainWith(function(c)
+			c.melee.windup = 0.05
+			c.melee.cooldown = 1e6 -- one hit only
+		end)
+		local env = setup({ brain = brain, rooms = soloRoom(Vector3.new(3, 0, 0)) })
+		enter(env, PLAYER)
+		-- A strike first: no recovery for 1.5 s, while the enemy hits once.
+		expect.truthy(env.feature.strike(PLAYER, "light"))
+		run(env, 0.3)
+		expectBig(env.feature.healthOf(PLAYER), N(63)) -- 70 - 7
+		run(env, 1.1)
+		expectBig(env.feature.healthOf(PLAYER), N(63))
+		run(env, 0.6) -- 0.5 s past the delay: + 70 x 15% x 0.5
+		local health = BigNum.toNumber((env.feature.healthOf(PLAYER)))
+		expect.truthy(health > 63 + 4 and health < 63 + 7)
+		run(env, 3)
+		expectBig(env.feature.healthOf(PLAYER), N(70))
+	end)
+
+	local function deadlyEnv(owns)
+		local brain = brainWith(function(c)
+			c.melee.windup = 0.05
+			c.melee.cooldown = 0.5
+			c.melee.damageFactor = 100
+		end)
+		local env = setup({ brain = brain, rooms = soloRoom(Vector3.new(3, 0, 0)), owns = owns })
+		enter(env, PLAYER)
+		run(env, 0.3)
+		return env
+	end
+
+	t.test("at zero health the player dies, is held and cannot strike", function()
+		local env = deadlyEnv()
+		expect.truthy(env.feature.isDead(PLAYER))
+		expect.equal(env.held[PLAYER], true)
+		local states = sentOf(env, "HealthState", PLAYER)
+		expect.equal(states[#states].dead, true)
+		expect.truthy(BigNum.isZero(states[#states].health))
+		expect.falsy(env.feature.strike(PLAYER, "light"))
+		-- While dead nothing happens: no more hits, no room changes.
+		local hits = #sentOf(env, "PlayerHit", PLAYER)
+		env.position[PLAYER] = OUTSIDE
+		run(env, 2)
+		expect.equal(#sentOf(env, "PlayerHit", PLAYER), hits)
+		expect.equal(env.feature.stageOf(PLAYER), 1)
+	end)
+
+	t.test("paid choices need the entitlement", function()
+		local env = deadlyEnv({})
+		expect.falsy(env.feature.choose(PLAYER, "revive"))
+		expect.falsy(env.feature.choose(PLAYER, "clear"))
+		expect.truthy(env.feature.isDead(PLAYER))
+		expect.falsy(env.feature.choose(PLAYER, "fly"))
+	end)
+
+	t.test("revive: full health on the spot, the horde waits a moment", function()
+		local env = deadlyEnv({ revive = true })
+		expect.truthy(env.feature.choose(PLAYER, "revive"))
+		expect.falsy(env.feature.isDead(PLAYER))
+		expect.equal(env.held[PLAYER], false)
+		expectBig(env.feature.healthOf(PLAYER), N(70))
+		local hits = #sentOf(env, "PlayerHit", PLAYER)
+		run(env, Fighting.REVIVE_GRACE - 0.2)
+		expect.equal(#sentOf(env, "PlayerHit", PLAYER), hits)
+		expect.equal(env.feature.stageOf(PLAYER), 1)
+		expect.truthy(next(env.feature.enemiesOf(PLAYER)) ~= nil)
+	end)
+
+	t.test("clear this Stage: the rest of the horde is gone, then revive", function()
+		local env = deadlyEnv({ clearStage = true })
+		expect.truthy(env.feature.choose(PLAYER, "clear"))
+		expect.equal(next(env.feature.enemiesOf(PLAYER)), nil)
+		local states = sentOf(env, "StageState", PLAYER)
+		expect.equal(states[#states].stage, 1)
+		expect.equal(#states[#states].enemies, 0)
+		expect.falsy(env.feature.isDead(PLAYER))
+		expectBig(env.feature.healthOf(PLAYER), N(70))
+	end)
+
+	t.test("return: back to the spawn, the horde dropped", function()
+		local env = deadlyEnv({})
+		expect.truthy(env.feature.choose(PLAYER, "return"))
+		expect.equal(env.respawned[PLAYER], true)
+		expect.equal(env.held[PLAYER], false)
+		expect.equal(env.feature.stageOf(PLAYER), nil)
+		expect.falsy(env.feature.isDead(PLAYER))
+		local states = sentOf(env, "StageState", PLAYER)
+		expect.equal(states[#states].stage, nil)
+		-- A choice when alive does nothing.
+		expect.falsy(env.feature.choose(PLAYER, "return"))
+	end)
+
+	t.test("the DeathChoice remote goes to the feature", function()
+		local env = deadlyEnv({ revive = true })
+		env.handlers.DeathChoice(PLAYER, "revive")
+		expect.falsy(env.feature.isDead(PLAYER))
 	end)
 
 	-- Reading rooms from the world -------------------------------------------

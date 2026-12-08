@@ -72,6 +72,42 @@ return function(t)
 		gui:Destroy()
 	end)
 
+	t.test("the health bar shows inside a Stage, with the numbers and recovery", function()
+		local BigNum = require(game:GetService("ReplicatedStorage").Shared.core.BigNum)
+		local gui = build()
+		local bar = gui:FindFirstChild("Health", true) :: Frame
+		expect.truthy(bar ~= nil)
+		expect.falsy(bar.Visible)
+		CombatHud.setStage(1)
+		expect.truthy(bar.Visible)
+		CombatHud.setHealth(BigNum.fromNumber(35), BigNum.fromNumber(70), true)
+		local fill = bar:FindFirstChild("Fill") :: Frame
+		expect.near(fill.Size.X.Scale, 0.5, 1e-9)
+		expect.equal((bar:FindFirstChild("Value", true) :: TextLabel).Text, "35 / 70")
+		expect.equal((bar:FindFirstChild("Regen", true) :: TextLabel).Text, "+15%/s")
+		CombatHud.setHealth(BigNum.fromNumber(7), BigNum.fromNumber(70), false)
+		expect.equal((bar:FindFirstChild("Regen", true) :: TextLabel).Text, "")
+		expect.equal(fill.BackgroundColor3, Color3.fromHex("FF4D4D")) -- low
+		CombatHud.setStage(nil)
+		expect.falsy(bar.Visible)
+		gui:Destroy()
+	end)
+
+	t.test("the You Died screen offers the three choices", function()
+		local DeathScreen = require(client.ui.DeathScreen)
+		local gui = DeathScreen.build()
+		expect.falsy(gui.Enabled)
+		DeathScreen.show(3, 4)
+		expect.truthy(gui.Enabled)
+		expect.equal((gui:FindFirstChild("Subtitle", true) :: TextLabel).Text, "Stage 3  -  4 enemies left")
+		for _, choice in { "return", "revive", "clear" } do
+			expect.truthy(DeathScreen.button(choice :: any) ~= nil)
+		end
+		DeathScreen.hide()
+		expect.falsy(gui.Enabled)
+		gui:Destroy()
+	end)
+
 	t.test("a quick right-click without moving is a tap; a drag is not", function()
 		local here = Vector2.new(400, 300)
 		expect.truthy(StrikeInput.isTap(10, 10.1, here, here))
