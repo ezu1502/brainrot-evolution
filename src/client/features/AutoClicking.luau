@@ -14,6 +14,10 @@
 
 	Only one runs at a time, and both are OFF on every join: on start the
 	client asks for "off", which also brings the current state (opOwned).
+
+	Requests go through input/LatestSender, so pressing a button many times
+	never goes over the server's limit: the server always ends in the mode the
+	button shows.
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -22,7 +26,9 @@ local RunService = game:GetService("RunService")
 local Pacer = require(ReplicatedStorage.Shared.core.Pacer)
 local Balance = require(ReplicatedStorage.Shared.config.Balance)
 local Labels = require(ReplicatedStorage.Shared.content.Labels)
+local Contract = require(ReplicatedStorage.Shared.net.Contract)
 local Net = require(script.Parent.Parent.platform.Net)
+local LatestSender = require(script.Parent.Parent.input.LatestSender)
 local ShownState = require(script.Parent.Parent.state.ShownState)
 local Hud = require(script.Parent.Parent.ui.Hud)
 local Clicking = require(script.Parent.Clicking)
@@ -37,6 +43,12 @@ local AutoClicking = {}
 local mode: Mode = "off"
 local opOwned = false
 local pacer: Pacer.Pacer? = nil
+
+local requests = LatestSender.new(1 / Contract.toServer.SetAutoClick.perSecond, function(wanted: string)
+	Net.send("SetAutoClick", wanted)
+end, os.clock, function(seconds: number, callback: () -> ())
+	task.delay(seconds, callback)
+end)
 
 local function rateOf(which: Mode): number?
 	if which == "free" then
@@ -73,7 +85,7 @@ local function request(which: Mode)
 		return -- the paywall will go here (monetization phase)
 	end
 	apply(wanted) -- shown at once; the server's answer settles it
-	Net.send("SetAutoClick", wanted)
+	requests.push(wanted)
 end
 
 function AutoClicking.init()
@@ -82,6 +94,11 @@ function AutoClicking.init()
 			return
 		end
 		opOwned = state.opOwned == true
+		if requests.holding() then
+			-- This answers an older choice; the newer one is about to go.
+			render()
+			return
+		end
 		local serverMode = state.mode
 		apply(if serverMode == "free" or serverMode == "op" then serverMode else "off")
 	end)
@@ -116,7 +133,7 @@ function AutoClicking.start()
 		end
 	end)
 	-- Every join starts OFF; the answer also tells whether OP is owned.
-	Net.send("SetAutoClick", "off")
+	requests.push("off")
 end
 
 return table.freeze(AutoClicking)

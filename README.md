@@ -283,6 +283,11 @@ liga a entrada ao envio; as peças não se conhecem.
 - O cliente pede com `SetAutoClick("off" | "free" | "op")` e o servidor
   responde com `AutoClickState { mode, opOwned }`. Ao iniciar, o cliente pede
   `"off"`, o que também traz se o OP está liberado.
+- **Apertar muitas vezes seguidas:** o servidor aceita um número limitado de
+  pedidos e descarta o excesso sem responder. Por isso o cliente envia no máximo
+  um por vez dentro desse limite e guarda só a última escolha
+  (`client/input/LatestSender`), para o servidor sempre acabar no modo que o
+  botão mostra.
 - **Na tela:** o cliente prevê os cliques automáticos no mesmo ritmo, então o
   número sobe liso; cada um tem os mesmos efeitos de um clique à mão ("+N",
   faíscas, "soco" no número), num ponto sorteado da área central da tela
