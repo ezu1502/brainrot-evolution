@@ -35,6 +35,11 @@ return table.freeze({
 		rebirths = "%s Rebirths",
 		rate = "+%s/s",
 	}),
+	-- Power bubbles: what a bubble says and the gain of popping it.
+	bubble = table.freeze({
+		multiplier = "x%s",
+		gain = "+%s",
+	}),
 	-- The Rebirth panel. %d is replaced by a number.
 	rebirthPanel = table.freeze({
 		title = "REBIRTH",

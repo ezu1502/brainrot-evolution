@@ -25,8 +25,8 @@ Phase 3, etapa por etapa:
 | 4. Training Pads no servidor (tabela em `Balance`, pads de teste no Play) | Commit local, aprovada pelo usuário (274 de 274) |
 | 5. Pads no cliente (texto flutuante, pad ativo, feedback do ganho passivo) | Commit local, aprovada pelo usuário (285 de 285) |
 | 6a. Bolhas: regras e servidor (sorteio, garantia, coleta validada) | Commit local, testada pelo usuário (300 de 300) |
-| 6b. Bolhas: visual na HUD (desenho aprovado, quadros 7 e 8 do canvas) | Próxima |
-| 7. Validação no mapa real (cópia do mapa publicada na Dev Test) | A fazer |
+| 6b. Bolhas: visual na HUD (desenho aprovado, quadros 7 e 8 do canvas) | Commit local, aprovada pelo usuário (306 de 306) |
+| 7. Validação no mapa real (cópia do mapa publicada na Dev Test) | Próxima |
 
 Em 07/12/2026 a branch `fases-0-1` foi enviada ao GitHub até a etapa 4 da
 Phase 3 (`e99de0f`); a `main` continua no primeiro commit. As decisões de design
@@ -356,7 +356,13 @@ liga a entrada ao envio; as peças não se conhecem.
   jogador perfeito.
 - Validado em 07/12/2026 na experiência de teste (x15): uma bolha x10 deu 150
   de uma vez; coletá-la de novo não deu nada; sair do pad enviou a limpeza.
-- O visual (etapa 6b) ainda não existe.
+- **Visual** (`client/ui/BubbleLayer`, ligado por `client/features/Bubbling`):
+  bolhas redondas e translúcidas nas duas faixas ao lado do personagem, sem se
+  sobrepor; cor e tamanho pelo multiplicador (a x10 com anel de brilho);
+  flutuam, piscam no último 1,5 s e estouram **ao apertar** (anel, faíscas, som
+  provisório e o ganho em destaque). A bolha é um botão, então o clique nela
+  não vira clique no mundo. Aparência em `Theme.bubbles`, textos em
+  `Labels.bubble`. Controle (gamepad) ainda não estoura bolhas (a decidir).
 
 ### Ciclo de dia e noite (`shared/world/DayCycle`, `client/world/DayNight`)
 

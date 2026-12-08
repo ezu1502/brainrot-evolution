@@ -32,6 +32,9 @@ local modules = {
 	{ name = "AutoClicking", module = require(root:WaitForChild("features"):WaitForChild("AutoClicking")) :: any },
 	{ name = "StatsHud", module = require(root:WaitForChild("features"):WaitForChild("StatsHud")) :: any },
 	{ name = "PadVisuals", module = require(root:WaitForChild("world"):WaitForChild("PadVisuals")) :: any },
+	-- The layer first, then what puts bubbles on it.
+	{ name = "BubbleLayer", module = require(root:WaitForChild("ui"):WaitForChild("BubbleLayer")) :: any },
+	{ name = "Bubbling", module = require(root:WaitForChild("features"):WaitForChild("Bubbling")) :: any },
 	-- Cosmetic only: no other module reads the day/night state.
 	{ name = "DayNight", module = require(root:WaitForChild("world"):WaitForChild("DayNight")) :: any },
 }

@@ -9,6 +9,17 @@ local function hex(value: string): Color3
 	return Color3.fromHex(value)
 end
 
+export type BubbleStyle = { color: Color3, size: number, textSize: number, glow: Color3? }
+
+-- Power bubbles by multiplier (sizes in pixels on the reference screen). A
+-- multiplier added to Balance without a look here uses the smallest one.
+local bubbleStyles: { [number]: BubbleStyle } = {
+	[2] = { color = hex("16A9E0"), size = 86, textSize = 30 },
+	[3] = { color = hex("2FBF71"), size = 96, textSize = 34 },
+	[5] = { color = hex("E5338C"), size = 110, textSize = 38 },
+	[10] = { color = hex("FFC21C"), size = 130, textSize = 46, glow = hex("FFE04A") },
+}
+
 return table.freeze({
 	font = Enum.Font.GothamBlack,
 	fontBold = Enum.Font.GothamBold, -- small captions
@@ -85,9 +96,27 @@ return table.freeze({
 		sparkColor = hex("FFD54A"),
 		sparkRate = 9,
 	}),
+	bubbles = table.freeze({
+		styles = bubbleStyles,
+		-- Where they appear (screen fractions): two bands beside the character,
+		-- clear of the HUD and of the pad's floating text.
+		zones = table.freeze({ Rect.new(0.25, 0.24, 0.39, 0.62), Rect.new(0.61, 0.24, 0.75, 0.62) }),
+		minScale = 0.7, -- small screens shrink them no further: still easy to tap
+		transparency = 0.16,
+		floatHeight = 6,
+		floatSpeed = 2.2,
+		blinkFrom = 1.5, -- seconds left when they start blinking
+		blinkPeriod = 0.3,
+		popDuration = 0.4,
+		popSparks = 8,
+		gainTextSize = 48,
+		gainRise = 60,
+		gainDuration = 0.9,
+	}),
 	-- PROVISIONAL sounds: rbxasset paths ship with every Roblox client. Swap the
 	-- ids for the final sounds; an empty id plays nothing.
 	sounds = table.freeze({
 		click = table.freeze({ id = "rbxasset://sounds/volume_slider.ogg", volume = 0.35, minInterval = 0.05 }),
+		bubblePop = table.freeze({ id = "rbxasset://sounds/volume_slider.ogg", volume = 0.7, speed = 1.8 }),
 	}),
 })
