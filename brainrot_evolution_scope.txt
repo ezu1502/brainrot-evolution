@@ -405,6 +405,9 @@ DIREÇÃO VISUAL E IDENTIDADE
   - Requisito de 2 rebirths: multiplicador 3x.
   - Requisito de 500 rebirths: multiplicador 1.000.000x.
 - Os exemplos não constituem a lista completa de pads; os requisitos e multiplicadores de todos os pads ainda serão definidos.
+- Decisão (05/12/2026), tabela provisória dos 12 pads (Rebirths exigidos → multiplicador): 2 → 3x; 5 → 6x; 10 → 15x; 20 → 40x; 35 → 120x; 50 → 400x; 75 → 1,5K; 100 → 6K; 150 → 25K; 250 → 100K; 350 → 350K; 500 → 1M. Deve ficar fácil de alterar: uma lista em src/shared/config/Balance.luau, uma linha por pad, conferida ao carregar; a ordem da lista corresponde a TrainingPad_01, _02... do mapa.
+- Decisão (05/12/2026): o servidor decide em qual pad o jogador está, pela posição do personagem (o cliente nunca informa isso). Só um pad ativo por vez; pad bloqueado não dá bônus. Clique = base × Rebirth × Pad.
+- Decisão (05/12/2026), testes: durante o desenvolvimento, pads de teste criados só na memória do Play no Studio (nada salvo, mapa intocado); a validação final no mapa real exige publicar uma cópia do mapa na experiência de teste (Brainrot - Dev Test), porque os dados do jogador precisam de DataStore.
 
 ======================================================================
 16. AUTO-CLICKER E AUTO REBIRTH
@@ -416,6 +419,9 @@ AUTO-CLICKER
 - O auto-clicker pago é desbloqueado por uma compra única com Robux e permanece disponível permanentemente.
 - O auto-clicker ajuda a gerar Power sem exigir cliques manuais constantes.
 - A frequência dos ataques/cliques deverá ser validada pelo servidor durante a implementação, sem confiar cegamente em valores enviados pelo cliente.
+- Decisões (05/12/2026): os dois auto-clickers entram na fase 3. Quem roda é o servidor (ritmo exato, 3/s e 20/s, em src/shared/config/Balance.luau); cada clique automático vale o mesmo que um clique à mão. Somam com os cliques manuais. Só um roda por vez. Ambos voltam para OFF toda vez que o jogador entra (o estado não é salvo). O OP (20 Hz) foi implementado já, SEM paywall: liberado para todos até a fase de monetização (src/server/platform/Entitlements.luau); isso precisa virar uma checagem real de Game Pass antes de o jogo ser público.
+- Decisão (07/12/2026), visual: os cliques automáticos aparecem como cliques de verdade (+N e faíscas), em pontos variados da área central da tela, sem som. Sabe-se que isso polui um pouco a tela; fica assim por ora e será revisto no acabamento visual.
+- Questão para depois (fase 7 ou 8): o Roblox desconecta quem fica 20 minutos sem nenhuma entrada, mesmo com o auto-clicker ligado; para ficar parado ganhando Power isso vai importar.
 
 AUTO REBIRTH
 - É uma funcionalidade desbloqueável por Robux.
@@ -519,6 +525,8 @@ REBIRTH NORMAL
 - Decisão (05/12/2026): começar com k = 1 (x1, x2, x3...), provisório. O k fica explícito na configuração (src/shared/config/Balance.luau) e é usado de verdade no cálculo, para poder ser ajustado depois sem mudar código. O multiplicador de Rebirth multiplica o valor do clique: clique = base × Rebirth × Training Pad (pets e Global Multiplier entrarão multiplicando depois).
 - A cada 5 Levels há um Rebirth normal, conforme a seção 21.
 - Para o planejamento atual, considerar que o Rebirth normal reseta somente Power; a lista definitiva de recursos/progressos que resetam ou persistem será decidida quando a estrutura geral do jogo estiver mais madura.
+- Decisão (05/12/2026): um Rebirth por vez; Levels acima do requisito se perdem.
+- Decisão (05/12/2026), interface: o botão Rebirth da HUD abre um painel pequeno de confirmação, inspirado na reference4 e no estilo do jogo (desenho aprovado no canvas da HUD, quadros 5 e 6): fundo escurecido, painel de 600 px, multiplicador e Rebirths 'antes > depois', barra até o Level exigido, botão cinza 'Reach Level N' até o servidor aceitar e então 'REBIRTH!' magenta com anel dourado (esse clique é a confirmação); Skip Rebirth e Auto Rebirth aparecem sem ação até a monetização. O selo do botão Rebirth na HUD mostra a % até o próximo Rebirth.
 
 SUPER REBIRTH
 - Há interesse em um sistema de prestígio adicional, provisoriamente chamado Super Rebirth.
@@ -652,6 +660,7 @@ CONFIGURAÇÕES DE VISIBILIDADE
 ESTADO DA UI
 - A distribuição geral da HUD está aprovada como direção estrutural. A imagem de referência é conceitual, não um desenho técnico final.
 - Ainda podem ser refinados dimensões exatas, espaçamentos, ícones finais, tipografia, cores específicas, animações, comportamento responsivo e detalhes de interação.
+- Decisões (05/12/2026): todos os textos da interface ficam em inglês (centralizados em src/shared/content/Labels.luau). Botões ainda sem função aparecem normais, sem selo 'em breve', e simplesmente não fazem nada (para avaliar a HUD desde já). A subida de Level é discreta (um brilho curto na barra e um pulinho no 'Lvl. N'), porque com os upgrades o Level vai subir muitas vezes por segundo. Toda janela de menu abre numa camada com fundo escurecido, uma por vez, fechando no X ou clicando fora. O estilo atual é provisório; o acabamento visual vem depois, e a interface foi escrita para ser alterada sem grandes refatorações (aparência no Theme, peças nos Widgets, disposição no HudLayout).
 
 ======================================================================
 28. BOLHAS DE POWER NOS PADS DE TREINAMENTO
@@ -666,6 +675,8 @@ ESTADO DA UI
 - As bolhas são recompensas extras e não substituem os cliques normais nem a geração pelo Auto Clicker.
 - A apresentação deve ser visualmente clara e satisfatória, com diferenças visuais que permitam reconhecer os multiplicadores e feedback marcante ao coletá-las.
 - Intervalos, probabilidades, duração de permanência no mundo, quantidade simultânea, regras de spawn e balanceamento ainda não foram definidos.
+- Decisão (05/12/2026), substitui o que conflitar acima: as bolhas NÃO são objetos físicos no mapa. São 2D, na camada da HUD: aparecem na tela, longe dos botões, enquanto o jogador está num Training Pad; o clique na bolha vale o multiplicador dela (o equivalente a N cliques normais, com todos os multiplicadores) e ela estoura na hora. Ao sair do pad, as bolhas somem. As peças BubbleArea dos pads no mapa ficam sem função (podem ser removidas quando o mapa for mexido de novo, com autorização).
+- Decisão (05/12/2026), aparecimento: enquanto o jogador está no pad, a cada X milissegundos cada tipo de bolha sorteia a sua própria chance c%, e as melhores são as mais raras. Exemplo inicial, X = 1000 ms: 2x 10%, 3x 5%, 5x 2,5%, 10x 1%. No máximo 3 bolhas na tela ao mesmo tempo; cada uma dura 5,5 s; com a tela cheia o sorteio é pulado. Garantia LIGADA: se passar tempo demais sem uma bolha rara, a próxima é garantida (o tempo exato será definido na implementação). Tudo configurável. Quem sorteia e valida a coleta é o servidor (para um cliente modificado não inventar bolhas).
 
 
 ======================================================================

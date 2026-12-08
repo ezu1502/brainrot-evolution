@@ -82,6 +82,21 @@ local function onClick(position: Vector2)
 	render()
 end
 
+-- An auto click the server is making right now (AutoClicking keeps the
+-- same pace): shown early and looking like a hand click, at a random spot.
+-- Nothing is sent: the server runs the auto-clicker itself.
+function Clicking.autoClick()
+	local state = current
+	if not state or state.status ~= "ready" or not state.data then
+		return
+	end
+	local gain = Stats.clickGain(state.data)
+	prediction.predict(gain)
+	ClickFeedback.autoClick(gain)
+	PowerHud.punch()
+	render()
+end
+
 function Clicking.init()
 	Replica.subscribe(onState)
 end

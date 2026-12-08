@@ -8,7 +8,9 @@
 	at the maximum rate never creates objects. A reused piece simply restarts
 	its animation. Looks and timings come from Theme.effects and Theme.sounds.
 
-	  ClickFeedback.gain(position, amount)   at a click (screen position)
+	  ClickFeedback.gain(position, amount, silent?)  a click at that screen point
+	  ClickFeedback.autoClick(amount)        an auto click: the same effects at
+	                                          a random spot (Theme.effects.autoArea)
 ]]
 
 local Players = game:GetService("Players")
@@ -134,7 +136,7 @@ local function burst(position: Vector2)
 	end
 end
 
-function ClickFeedback.gain(position: Vector2, amount: BigNum.BigNum)
+function ClickFeedback.gain(position: Vector2, amount: BigNum.BigNum, silent: boolean?)
 	local piece = gains[nextGain]
 	nextGain = nextGain % #gains + 1
 	stop(piece.tweens)
@@ -159,11 +161,24 @@ function ClickFeedback.gain(position: Vector2, amount: BigNum.BigNum)
 	burst(position)
 
 	local now = os.clock()
-	if clickSound and now - lastClickSound >= Theme.sounds.click.minInterval then
+	if not silent and clickSound and now - lastClickSound >= Theme.sounds.click.minInterval then
 		lastClickSound = now
 		clickSound.PlaybackSpeed = random:NextNumber(0.95, 1.1)
 		clickSound:Play()
 	end
+end
+
+-- A random point of the auto-click area on a screen of that size.
+function ClickFeedback.spot(size: Vector2): Vector2
+	local area = EFFECTS.autoArea
+	return Vector2.new(
+		random:NextNumber(area.Min.X, area.Max.X) * size.X,
+		random:NextNumber(area.Min.Y, area.Max.Y) * size.Y
+	)
+end
+
+function ClickFeedback.autoClick(amount: BigNum.BigNum)
+	ClickFeedback.gain(ClickFeedback.spot(screen.AbsoluteSize), amount, not EFFECTS.autoSound)
 end
 
 function ClickFeedback.init()

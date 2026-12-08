@@ -53,6 +53,24 @@ return function(t)
 		gui:Destroy()
 	end)
 
+	t.test("auto clicks land at varied spots inside their area", function()
+		local ClickFeedback = require(ui.ClickFeedback)
+		local area = require(ui.Theme).effects.autoArea
+		local size = Vector2.new(1000, 600)
+		local seen, distinct = {}, 0
+		for _ = 1, 200 do
+			local spot = ClickFeedback.spot(size)
+			expect.truthy(spot.X >= area.Min.X * size.X and spot.X <= area.Max.X * size.X)
+			expect.truthy(spot.Y >= area.Min.Y * size.Y and spot.Y <= area.Max.Y * size.Y)
+			local key = `{math.floor(spot.X / 50)},{math.floor(spot.Y / 50)}`
+			if not seen[key] then
+				seen[key] = true
+				distinct += 1
+			end
+		end
+		expect.truthy(distinct > 15) -- spread out, not piled in one place
+	end)
+
 	t.test("layout ids are unique and every tile has an icon", function()
 		local seen = {}
 		for _, id in layoutIds() do

@@ -65,8 +65,8 @@ local purchases: { Item } = {
 
 -- Right of the bottom block, as tall as the bar and the purchases.
 local side: { Item } = {
-	{ id = "opAuto", text = T.opAuto, color = C.gold, icon = { emoji = "⚡" }, chip = { text = "R$ [preço]", color = C.paleGold } },
-	{ id = "autoClick", text = T.autoClick, color = C.cyan, icon = { emoji = "👆" }, chip = { text = "OFF", color = C.white, width = 52 } },
+	{ id = "opAuto", text = T.opAuto, color = C.gold, icon = { emoji = "⚡" }, chip = { text = T.opPrice, color = C.paleGold } },
+	{ id = "autoClick", text = T.autoClick, color = C.cyan, icon = { emoji = "👆" }, chip = { text = T.off, color = C.white, width = 52 } },
 }
 
 return table.freeze({

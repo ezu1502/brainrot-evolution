@@ -29,6 +29,12 @@
 	                    Rebirth (later) will turn it into (n + m)^k, every
 	                    Super Rebirth raising m (today m = 1)
 
+	autoClick
+	  free.perSecond  clicks per second of the free auto-clicker
+	  op.perSecond    clicks per second of the OP auto-clicker (paid later)
+	  Both add to the player's own clicks; only one runs at a time; each is
+	  OFF whenever the player joins.
+
 	click
 	  power       Power gained per click, before any multiplier
 	  rate        limit on Click messages per player, as a token bucket: up to
@@ -46,6 +52,10 @@ return table.freeze({
 	rebirth = table.freeze({
 		levelsPerRebirth = 5,
 		multiplier = table.freeze({ k = 1 }),
+	}),
+	autoClick = table.freeze({
+		free = table.freeze({ perSecond = 3 }),
+		op = table.freeze({ perSecond = 20 }),
 	}),
 	click = table.freeze({
 		power = 1,

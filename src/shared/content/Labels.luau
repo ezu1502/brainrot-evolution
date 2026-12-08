@@ -24,6 +24,9 @@ return table.freeze({
 		multiplier = "Multiplier",
 		opAuto = "OP Auto",
 		autoClick = "Auto Click",
+		on = "ON",
+		off = "OFF",
+		opPrice = "R$ [price]", -- shown on OP Auto until it is owned
 	}),
 	-- The Rebirth panel. %d is replaced by a number.
 	rebirthPanel = table.freeze({

@@ -4,6 +4,45 @@ Jogo de progressão para Roblox. A especificação preliminar está em
 [brainrot_evolution_scope.txt](brainrot_evolution_scope.txt); ela distingue
 decisões tomadas, ideias provisórias e pontos em aberto.
 
+## Andamento
+
+Atualizado em 07/12/2026. Cada etapa é testada, apresentada e só então vai
+para um commit local, autorizado um a um; push só com autorização explícita.
+
+| Fase | Estado |
+|---|---|
+| 0 e 1: base, dados do jogador, rede | Concluídas (tag `phase-1-completed`) |
+| 2: ciclo do clique, Stats, feedback, HUD | Concluída (tag `phase-2-completed`, enviada ao GitHub) |
+| 3: Rebirth, auto-clickers, Training Pads, bolhas | **Em andamento** |
+
+Phase 3, etapa por etapa:
+
+| Etapa | Estado |
+|---|---|
+| 1. Rebirth no servidor (dados v3, `k` explícito) | Commit `5634c4f` |
+| 2. Painel de Rebirth e valores reais na HUD | Commit `3db49c3` |
+| 3. Auto-clickers (gratuito 3/s, OP 20/s, rodados pelo servidor) | Commit local, revisada pelo usuário (261 de 261) |
+| 4. Training Pads no servidor (tabela em `Balance`, pads de teste no Play) | Próxima |
+| 5. Pads no cliente (placas, pad ativo, multiplicador no chip) | A fazer |
+| 6. Bolhas 2D na camada da HUD (sorteio e validação no servidor) | A fazer |
+| 7. Validação no mapa real (cópia do mapa publicada na Dev Test) | A fazer |
+
+Nada depois da tag `phase-2-completed` foi enviado ao GitHub ainda (a correção
+dos avisos dos testes, `95982aa`, e os commits da Phase 3 são só locais). As decisões de design
+de cada etapa estão na especificação (seções 15, 16, 22, 27 e 28, marcadas
+"Decisão (05/12/2026)").
+
+**Pendências conhecidas:** o OP Auto está liberado sem compra até a fase de
+monetização (`server/platform/Entitlements.luau`); os efeitos dos cliques
+automáticos poluem um pouco a tela (mantidos assim por decisão de 07/12/2026,
+a rever no acabamento); ícones em emoji e sons são
+provisórios; o mapa (`brainrot-map.rbxl`) tem alterações locais que nunca entram
+nos commits sem pedido explícito.
+
+**Para retomar uma sessão:** rode `rojo serve` (porta 34872), conecte o plugin
+no Studio aberto em `Brainrot - Dev Test` e aceite as mudanças; rode a suíte
+(seção Testes) antes de continuar.
+
 ## Como trabalhar
 
 1. Instale as ferramentas com `rokit install` (Rojo 7.7.1).
@@ -179,6 +218,39 @@ Cadeia: `ClickInput` → `ClickLimiter` → `Net.send("Click")` →
   painel bloqueado ("Reach Level 10"); clicar fora fechou sem dar Power; no
   Level 10 o painel acendeu ("REBIRTH!", 100%); o clique nele fez o Rebirth:
   painel fechou, Power 0, x3, 2 Rebirths; cliques valendo 3; salvo.
+
+### Auto-clickers (`server/features/AutoClick`, `client/features/AutoClicking`)
+
+- **Quem roda é o servidor:** com o modo `free` (3 cliques/s) ou `op` (20/s),
+  ele soma cliques no ritmo exato (`shared/core/Pacer`, que carrega a fração
+  entre quadros e limita a 1 s o que vira clique depois de um travamento). Cada
+  clique automático vale o mesmo que um clique à mão (`Stats.clickGain`), com o
+  multiplicador do Rebirth. Ritmos em `Balance.autoClick`.
+- **Somam com os cliques à mão.** Só um modo por vez; ligar um desliga o outro.
+  O modo **não é salvo**: todo jogador entra em OFF.
+- Só contam com o status `ready`, como o clique: pausado ou carregando, os
+  cliques automáticos se perdem, sem crédito depois.
+- O cliente pede com `SetAutoClick("off" | "free" | "op")` e o servidor
+  responde com `AutoClickState { mode, opOwned }`. Ao iniciar, o cliente pede
+  `"off"`, o que também traz se o OP está liberado.
+- **Na tela:** o cliente prevê os cliques automáticos no mesmo ritmo, então o
+  número sobe liso; cada um tem os mesmos efeitos de um clique à mão ("+N",
+  faíscas, "soco" no número), num ponto sorteado da área central da tela
+  (`Theme.effects.autoArea`). Sem som, que a 20/s cansa
+  (`Theme.effects.autoSound`). Os chips dos botões mostram ON/OFF.
+- **Conhecido e aceito (07/12/2026):** com o auto-clicker ligado, sobretudo o
+  OP, os efeitos poluem um pouco a tela. Fica assim por ora. Opções para o
+  acabamento: mostrar só parte dos cliques automáticos (o Power ganho não
+  mudaria), menos faíscas por clique, área menor, ou uma opção nas
+  configurações para desligar os efeitos.
+- Validado em 05/12/2026 na experiência de teste (com x3): Auto Click deu 9/s,
+  OP Auto 60/s e desligou o gratuito; desligado, o Power parou; ao reentrar,
+  ambos em OFF; o Power salvo bateu com a HUD.
+
+> **PENDENTE antes de o jogo ser público:** o OP Auto está **liberado para
+> todos**, sem compra (`server/platform/Entitlements.luau`, tabela
+> `FREE_FOR_TESTING`). Na fase de monetização ele vira uma checagem real de
+> Game Pass, e essa tabela precisa ficar vazia.
 
 ### Ciclo de dia e noite (`shared/world/DayCycle`, `client/world/DayNight`)
 

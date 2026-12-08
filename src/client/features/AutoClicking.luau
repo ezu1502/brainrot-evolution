@@ -1,0 +1,108 @@
+--!strict
+--[[
+	The auto-clickers on the client. The server runs them (features/AutoClick);
+	here the HUD buttons ask for a mode and the client shows the clicks at the
+	same pace (Clicking.autoClick), so the Power rises smoothly instead of in
+	jumps when the server's updates arrive.
+
+	  Auto Click:  OFF <-> free (Balance.autoClick.free)
+	  OP Auto:     OFF <-> op   (Balance.autoClick.op), if owned; until then
+	               its chip shows the price (no paywall yet: see Entitlements)
+
+	Only one runs at a time, and both are OFF on every join: on start the
+	client asks for "off", which also brings the current state (opOwned).
+]]
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+
+local Pacer = require(ReplicatedStorage.Shared.core.Pacer)
+local Balance = require(ReplicatedStorage.Shared.config.Balance)
+local Labels = require(ReplicatedStorage.Shared.content.Labels)
+local Net = require(script.Parent.Parent.platform.Net)
+local Hud = require(script.Parent.Parent.ui.Hud)
+local Clicking = require(script.Parent.Clicking)
+
+type Mode = "off" | "free" | "op"
+
+-- Same cap as the server: a frozen client does not pour out clicks after.
+local MAX_STEP = 1
+
+local AutoClicking = {}
+
+local mode: Mode = "off"
+local opOwned = false
+local pacer: Pacer.Pacer? = nil
+
+local function rateOf(which: Mode): number?
+	if which == "free" then
+		return Balance.autoClick.free.perSecond
+	elseif which == "op" then
+		return Balance.autoClick.op.perSecond
+	end
+	return nil
+end
+
+local function render()
+	local text = Labels.hud
+	Hud.setText("autoClick.chip", if mode == "free" then text.on else text.off)
+	if opOwned then
+		Hud.setText("opAuto.chip", if mode == "op" then text.on else text.off)
+	else
+		Hud.setText("opAuto.chip", text.opPrice)
+	end
+end
+
+local function apply(newMode: Mode)
+	if newMode ~= mode then
+		mode = newMode
+		local rate = rateOf(newMode)
+		pacer = if rate then Pacer.new(rate, MAX_STEP) else nil
+	end
+	render()
+end
+
+local function request(which: Mode)
+	-- Pressing the mode that is on turns it off.
+	local wanted: Mode = if mode == which then "off" else which
+	if wanted == "op" and not opOwned then
+		return -- the paywall will go here (monetization phase)
+	end
+	apply(wanted) -- shown at once; the server's answer settles it
+	Net.send("SetAutoClick", wanted)
+end
+
+function AutoClicking.init()
+	Net.on("AutoClickState", function(state: any)
+		if type(state) ~= "table" then
+			return
+		end
+		opOwned = state.opOwned == true
+		local serverMode = state.mode
+		apply(if serverMode == "free" or serverMode == "op" then serverMode else "off")
+	end)
+end
+
+function AutoClicking.start()
+	local autoButton = Hud.button("autoClick")
+	local opButton = Hud.button("opAuto")
+	assert(autoButton and opButton, "the HUD has no auto-click buttons")
+	autoButton.Activated:Connect(function()
+		request("free")
+	end)
+	opButton.Activated:Connect(function()
+		request("op")
+	end)
+	RunService.Heartbeat:Connect(function(dt: number)
+		local current = pacer
+		if current then
+			for _ = 1, current.step(dt) do
+				Clicking.autoClick()
+			end
+		end
+	end)
+	-- Every join starts OFF; the answer also tells whether OP is owned.
+	Net.send("SetAutoClick", "off")
+end
+
+return table.freeze(AutoClicking)

@@ -52,7 +52,11 @@ return table.freeze({
 		sparksPerClick = 4,
 		sparkDistance = 46,
 		sparkDuration = 0.35,
-		sparkPool = 48,
+		sparkPool = 64,
+		-- Auto clicks look like hand clicks, at random spots of this part of the
+		-- screen (fractions: left, top, right, bottom), clear of the HUD.
+		autoArea = Rect.new(0.27, 0.27, 0.73, 0.62),
+		autoSound = false, -- 20 clicks a second of sound gets tiring
 		punchScale = 1.15,
 		punchDuration = 0.12,
 		-- New Level: a short glow on the bar and a small hop of "Lvl. N". Kept

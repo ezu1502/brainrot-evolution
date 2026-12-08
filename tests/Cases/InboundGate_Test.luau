@@ -68,15 +68,32 @@ return function(t)
 		expect.falsy(env.gate.allow("a", { field = 1 }))
 	end)
 
-	t.test("current inbound remotes accept no arguments at all", function()
+	t.test("every inbound remote is known; all but SetAutoClick take no arguments", function()
 		local names = {}
 		for name, definition in Contract.toServer do
 			table.insert(names, name)
+			if name == "SetAutoClick" then
+				continue -- checked below
+			end
 			expect.truthy(definition.validate())
 			expect.falsy(definition.validate(nil))
 			expect.falsy(definition.validate({ status = "ready" }))
 		end
 		table.sort(names)
-		expect.equal(table.concat(names, ","), "Click,Rebirth,RequestSync,RetryLoad")
+		expect.equal(table.concat(names, ","), "Click,Rebirth,RequestSync,RetryLoad,SetAutoClick")
+	end)
+
+	t.test("SetAutoClick takes exactly one known mode", function()
+		local validate = Contract.toServer.SetAutoClick.validate
+		for _, mode in { "off", "free", "op" } do
+			expect.truthy(validate(mode))
+		end
+		expect.falsy(validate())
+		expect.falsy(validate(nil))
+		expect.falsy(validate("turbo"))
+		expect.falsy(validate("OP"))
+		expect.falsy(validate(20))
+		expect.falsy(validate({ mode = "op" }))
+		expect.falsy(validate("op", "op"))
 	end)
 end
