@@ -19,6 +19,7 @@
 	  onHeartbeat    (callback(dt)) -> ()  called every frame
 	  onPlayerLeft   (callback(player)) -> ()
 	  activePad      (player) -> pad number?  where the player stands (optional)
+	  log            (message)  reports a player's failure (optional: warn)
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -27,6 +28,7 @@ local BigNum = require(ReplicatedStorage.Shared.core.BigNum)
 local Pacer = require(ReplicatedStorage.Shared.core.Pacer)
 local Balance = require(ReplicatedStorage.Shared.config.Balance)
 local Stats = require(ReplicatedStorage.Shared.rules.Stats)
+local PerPlayer = require(script.Parent.Parent.platform.PerPlayer)
 
 export type Mode = "off" | "free" | "op"
 
@@ -44,6 +46,7 @@ export type Dependencies = {
 	read onHeartbeat: (callback: (dt: number) -> ()) -> (),
 	read onPlayerLeft: (callback: (player: Player) -> ()) -> (),
 	read activePad: ((player: Player) -> number?)?,
+	read log: ((message: string) -> ())?,
 }
 
 -- After a stall, at most this much time is turned into clicks at once.
@@ -71,6 +74,9 @@ function AutoClick.new(dependencies: Dependencies)
 	local entitlements = dependencies.entitlements
 	-- Only players with a mode on are here.
 	local running: { [Player]: { mode: Mode, pacer: Pacer.Pacer } } = {}
+
+	-- One player's error never stops the others' auto-clickers.
+	local guard = PerPlayer.new("auto click", dependencies.log or warn)
 
 	local feature = {}
 
@@ -114,10 +120,12 @@ function AutoClick.new(dependencies: Dependencies)
 			if due > 0 then
 				-- One update for all the clicks due now. Refused (not ready):
 				-- they are simply lost, like hand clicks.
-				local pad = activePad(player)
-				playerData.update(player, function(draft: any)
-					local gain = BigNum.mul(Stats.clickGain(draft, pad), BigNum.fromNumber(due))
-					Stats.setPower(draft, BigNum.add(Stats.powerOf(draft), gain))
+				guard.run(player, function()
+					local pad = activePad(player)
+					playerData.update(player, function(draft: any)
+						local gain = BigNum.mul(Stats.clickGain(draft, pad), BigNum.fromNumber(due))
+						Stats.setPower(draft, BigNum.add(Stats.powerOf(draft), gain))
+					end)
 				end)
 			end
 		end

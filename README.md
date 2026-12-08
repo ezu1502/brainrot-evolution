@@ -27,13 +27,13 @@ Phase 3, etapa por etapa:
 | 6. Bolhas 2D na camada da HUD (sorteio e validação no servidor) | A fazer |
 | 7. Validação no mapa real (cópia do mapa publicada na Dev Test) | A fazer |
 
-Nada depois da tag `phase-2-completed` foi enviado ao GitHub ainda (a correção
-dos avisos dos testes, `95982aa`, e os commits da Phase 3 são só locais). As decisões de design
+Em 07/12/2026 a branch `fases-0-1` foi enviada ao GitHub até a etapa 4 da
+Phase 3 (`e99de0f`); a `main` continua no primeiro commit. As decisões de design
 de cada etapa estão na especificação (seções 15, 16, 22, 27 e 28, marcadas
 "Decisão (05/12/2026)").
 
-**Pendências conhecidas:** o OP Auto está liberado sem compra até a fase de
-monetização (`server/platform/Entitlements.luau`); **o ganho passivo dos pads
+**Pendências conhecidas:** o OP Auto é liberado sem compra só na experiência
+de teste, até a fase de monetização (`server/platform/Entitlements.luau`); **o ganho passivo dos pads
 precisa de algum feedback visual** (pedido em 07/12/2026); os efeitos dos cliques
 automáticos poluem um pouco a tela (mantidos assim por decisão de 07/12/2026,
 a rever no acabamento); ícones em emoji e sons são
@@ -43,6 +43,20 @@ nos commits sem pedido explícito.
 **Para retomar uma sessão:** rode `rojo serve` (porta 34872), conecte o plugin
 no Studio aberto em `Brainrot - Dev Test` e aceite as mudanças; rode a suíte
 (seção Testes) antes de continuar.
+
+## Riscos conhecidos da arquitetura
+
+Levantados na revisão de 07/12/2026; cada um tem a hora de ser resolvido.
+
+| Risco | Resolver |
+|---|---|
+| **O custo dos dados cresce com o inventário.** Cada alteração copia e valida todos os dados, e o cliente recebe tudo até 10×/s. Medido (30 jogadores, 30 alterações/s): hoje 7 ms de CPU por segundo e 0,8 KB/s por jogador; com 100 pets, 349 ms e 42 KB/s; com 500 pets, 1.571 ms (inviável) e 210 KB/s. Separar o que muda sempre (Power) das coleções grandes e enviar só o que mudou | **Etapa própria antes da fase 6 (pets)** |
+| O clique à mão aceita até 20/s, o mesmo ritmo do OP Auto: um script teria o OP de graça. Baixar o limite manual (o usuário clica a ~6,5/s) | Antes de vender o OP Auto |
+| O mapa pode carregar os pads aos poucos no cliente; as placas do mapa têm texto fixo; nada avisa se o `Index` de um pad não bate com a tabela | Etapa 5 da Phase 3 |
+| A soma de cliques está repetida em três features (as bolhas seriam a quarta); `Clicking` concentra demais; o chip do multiplicador é atualizado pelo Rebirth | Junto das etapas 5 e 6 |
+| Compras com Robux precisam confirmar que foram salvas antes de serem aceitas; ainda não há essa operação | Fase 8 |
+| A posição do personagem não é confiável (teletransporte): troféus e combate precisam de validação própria | Fase 4 |
+| Nada foi testado no celular | Antes de publicar |
 
 ## Como trabalhar
 
@@ -248,10 +262,10 @@ Cadeia: `ClickInput` → `ClickLimiter` → `Net.send("Click")` →
   OP Auto 60/s e desligou o gratuito; desligado, o Power parou; ao reentrar,
   ambos em OFF; o Power salvo bateu com a HUD.
 
-> **PENDENTE antes de o jogo ser público:** o OP Auto está **liberado para
-> todos**, sem compra (`server/platform/Entitlements.luau`, tabela
-> `FREE_FOR_TESTING`). Na fase de monetização ele vira uma checagem real de
-> Game Pass, e essa tabela precisa ficar vazia.
+> **Liberado só na experiência de teste:** o OP Auto é grátis apenas na
+> "Brainrot - Dev Test" (`server/platform/Entitlements.luau`). Em qualquer
+> outra experiência, inclusive o jogo público, ele aparece como não comprado.
+> Na fase de monetização vira uma checagem real de Game Pass.
 
 ### Training Pads (`shared/rules/Pads`, `server/features/TrainingPads`)
 

@@ -25,6 +25,7 @@
 	  positionOf    (player) -> Vector3?   nil with no living character
 	  onHeartbeat   (callback(dt))
 	  onPlayerLeft  (callback(player))
+	  log           (message)  reports a player's failure (optional: warn)
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -34,6 +35,7 @@ local Pacer = require(ReplicatedStorage.Shared.core.Pacer)
 local Balance = require(ReplicatedStorage.Shared.config.Balance)
 local Pads = require(ReplicatedStorage.Shared.rules.Pads)
 local Stats = require(ReplicatedStorage.Shared.rules.Stats)
+local PerPlayer = require(script.Parent.Parent.platform.PerPlayer)
 
 export type PadZone = { index: number, zone: CFrame, size: Vector3 }
 
@@ -50,6 +52,7 @@ export type Dependencies = {
 	read positionOf: (player: Player) -> Vector3?,
 	read onHeartbeat: (callback: (dt: number) -> ()) -> (),
 	read onPlayerLeft: (callback: (player: Player) -> ()) -> (),
+	read log: ((message: string) -> ())?,
 }
 
 local CHECKS_PER_SECOND = 10
@@ -64,6 +67,10 @@ function TrainingPads.new(dependencies: Dependencies)
 	local passive: { [Player]: Pacer.Pacer } = {}
 	-- One check at a time is enough after a stall, hence the short max step.
 	local pacer = Pacer.new(CHECKS_PER_SECOND, 1 / CHECKS_PER_SECOND)
+
+	-- One player's error never stops the others' pads.
+	local checkGuard = PerPlayer.new("pad check", dependencies.log or warn)
+	local passiveGuard = PerPlayer.new("pad passive Power", dependencies.log or warn)
 
 	local feature = {}
 
@@ -91,8 +98,11 @@ function TrainingPads.new(dependencies: Dependencies)
 	function feature.check()
 		local zones = dependencies.pads()
 		for _, player in dependencies.players() do
-			local pad = findPad(player, zones)
-			if pad ~= active[player] then
+			checkGuard.run(player, function()
+				local pad = findPad(player, zones)
+				if pad == active[player] then
+					return
+				end
 				active[player] = pad :: any
 				if pad == nil then
 					passive[player] = nil
@@ -100,7 +110,7 @@ function TrainingPads.new(dependencies: Dependencies)
 					passive[player] = Pacer.new(Balance.padPassive.perSecond, MAX_PASSIVE_STEP)
 				end
 				dependencies.net.send("PadState", player, { pad = pad })
-			end
+			end)
 		end
 	end
 
@@ -109,11 +119,13 @@ function TrainingPads.new(dependencies: Dependencies)
 		for player, passivePacer in passive do
 			local due = passivePacer.step(dt)
 			if due > 0 then
-				local pad = active[player]
-				-- Refused (not ready): lost, like any click.
-				dependencies.playerData.update(player, function(draft: any)
-					local gain = BigNum.mul(Stats.clickGain(draft, pad), BigNum.fromNumber(due))
-					Stats.setPower(draft, BigNum.add(Stats.powerOf(draft), gain))
+				passiveGuard.run(player, function()
+					local pad = active[player]
+					-- Refused (not ready): lost, like any click.
+					dependencies.playerData.update(player, function(draft: any)
+						local gain = BigNum.mul(Stats.clickGain(draft, pad), BigNum.fromNumber(due))
+						Stats.setPower(draft, BigNum.add(Stats.powerOf(draft), gain))
+					end)
 				end)
 			end
 		end

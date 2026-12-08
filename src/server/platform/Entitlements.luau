@@ -4,21 +4,39 @@
 	paywall in front of something is a change here, not in the features.
 
 	  Entitlements.has(player, "opAuto") -> boolean
+	  Entitlements.new(universeId)        the same rules for another universe
+	                                      (tests)
 
-	TEMPORARY (phase 3, until monetization): everything listed in
-	FREE_FOR_TESTING is granted to everyone. Before the game is public, each
-	entry must become a real check (e.g. MarketplaceService:UserOwnsGamePassAsync
-	with a cache), and this table must be empty. The README lists it as pending.
+	TEMPORARY (phase 3, until monetization): in the TEST experience only,
+	everything listed in FREE_FOR_TESTING is granted to everyone. Any other
+	experience, the public game included, grants nothing, so the free access
+	cannot leak by publishing. With monetization each entry becomes a real
+	check (e.g. MarketplaceService:UserOwnsGamePassAsync with a cache).
 ]]
 
-local Entitlements = {}
+-- "Brainrot - Dev Test". A universe id is public, not a secret.
+local TEST_UNIVERSES: { [number]: boolean } = {
+	[10780131646] = true,
+}
 
 local FREE_FOR_TESTING: { [string]: boolean } = {
 	opAuto = true, -- the 20 Hz OP auto-clicker
 }
 
-function Entitlements.has(_player: Player, entitlement: string): boolean
-	return FREE_FOR_TESTING[entitlement] == true
+local Entitlements = {}
+
+function Entitlements.new(universeId: number)
+	local testing = TEST_UNIVERSES[universeId] == true
+
+	local entitlements = {}
+
+	function entitlements.has(_player: Player, entitlement: string): boolean
+		return testing and FREE_FOR_TESTING[entitlement] == true
+	end
+
+	return table.freeze(entitlements)
 end
+
+Entitlements.has = Entitlements.new(game.GameId).has
 
 return table.freeze(Entitlements)
