@@ -68,5 +68,8 @@ return table.freeze({
 		"PlayerState",
 		-- { mode, opOwned } of the receiving player's auto-clicker.
 		"AutoClickState",
+		-- { pad = number? } the Training Pad the receiving player is on and
+		-- gets the multiplier of (nil: none).
+		"PadState",
 	}),
 })

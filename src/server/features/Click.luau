@@ -14,6 +14,7 @@
 	Dependencies are injected so tests can run it without Roblox services:
 	  net         { on(name, handler) }
 	  playerData  { update(player, mutator) -> boolean }
+	  activePad   (player) -> pad number?  where the player stands (optional)
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -28,22 +29,26 @@ export type Dependencies = {
 	read playerData: {
 		read update: (player: Player, mutator: (draft: any) -> ()) -> boolean,
 	},
+	read activePad: ((player: Player) -> number?)?,
 }
 
 local Click = {}
 
 function Click.new(dependencies: Dependencies)
 	local playerData = dependencies.playerData
-
-	local function addClick(draft: any)
-		Stats.setPower(draft, BigNum.add(Stats.powerOf(draft), Stats.clickGain(draft)))
-	end
+	local activePad: (player: Player) -> number? = dependencies.activePad
+		or function(_player: Player): number?
+			return nil
+		end
 
 	local feature = {}
 
 	-- Applies one click; returns whether it counted.
 	function feature.click(player: Player): boolean
-		return playerData.update(player, addClick)
+		local pad = activePad(player)
+		return playerData.update(player, function(draft: any)
+			Stats.setPower(draft, BigNum.add(Stats.powerOf(draft), Stats.clickGain(draft, pad)))
+		end)
 	end
 
 	function feature.init()

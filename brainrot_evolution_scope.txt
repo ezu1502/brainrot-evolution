@@ -407,6 +407,8 @@ DIREÇÃO VISUAL E IDENTIDADE
 - Os exemplos não constituem a lista completa de pads; os requisitos e multiplicadores de todos os pads ainda serão definidos.
 - Decisão (05/12/2026), tabela provisória dos 12 pads (Rebirths exigidos → multiplicador): 2 → 3x; 5 → 6x; 10 → 15x; 20 → 40x; 35 → 120x; 50 → 400x; 75 → 1,5K; 100 → 6K; 150 → 25K; 250 → 100K; 350 → 350K; 500 → 1M. Deve ficar fácil de alterar: uma lista em src/shared/config/Balance.luau, uma linha por pad, conferida ao carregar; a ordem da lista corresponde a TrainingPad_01, _02... do mapa.
 - Decisão (05/12/2026): o servidor decide em qual pad o jogador está, pela posição do personagem (o cliente nunca informa isso). Só um pad ativo por vez; pad bloqueado não dá bônus. Clique = base × Rebirth × Pad.
+- Decisão (07/12/2026), substitui o que conflitar acima: o pad TAMBÉM gera Power de forma passiva enquanto o jogador está em cima dele, a 3 vezes por segundo (src/shared/config/Balance.luau, padPassive), cada vez valendo um clique naquele pad (base × Rebirth × Pad). Soma com os cliques à mão e com os auto-clickers.
+- Pendência (07/12/2026): o ganho passivo dos pads precisa de algum feedback visual (hoje o número só sobe). A definir na etapa de visual dos pads, sem poluir mais a tela.
 - Decisão (05/12/2026), testes: durante o desenvolvimento, pads de teste criados só na memória do Play no Studio (nada salvo, mapa intocado); a validação final no mapa real exige publicar uma cópia do mapa na experiência de teste (Brainrot - Dev Test), porque os dados do jogador precisam de DataStore.
 
 ======================================================================
@@ -421,6 +423,7 @@ AUTO-CLICKER
 - A frequência dos ataques/cliques deverá ser validada pelo servidor durante a implementação, sem confiar cegamente em valores enviados pelo cliente.
 - Decisões (05/12/2026): os dois auto-clickers entram na fase 3. Quem roda é o servidor (ritmo exato, 3/s e 20/s, em src/shared/config/Balance.luau); cada clique automático vale o mesmo que um clique à mão. Somam com os cliques manuais. Só um roda por vez. Ambos voltam para OFF toda vez que o jogador entra (o estado não é salvo). O OP (20 Hz) foi implementado já, SEM paywall: liberado para todos até a fase de monetização (src/server/platform/Entitlements.luau); isso precisa virar uma checagem real de Game Pass antes de o jogo ser público.
 - Decisão (07/12/2026), visual: os cliques automáticos aparecem como cliques de verdade (+N e faíscas), em pontos variados da área central da tela, sem som. Sabe-se que isso polui um pouco a tela; fica assim por ora e será revisto no acabamento visual.
+- Decisão (07/12/2026): o auto-clicker gratuito passa para 4 cliques por segundo (o OP continua em 20).
 - Questão para depois (fase 7 ou 8): o Roblox desconecta quem fica 20 minutos sem nenhuma entrada, mesmo com o auto-clicker ligado; para ficar parado ganhando Power isso vai importar.
 
 AUTO REBIRTH

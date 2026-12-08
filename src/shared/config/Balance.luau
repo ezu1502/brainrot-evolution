@@ -29,6 +29,17 @@
 	                    Rebirth (later) will turn it into (n + m)^k, every
 	                    Super Rebirth raising m (today m = 1)
 
+	trainingPads  one row per Training Pad, in order (row 1 is TrainingPad_01,
+	              Index 1 in the map): the Rebirths that unlock it and the
+	              multiplier of a click made while standing on it. Both must
+	              grow from row to row. A 13th pad is a new row plus a pad in
+	              the map.
+
+	padPassive
+	  perSecond     clicks per second a Training Pad makes by itself while the
+	                player stands on it (worth a click on that pad; adds to
+	                hand clicks and auto-clickers)
+
 	autoClick
 	  free.perSecond  clicks per second of the free auto-clicker
 	  op.perSecond    clicks per second of the OP auto-clicker (paid later)
@@ -53,8 +64,23 @@ return table.freeze({
 		levelsPerRebirth = 5,
 		multiplier = table.freeze({ k = 1 }),
 	}),
+	trainingPads = table.freeze({
+		table.freeze({ rebirths = 2, multiplier = 3 }), -- 01
+		table.freeze({ rebirths = 5, multiplier = 6 }), -- 02
+		table.freeze({ rebirths = 10, multiplier = 15 }), -- 03
+		table.freeze({ rebirths = 20, multiplier = 40 }), -- 04
+		table.freeze({ rebirths = 35, multiplier = 120 }), -- 05
+		table.freeze({ rebirths = 50, multiplier = 400 }), -- 06
+		table.freeze({ rebirths = 75, multiplier = 1500 }), -- 07
+		table.freeze({ rebirths = 100, multiplier = 6000 }), -- 08
+		table.freeze({ rebirths = 150, multiplier = 25000 }), -- 09
+		table.freeze({ rebirths = 250, multiplier = 100000 }), -- 10
+		table.freeze({ rebirths = 350, multiplier = 350000 }), -- 11
+		table.freeze({ rebirths = 500, multiplier = 1000000 }), -- 12
+	}),
+	padPassive = table.freeze({ perSecond = 3 }),
 	autoClick = table.freeze({
-		free = table.freeze({ perSecond = 3 }),
+		free = table.freeze({ perSecond = 4 }),
 		op = table.freeze({ perSecond = 20 }),
 	}),
 	click = table.freeze({

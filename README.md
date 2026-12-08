@@ -21,9 +21,9 @@ Phase 3, etapa por etapa:
 |---|---|
 | 1. Rebirth no servidor (dados v3, `k` explícito) | Commit `5634c4f` |
 | 2. Painel de Rebirth e valores reais na HUD | Commit `3db49c3` |
-| 3. Auto-clickers (gratuito 3/s, OP 20/s, rodados pelo servidor) | Commit local, revisada pelo usuário (261 de 261) |
-| 4. Training Pads no servidor (tabela em `Balance`, pads de teste no Play) | Próxima |
-| 5. Pads no cliente (placas, pad ativo, multiplicador no chip) | A fazer |
+| 3. Auto-clickers (gratuito 4/s, OP 20/s, rodados pelo servidor) | Commit local, revisada pelo usuário (261 de 261) |
+| 4. Training Pads no servidor (tabela em `Balance`, pads de teste no Play) | Commit local, aprovada pelo usuário (274 de 274) |
+| 5. Pads no cliente (placas, pad ativo, **feedback visual do ganho passivo**) | Próxima |
 | 6. Bolhas 2D na camada da HUD (sorteio e validação no servidor) | A fazer |
 | 7. Validação no mapa real (cópia do mapa publicada na Dev Test) | A fazer |
 
@@ -33,7 +33,8 @@ de cada etapa estão na especificação (seções 15, 16, 22, 27 e 28, marcadas
 "Decisão (05/12/2026)").
 
 **Pendências conhecidas:** o OP Auto está liberado sem compra até a fase de
-monetização (`server/platform/Entitlements.luau`); os efeitos dos cliques
+monetização (`server/platform/Entitlements.luau`); **o ganho passivo dos pads
+precisa de algum feedback visual** (pedido em 07/12/2026); os efeitos dos cliques
 automáticos poluem um pouco a tela (mantidos assim por decisão de 07/12/2026,
 a rever no acabamento); ícones em emoji e sons são
 provisórios; o mapa (`brainrot-map.rbxl`) tem alterações locais que nunca entram
@@ -221,7 +222,7 @@ Cadeia: `ClickInput` → `ClickLimiter` → `Net.send("Click")` →
 
 ### Auto-clickers (`server/features/AutoClick`, `client/features/AutoClicking`)
 
-- **Quem roda é o servidor:** com o modo `free` (3 cliques/s) ou `op` (20/s),
+- **Quem roda é o servidor:** com o modo `free` (4 cliques/s; era 3 até 07/12/2026) ou `op` (20/s),
   ele soma cliques no ritmo exato (`shared/core/Pacer`, que carrega a fração
   entre quadros e limita a 1 s o que vira clique depois de um travamento). Cada
   clique automático vale o mesmo que um clique à mão (`Stats.clickGain`), com o
@@ -251,6 +252,38 @@ Cadeia: `ClickInput` → `ClickLimiter` → `Net.send("Click")` →
 > todos**, sem compra (`server/platform/Entitlements.luau`, tabela
 > `FREE_FOR_TESTING`). Na fase de monetização ele vira uma checagem real de
 > Game Pass, e essa tabela precisa ficar vazia.
+
+### Training Pads (`shared/rules/Pads`, `server/features/TrainingPads`)
+
+- **A tabela** está em `Balance.trainingPads`: uma linha por pad, na ordem (a
+  linha 1 é o pad com `Index` 1 no mapa), com os Rebirths exigidos e o
+  multiplicador. As duas colunas precisam crescer; um erro de digitação impede
+  o jogo de iniciar, com o motivo no Output. Um 13º pad é uma linha e um pad.
+- **O servidor decide o pad ativo** pela posição do personagem (~10 vezes por
+  segundo), testando a caixa `PadZone` de cada modelo com a etiqueta
+  `TrainingPad` (`platform/WorldPads`). Só um ativo; bloqueado não conta; não é
+  salvo. O cliente recebe `PadState { pad }` quando muda.
+- **Passivo:** em cima de um pad ativo o jogador também ganha Power sem fazer
+  nada, `Balance.padPassive.perSecond` = 3 vezes por segundo, cada vez valendo
+  um clique naquele pad. Soma com os cliques à mão e os auto-clickers. Na tela
+  o número sobe sozinho, sem "+N" nem faíscas. **PENDENTE (pedido em
+  07/12/2026):** dar algum feedback visual a esse ganho (previsto para a etapa
+  5), cuidando para não poluir mais a tela.
+- **Clique = base × Rebirth × Pad**, à mão e automático. A regra está no
+  `Stats.clickMultiplier(data, pad)`, a mesma no servidor e na previsão.
+- No Roblox o próprio cliente move o personagem: um trapaceiro poderia se
+  teletransportar para um pad, mas só os já liberados contam.
+- **Pads de teste** (para places sem o mapa), só durante o Play, na Command
+  Bar do **servidor**:
+
+  ```lua
+  require(game.ServerStorage.UnitTest.Fixtures.TrainingPads).run()
+  ```
+
+  Cria os pads 1 a 3 perto do spawn; somem no Stop e nada é salvo.
+- Validado em 07/12/2026 na experiência de teste (4 Rebirths, x5): no pad 1 o
+  chip foi a x15, 2 cliques somaram 30 e o Auto Click deu 45/s; no pad 2
+  (bloqueado) e fora dos pads voltou a x5.
 
 ### Ciclo de dia e noite (`shared/world/DayCycle`, `client/world/DayNight`)
 

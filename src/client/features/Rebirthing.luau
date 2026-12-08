@@ -49,7 +49,7 @@ local function render()
 	end
 	Hud.setText("rebirths", NumberFormat.short(BigNum.fromNumber(view.rebirths)))
 	Hud.setText("rebirth.badge", RebirthView.percentText(view.progress))
-	Hud.setText("multiplier", "x" .. NumberFormat.short(Stats.clickMultiplier(shown.data)))
+	Hud.setText("multiplier", "x" .. NumberFormat.short(Stats.clickMultiplier(shown.data, shown.pad)))
 	RebirthPanel.show(view, waitingFrom ~= nil)
 end
 

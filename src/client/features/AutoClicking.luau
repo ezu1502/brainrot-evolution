@@ -1,6 +1,9 @@
 --!strict
 --[[
-	The auto-clickers on the client. The server runs them (features/AutoClick);
+	The automatic clicks on the client: the auto-clickers and the passive
+	clicks of a Training Pad.
+
+	The auto-clickers. The server runs them (features/AutoClick);
 	here the HUD buttons ask for a mode and the client shows the clicks at the
 	same pace (Clicking.autoClick), so the Power rises smoothly instead of in
 	jumps when the server's updates arrive.
@@ -20,6 +23,7 @@ local Pacer = require(ReplicatedStorage.Shared.core.Pacer)
 local Balance = require(ReplicatedStorage.Shared.config.Balance)
 local Labels = require(ReplicatedStorage.Shared.content.Labels)
 local Net = require(script.Parent.Parent.platform.Net)
+local ShownState = require(script.Parent.Parent.state.ShownState)
 local Hud = require(script.Parent.Parent.ui.Hud)
 local Clicking = require(script.Parent.Clicking)
 
@@ -93,7 +97,17 @@ function AutoClicking.start()
 	opButton.Activated:Connect(function()
 		request("op")
 	end)
+	-- The pad's own clicks, shown at the server's pace while on one.
+	local padPacer = Pacer.new(Balance.padPassive.perSecond, MAX_STEP)
 	RunService.Heartbeat:Connect(function(dt: number)
+		local shown = ShownState.current()
+		if shown and shown.pad then
+			for _ = 1, padPacer.step(dt) do
+				Clicking.passiveClick()
+			end
+		else
+			padPacer.reset()
+		end
 		local current = pacer
 		if current then
 			for _ = 1, current.step(dt) do

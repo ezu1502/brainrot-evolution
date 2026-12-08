@@ -11,11 +11,39 @@ local Click = require(script.Parent.features.Click)
 local Rebirth = require(script.Parent.features.Rebirth)
 local AutoClick = require(script.Parent.features.AutoClick)
 local Entitlements = require(script.Parent.platform.Entitlements)
+local TrainingPads = require(script.Parent.features.TrainingPads)
+local WorldPads = require(script.Parent.platform.WorldPads)
+
+local function onHeartbeat(callback: (dt: number) -> ())
+	RunService.Heartbeat:Connect(callback)
+end
+
+local function onPlayerLeft(callback: (player: Player) -> ())
+	Players.PlayerRemoving:Connect(function(player: Player)
+		callback(player)
+	end)
+end
+
+local trainingPads = TrainingPads.new({
+	net = Net,
+	playerData = PlayerDataService,
+	pads = function()
+		return WorldPads.zones()
+	end,
+	players = function()
+		return Players:GetPlayers()
+	end,
+	positionOf = WorldPads.positionOf,
+	onHeartbeat = onHeartbeat,
+	onPlayerLeft = onPlayerLeft,
+})
+local activePad = trainingPads.activeOf
 
 local modules: { Bootstrap.Entry } = {
 	{ name = "Net", module = Net :: any },
 	{ name = "PlayerData", module = PlayerDataService :: any },
-	{ name = "Click", module = Click.new({ net = Net, playerData = PlayerDataService }) :: any },
+	{ name = "TrainingPads", module = trainingPads :: any },
+	{ name = "Click", module = Click.new({ net = Net, playerData = PlayerDataService, activePad = activePad }) :: any },
 	{ name = "Rebirth", module = Rebirth.new({ net = Net, playerData = PlayerDataService }) :: any },
 	{
 		name = "AutoClick",
@@ -23,14 +51,9 @@ local modules: { Bootstrap.Entry } = {
 			net = Net,
 			playerData = PlayerDataService,
 			entitlements = Entitlements,
-			onHeartbeat = function(callback)
-				RunService.Heartbeat:Connect(callback)
-			end,
-			onPlayerLeft = function(callback)
-				Players.PlayerRemoving:Connect(function(player: Player)
-					callback(player)
-				end)
-			end,
+			onHeartbeat = onHeartbeat,
+			onPlayerLeft = onPlayerLeft,
+			activePad = activePad,
 		}) :: any,
 	},
 }

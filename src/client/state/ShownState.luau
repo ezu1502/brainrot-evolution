@@ -18,6 +18,7 @@ export type Shown = {
 	power: BigNum.BigNum?, -- nil until the first data arrives
 	data: any?, -- the server's data (read-only)
 	status: string?, -- the server's status: "ready", "loading", "paused"...
+	pad: number?, -- the Training Pad the player is on, as the server says
 }
 
 local ShownState = {}

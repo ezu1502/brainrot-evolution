@@ -12,13 +12,14 @@
 	  Stats.setPower(data, power)    stores a Power into (a draft of) the data
 	  Stats.rebirthsOf(data)         Rebirths done so far
 	  Stats.setRebirths(data, count) stores the Rebirth count
-	  Stats.clickMultiplier(data)    everything a click is multiplied by
-	                                 (today the Rebirth multiplier)
-	  Stats.clickGain(data)          Power earned by one click:
+	  Stats.clickMultiplier(data, pad?)  everything a click is multiplied by:
+	                                 Rebirth x the Training Pad the player is
+	                                 on (a locked pad counts as none)
+	  Stats.clickGain(data, pad?)    Power earned by one click:
 	                                 base x clickMultiplier
 
-	Multipliers of later phases (pads, pets...) join clickMultiplier; its
-	callers do not change.
+	The pad is not part of the data (it is where the player is standing), so it
+	is passed in. Multipliers of later phases (pets...) join clickMultiplier.
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -26,6 +27,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local BigNum = require(ReplicatedStorage.Shared.core.BigNum)
 local Balance = require(ReplicatedStorage.Shared.config.Balance)
 local Rebirth = require(script.Parent.Rebirth)
+local Pads = require(script.Parent.Pads)
 
 type BigNum = BigNum.BigNum
 
@@ -60,12 +62,13 @@ function Stats.setRebirths(data: any, rebirths: number)
 	data.stats.rebirths = rebirths
 end
 
-function Stats.clickMultiplier(data: any): BigNum
-	return Rebirth.default.multiplierOf(Stats.rebirthsOf(data))
+function Stats.clickMultiplier(data: any, pad: number?): BigNum
+	local rebirths = Stats.rebirthsOf(data)
+	return BigNum.mul(Rebirth.default.multiplierOf(rebirths), Pads.default.multiplierFor(pad, rebirths))
 end
 
-function Stats.clickGain(data: any): BigNum
-	return BigNum.mul(BASE_CLICK_GAIN, Stats.clickMultiplier(data))
+function Stats.clickGain(data: any, pad: number?): BigNum
+	return BigNum.mul(BASE_CLICK_GAIN, Stats.clickMultiplier(data, pad))
 end
 
 return table.freeze(Stats)

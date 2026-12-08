@@ -18,6 +18,7 @@
 	  entitlements   { has(player, name) -> boolean }
 	  onHeartbeat    (callback(dt)) -> ()  called every frame
 	  onPlayerLeft   (callback(player)) -> ()
+	  activePad      (player) -> pad number?  where the player stands (optional)
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -42,6 +43,7 @@ export type Dependencies = {
 	},
 	read onHeartbeat: (callback: (dt: number) -> ()) -> (),
 	read onPlayerLeft: (callback: (player: Player) -> ()) -> (),
+	read activePad: ((player: Player) -> number?)?,
 }
 
 -- After a stall, at most this much time is turned into clicks at once.
@@ -62,6 +64,10 @@ end
 
 function AutoClick.new(dependencies: Dependencies)
 	local playerData = dependencies.playerData
+	local activePad: (player: Player) -> number? = dependencies.activePad
+		or function(_player: Player): number?
+			return nil
+		end
 	local entitlements = dependencies.entitlements
 	-- Only players with a mode on are here.
 	local running: { [Player]: { mode: Mode, pacer: Pacer.Pacer } } = {}
@@ -108,8 +114,9 @@ function AutoClick.new(dependencies: Dependencies)
 			if due > 0 then
 				-- One update for all the clicks due now. Refused (not ready):
 				-- they are simply lost, like hand clicks.
+				local pad = activePad(player)
 				playerData.update(player, function(draft: any)
-					local gain = BigNum.mul(Stats.clickGain(draft), BigNum.fromNumber(due))
+					local gain = BigNum.mul(Stats.clickGain(draft, pad), BigNum.fromNumber(due))
 					Stats.setPower(draft, BigNum.add(Stats.powerOf(draft), gain))
 				end)
 			end

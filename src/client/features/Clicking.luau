@@ -34,6 +34,8 @@ local prediction = ClickPrediction.new(os.clock, PREDICTION_TTL)
 local limiter = ClickLimiter.new(os.clock)
 local levels = LevelTracker.new()
 local current: Replica.State? = nil
+-- The Training Pad the server says the player is on (nil: none).
+local activePad: number? = nil
 
 local function render()
 	local shown = prediction.shown()
@@ -44,6 +46,7 @@ local function render()
 		power = shown,
 		data = if state then state.data else nil,
 		status = if state then state.status else nil,
+		pad = activePad,
 	})
 	if not shown then
 		levels.reset()
@@ -75,7 +78,7 @@ local function onClick(position: Vector2)
 		return
 	end
 	Net.send("Click")
-	local gain = Stats.clickGain(state.data)
+	local gain = Stats.clickGain(state.data, activePad)
 	prediction.predict(gain)
 	ClickFeedback.gain(position, gain)
 	PowerHud.punch()
@@ -90,14 +93,29 @@ function Clicking.autoClick()
 	if not state or state.status ~= "ready" or not state.data then
 		return
 	end
-	local gain = Stats.clickGain(state.data)
+	local gain = Stats.clickGain(state.data, activePad)
 	prediction.predict(gain)
 	ClickFeedback.autoClick(gain)
 	PowerHud.punch()
 	render()
 end
 
+-- A passive click of the pad the player is on (the server credits it): the
+-- number rises early, with no effects.
+function Clicking.passiveClick()
+	local state = current
+	if not state or state.status ~= "ready" or not state.data then
+		return
+	end
+	prediction.predict(Stats.clickGain(state.data, activePad))
+	render()
+end
+
 function Clicking.init()
+	Net.on("PadState", function(padState: any)
+		activePad = if type(padState) == "table" and type(padState.pad) == "number" then padState.pad else nil
+		render()
+	end)
 	Replica.subscribe(onState)
 end
 
