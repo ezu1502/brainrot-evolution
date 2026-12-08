@@ -1,0 +1,241 @@
+# Brainrot Evolution — relatório de continuidade
+
+Escrito em 08/12/2026 para uma nova sessão de trabalho. Resume o que foi feito,
+como trabalhamos e onde paramos. O detalhe de cada sistema está no
+[README.md](README.md); as regras do jogo, na
+[especificação](brainrot_evolution_scope.txt).
+
+---
+
+## 1. O projeto
+
+Jogo de progressão/clicker no Roblox, temática Brainrot. Luau com `--!strict`,
+sincronizado por Rojo 7.7.1 (via `rokit`).
+
+| Item | Valor |
+|---|---|
+| Branch de trabalho | `fases-0-1` (a `main` ainda está no primeiro commit) |
+| Experiência de teste | `Brainrot - Dev Test` (universo `10780131646`, privada) |
+| Mapa aprovado | `map/brainrot-world.rbxl` (12 Training Pads, sem scripts) |
+| Arquivo antigo | `brainrot-map.rbxl`: **não usar, não restaurar, não commitar** (aparece sempre como modificado; SHA-256 começa com `77421ac3`) |
+
+Desde 08/12 a Dev Test tem uma **cópia do mapa publicada nela**. A cópia não
+acompanha o arquivo: se o mapa mudar, é preciso publicar de novo.
+
+## 2. Onde paramos
+
+- **Fases 0, 1, 2 e 3 concluídas.** Último estado de código: tag
+  `phase-3-completed` (`ea6519f`), no GitHub.
+- **Três commits só locais:** `b5e1059` (README), a correção dos botões de
+  auto-clicker e a documentação da Phase 4. Push pendente.
+- Suíte: **316 de 316** em 08/12, com a correção dos botões.
+- **Phase 4** (estágios e combate) **planejada, nada implementado**: plano,
+  decisões e pontos a confirmar em [PLANO_FASE_4.md](PLANO_FASE_4.md). O usuário
+  pretende conduzi-la com o Opus. Não começar sem autorização.
+- **Correção dos botões de auto-clicker** (`client/input/LatestSender`): testada
+  na suíte e em Play (rajadas de 15 toques, servidor e botão iguais).
+
+## 3. Como o usuário quer trabalhar
+
+Estas regras vieram do próprio usuário ao longo do trabalho.
+
+- **Perguntar antes de todo commit**, inclusive local. **Push e tag** precisam
+  de autorização própria e explícita.
+- **Uma etapa por vez:** implementar, testar, apresentar o resultado e esperar
+  aprovação. Não começar fase ou etapa sem autorização.
+- Antes de uma etapa nova, ele costuma pedir **o plano explicado**, sem mudar
+  nada. "Analisa, não implementa" significa só analisar.
+- **Interface:** desenhar no canvas, aprovar e só então implementar. Escrever de
+  forma que dê para mudar e polir depois sem grande refatoração.
+- **Polimento visual só depois que a lógica inteira do jogo estiver pronta**
+  (decidido em 08/12/2026).
+- Textos do jogo **em inglês**; conversa em **português**.
+- **Documentar** decisões e pendências (README e especificação, marcadas
+  "Decisão (data)").
+- Se o Studio dele estiver em Play, **pedir para apertar Stop**, não parar por
+  conta própria.
+- **Nunca** usar `save_place`; mapas ele salva com Ctrl+S. Nunca salvar scripts
+  sincronizados pelo Rojo dentro de um arquivo de mapa.
+- `references/` é só inspiração e **nunca é versionada**.
+- Testes com dados reais só na Dev Test.
+
+## 4. Como retomar e testar
+
+1. Rodar o Rojo na raiz: `~/.rokit/bin/rojo.exe serve default.project.json --port 34872`
+   (estava desligado ao fim da última sessão).
+2. O usuário abre a Dev Test no Studio, conecta o plugin e clica em **Accept**.
+3. Suíte, em modo de edição: `require(game.ServerStorage.UnitTest.RunIsolated)()`
+   (cerca de 40 s).
+4. Análise de tipos: `luau-lsp analyze` com `--flag:LuauSolverV2=true`, as
+   definições do Roblox e um sourcemap gerado por
+   `rojo sourcemap default.project.json --include-non-scripts` (num arquivo
+   temporário). O README (seção Testes) detalha.
+
+Comandos úteis (Command Bar do Studio):
+
+```lua
+-- Pads de teste, só em place SEM o mapa, durante o Play, lado do servidor:
+require(game.ServerStorage.UnitTest.Fixtures.TrainingPads).run()
+
+-- Zerar os próprios dados na Dev Test, com o Play PARADO:
+assert(game.GameId == 10780131646, "wrong experience")
+assert(not game:GetService("RunService"):IsRunning(), "stop Play first")
+local key = "player_" .. game:GetService("StudioService"):GetUserId()
+game:GetService("DataStoreService"):GetDataStore("PlayerData"):RemoveAsync(key)
+print("data reset:", key)
+```
+
+## 5. O que foi feito
+
+### Antes desta sessão
+- **Fases 0 e 1** (30/11 a 04/12): base, dados do jogador com trava de sessão,
+  pausa quando não salva, migrações, rede com limites. Persistência real
+  validada na Dev Test (6 cenários).
+- **Mapa e identidade visual:** praça, 12 Training Pads, Return Pads, ciclo de
+  dia e noite.
+
+### Phase 2: clique, Stats e feedback (04 a 05/12)
+| Commit | Entrega |
+|---|---|
+| `cec0a67`, `16df903` | Curva de Level (base 65, +15%/Level); Level é só leitura do Power |
+| `4c3f497` | Dados v2 com `stats.power` |
+| `478bee5` | Clique no servidor, limite de 20/s |
+| `2ff88fd` | Envio do estado ao cliente em ritmo controlado |
+| `8c5bf12`, `fb082ca` | Clique no cliente com previsão, efeitos, Level discreto |
+| `f87cde4` | HUD completa (botões sem função ainda) — tag `phase-2-completed` |
+
+### Phase 3: Rebirth, auto-clickers, pads e bolhas (05 a 08/12)
+| Commit | Entrega |
+|---|---|
+| `95982aa` | Três avisos de tipos nos testes |
+| `5634c4f` | Rebirth no servidor, `k` explícito, dados v3 |
+| `3db49c3` | Painel de Rebirth e valores reais na HUD |
+| `a9707ba` | Auto-clickers (gratuito e OP), rodados pelo servidor |
+| `e99de0f` | Training Pads no servidor, com Power passivo |
+| `b72627c` | Segurança: erro de um jogador não para os outros; OP grátis só na Dev Test |
+| `d926be0` | Visual dos pads (texto flutuante, pulso, faíscas, "+N/s") |
+| `1bde8e6` | Bolhas: regras e servidor; estado do cliente em `PlayerStats` |
+| `817f4ab` | Bolhas na tela |
+| `ea6519f` | Validação no mapa real; melhor pad dourado com BEST; textos sobrepostos apagam — tag `phase-3-completed` |
+| `b5e1059` | README: Phase 3 concluída (**sem push**) |
+
+## 6. Como o jogo funciona hoje (números em `Balance`)
+
+- **Level:** do 0 em diante; o primeiro custa 65 Power, cada um 15% a mais.
+- **Rebirth:** o n-ésimo exige Level 5n; zera o Power; multiplicador
+  `(n + 1)^k` com `k = 1`; um por vez. Painel de confirmação na HUD.
+- **Clique:** 1 Power × Rebirth × Pad. Limite de 20/s (pico de 25).
+- **Auto-clickers:** gratuito 4/s, OP 20/s; somam com o clique à mão; um por vez;
+  voltam para OFF ao entrar.
+- **Training Pads:** 12, de 2 Rebirths (x3) a 500 Rebirths (x1M). O servidor
+  decide pela posição. Em cima, **3 ganhos passivos por segundo**.
+- **Visual dos pads:** "X3 POWER" / "2 Rebirths" (brilho verde ou vermelho);
+  melhor pad liberado dourado com **BEST**; texto de trás apaga quando se
+  sobrepõe; pulso e faíscas no pad ativo.
+- **Bolhas** (só em pad): sorteio a cada 1 s (x2 10%, x3 5%, x5 2,5%, x10 1%),
+  máximo 3, duram 5,5 s, ao menos uma a cada 10 s; estouram no clique. O
+  auto-clicker não as estoura.
+
+## 7. Mapa do código
+
+```
+shared/  config/Balance (só números)   content/Labels (textos)
+         core/ BigNum NumberFormat Bootstrap Pacer
+         net/Contract (todos os remotes)
+         rules/ Curves Progression Rebirth Stats Pads Bubbles
+         world/DayCycle
+server/  platform/ Net InboundGate PlayerData/* WorldPads PerPlayer Entitlements
+         features/ Click Rebirth AutoClick TrainingPads Bubbles
+client/  platform/ Net Replica          input/ ClickInput ClickLimiter LatestSender
+         state/ PlayerStats ClickPrediction ShownState LevelTracker
+                RebirthView PadView
+         features/ Clicking AutoClicking Rebirthing StatsHud Bubbling
+         ui/ Theme Widgets HudLayout Hud PowerHud ClickFeedback PanelHost
+             RebirthPanel BubbleLayer DataGate
+         world/ DayNight PadVisuals
+```
+
+**Princípios:**
+- O servidor decide tudo; o cliente só manda intenções e prevê o resultado.
+- Quanto vale um clique mora só em `Stats` (`clickMultiplier`, `addClicks`).
+- Features do servidor recebem dependências injetadas (testáveis sem o jogo).
+- No cliente, só `PlayerStats` publica o `ShownState`; as telas leem dele.
+- Aparência no `Theme`, peças no `Widgets`, disposição no `HudLayout`.
+- Um menu novo abre pelo `PanelHost`; um botão da HUD se acha por
+  `Hud.button(id)`.
+
+**Dados (versão 3):** `meta.createdAt`, `meta.sessionCount`, `stats.power`
+(texto do BigNum), `stats.rebirths`. Campo novo: subir `Schema.VERSION` e
+escrever a migração.
+
+**Remotes:** do cliente: `RequestSync`, `RetryLoad`, `Click`, `Rebirth`,
+`SetAutoClick(modo)`, `CollectBubble(id)`. Do servidor: `PlayerState`,
+`AutoClickState`, `PadState`, `BubbleSpawned`, `BubblesCleared`. Remote novo
+também entra na lista do `InboundGate_Test`.
+
+## 8. Pendências
+
+**Para o polimento (depois da lógica pronta):**
+- Pad em que o jogador está emitindo **luz de verdade**, bonito à noite.
+- **Fade in e fade out** das bolhas.
+- Ícones em emoji, sons provisórios, estilo da HUD.
+- Efeitos dos auto-clicks poluem um pouco a tela (aceito por ora).
+- Ideias não aplicadas: STAGES e Rewards/Quests/Settings na barra do topo (há um
+  rascunho do STAGES em `brainrot-backups/codigo/2026-12-07_ideia-stages-na-barra`,
+  na pasta de documentos do OneDrive; nunca rodou no jogo).
+
+**A decidir:**
+- Como estourar bolhas no controle (combinação de botões ou R3). Não implementar
+  ainda.
+- Super Rebirth: `(n + m)^k`, cada um aumenta `m` (TODO em `rules/Rebirth`);
+  falta quanto `m` sobe, o requisito e o que reseta.
+
+**Não conferido na tela:** a regra "o BEST ganha" quando o texto dele e o do pad
+atual se sobrepõem (passa nos testes; o texto da frente fica 55% visível e pode
+ainda encobrir um pouco).
+
+**Por fase futura:**
+- OP Auto é grátis **só na Dev Test**; virar compra real (Phase 8).
+- Skip Rebirth e Auto Rebirth: botões sem ação (Phase 8).
+- O Roblox desconecta após 20 min sem entrada, mesmo com auto-click (Phase 7/8).
+
+## 9. Riscos conhecidos (da revisão de 07/12)
+
+| Risco | Quando resolver |
+|---|---|
+| Cada mudança copia, valida e reenvia **todos** os dados. Medido: com 100 pets, 349 ms de CPU por segundo (30 jogadores); com 500, inviável | **Etapa própria antes da Phase 6 (pets)** |
+| O clique à mão aceita 20/s, o mesmo do OP: um script teria o OP de graça | Antes de vender o OP |
+| Compra com Robux precisa confirmar o salvamento antes de aceitar | Phase 8 |
+| A posição do personagem não é confiável (teletransporte) | **Phase 4** (troféus e combate) |
+| Nada testado no celular | Antes de publicar |
+
+## 10. Armadilhas já descobertas
+
+- **Pastas arrastadas sem querer no editor** quebram o projeto (em 08/12 `ui`
+  foi parar em `world/`): confira `git status` ao começar uma sessão.
+- Ferramenta de mouse do Studio e `AbsolutePosition` usam coordenadas **abaixo
+  da barra do topo**: não somar os 58 px.
+- `require` pela ferramenta de execução cria **outra cópia** do módulo: não dá
+  para ler o estado vivo assim (use remotes, HUD ou DataStore).
+- Escrita no DataStore pela ferramenta é recusada: o usuário roda na Command Bar.
+- Capturas de tela não pegam animações rápidas e às vezes não desenham
+  `BillboardGui`.
+- `ExtentsOffsetWorldSpace` é em frações da peça; para studs use
+  `StudsOffsetWorldSpace`.
+- A espessura de `UIStroke` é fixa em pixels (não encolhe com a distância).
+- A fonte Gotham não tem setas (`▸ ◀ →`): aparecem como quadrados.
+- Publicar por cima de um place aberto em outra janela falha (sessão de Team
+  Create): feche a janela antes.
+- Testes de tempo: usar passos exatos em binário (1/64 s); loops longos precisam
+  de `task.wait()`.
+
+## 11. Referências
+
+- Canvas dos desenhos (privado):
+  https://claude.ai/artifact/7ZfRmgonaM6yTNhbF8n1wp — quadros 1–3 clique, 4 HUD,
+  5–6 painel de Rebirth, 7–8 bolhas. Reler os arquivos do canvas antes de editar.
+- `references/` (só no computador): imagens de inspiração da interface.
+- Especificação para a Phase 4: seções **3** (estágios, combate e resgate),
+  **24** (troféus por estágio) e **25** (inimigos, bosses e mundos).
+- Plano de fases: 4 estágios e combate, 5 economia de troféus, 6 coleções
+  aleatórias, 7 retenção, 8 monetização, 9 rankings, social e polimento.

@@ -106,7 +106,10 @@ JORNADA
 - Usar um Return Pad encerra a jornada e resgata os troféus pendentes.
 - Morrer encerra a jornada e descarta os troféus pendentes.
 - Desconectar durante uma jornada não concede os troféus pendentes.
-- PENDENTE: como o jogador inicia deliberadamente uma nova tentativa; se vencer de novo o mesmo Stage na mesma jornada soma troféus outra vez; o que acontece com a jornada quando o jogador volta a pé até a praça a partir de um Stage posterior ao 1.
+- Decisão (08/12/2026): uma horda vencida só volta na próxima jornada, então o mesmo Stage não soma troféus duas vezes na mesma jornada.
+- Decisão (08/12/2026): só o Return Pad resgata troféus; voltar a pé até a praça os perde.
+- Decisão (08/12/2026): não é possível fazer Rebirth durante uma jornada; os botões Rebirth e STAGES ficam bloqueados enquanto ela durar.
+- Decisão (08/12/2026): até haver monetização, os Return Pads 2x e 10x são liberados só na experiência de teste.
 
 TELEPORTE A ESTÁGIOS
 - O jogador pode se teleportar gratuitamente para qualquer Stage anterior ao último que concluiu. Exemplo: quem concluiu o Stage 30 pode escolher qualquer Stage entre o 1 e o 29.
@@ -121,6 +124,24 @@ COMBATE
 - Fórmula básica discutida: dano = Power × Damage Multiplier.
 - O jogador terá atributos que podem modificar o combate.
 - Não foram definidas habilidades especiais, esquivas ou outros sistemas de combate até agora.
+- Decisão (08/12/2026), substitui o que conflitar acima: o ataque é em área, como um golpe corpo a corpo. Botão esquerdo do mouse: golpe simples e rápido. Botão direito, se for viável (a câmera não está necessariamente travada no mouse): golpe pesado, mais lento e mais forte. Cada clique é um golpe, com um tempo de espera entre os golpes, que poderá ser reduzido nos Upgrades.
+- Decisão (08/12/2026): dano = Power × Damage Multiplier, sem dano mínimo (depois de um Rebirth o jogador recupera Power treinando).
+- Decisão (08/12/2026): clicar dentro de um Stage também dá Power, para o jogador sentir que fica mais forte enquanto luta. Deverá haver uma opção nas Settings para desativar isso (documentado; ainda não implementar).
+- Decisão (08/12/2026): enquanto o jogador está no Stage, os inimigos o perseguem; não conseguem sair do Stage. Alguns atacam de perto e outros atiram. Dá para desviar dos projéteis sendo rápido; os golpes corpo a corpo devem ser um pouco mais difíceis de desviar.
+- Decisão (08/12/2026): a vida do jogador começa em 0,7 × o próprio Power (100 de Power = 70 de vida). Max Health também será um Upgrade. Enquanto não estiver atacando, o jogador recupera 15% da vida por segundo.
+- Decisão (08/12/2026): cada Brainrot terá uma habilidade própria, um ataque um pouco mais forte na tecla R (documentado; ainda não implementar).
+- Decisão (08/12/2026): o Stage de boss varia: os bosses mais importantes vêm sozinhos, outros vêm com horda.
+- Decisão (08/12/2026): a dificuldade de cada Stage é medida em Power, não em Rebirths.
+- Decisão (08/12/2026): os inimigos usam formas provisórias nesta fase (os Brainrots entram no polimento) e terão nomes (documentado; ainda não implementar).
+- Decisão (08/12/2026): a vida mínima é 50, para quem tem pouco ou nenhum Power (a regra continua: 100 de Power = 70 de vida).
+- Decisão (08/12/2026): o golpe do botão esquerdo começa com 0,7 s de espera e deve poder ficar bem mais rápido depois: o combate precisa ser prazeroso, e a progressão, longa.
+- Decisão (08/12/2026): o golpe do botão esquerdo sai quando o jogador mandar, a qualquer distância; o golpe do auto-clicker só sai quando há inimigo perto.
+- Decisão (08/12/2026), provisória e fácil de alterar: Power recomendado de 100 no Stage 1, x2,5 a cada Stage. Com o Power recomendado, um inimigo comum cai em cerca de 5 golpes e o jogador aguenta cerca de 10.
+- Decisão (08/12/2026): o mundo 1 (o mapa atual) terá 35 Stages. O Stage 10 é o último apenas por enquanto.
+- Decisão (08/12/2026): o golpe pesado é sempre 3x mais lento que o leve (toma a espera do leve como base, então fica mais rápido junto) e 3,2x mais forte; os dois fatores devem ser fáceis de alterar.
+- Decisão (08/12/2026): todo golpe efetuado interrompe a recuperação de vida, mesmo no vazio; ela começa 1,5 s depois do último golpe (valor fácil de alterar). O auto-clicker só efetua golpe com um inimigo ao alcance.
+- Decisão (08/12/2026): os bosses dos Stages 10, 20 e 30 vêm com horda; o do 35 vem sozinho.
+- Decisão (08/12/2026): o combate é construído nas 10 salas atuais, e o mapa é ampliado para 35 no fim da fase.
 
 ======================================================================
 4. ATRIBUTOS E MULTIPLICADORES
@@ -144,6 +165,7 @@ REGRAS GERAIS
 - Title Luck influencia a chance de conseguir títulos raros.
 - Pet Luck influencia a obtenção de pets raros.
 - Os efeitos e fórmulas de todos os atributos ainda precisam ser especificados.
+- Decisão (08/12/2026): entre os Upgrades haverá a redução do tempo de espera entre golpes e o Max Health.
 
 ======================================================================
 5. PETS
@@ -520,6 +542,7 @@ TOTEM DE FEEDBACK
 - Regra decidida (04/12/2026): o jogador começa no Level 0, e um Rebirth sempre o devolve ao Level 0 (Power zerado). O n-ésimo Rebirth exige o Level 5n, contado a partir do zero: o primeiro no Level 5, o segundo no Level 10, o terceiro no Level 15. O multiplicador de Power do Rebirth (seção 22) compensa a distância maior; ele não deve ser esquecido, mas só será aplicado com o sistema de Rebirth (fase 3).
 - Decisão provisória de balanceamento (04/12/2026), primeira versão: curva exponencial em que cada Level custa 15% a mais que o anterior, começando em 65 Power (do Level 0 para o 1). Do Level 0 ao 5 são 439 Power: cerca de 1 min 13 s clicando ativamente, na referência de 6 cliques por segundo e +1 Power por clique, sem multiplicadores.
 - Essa curva é uma hipótese, não um requisito permanente. Em especial, os Rebirths NÃO precisam ficar exponencialmente mais demorados ao longo do jogo: com só o multiplicador de Rebirth, o tempo de cada Rebirth quase dobra em relação ao anterior, o que deverá ser revisto com dados empíricos (por exemplo, outra forma de curva ou o efeito dos demais multiplicadores). Outros modelos de progressão podem ser experimentados; os parâmetros ficam em src/shared/config/Balance.luau e as formas de curva em src/shared/rules/Curves.luau.
+- Decisão (08/12/2026): a curva fica como está. Os pads altos serão alcançados porque a progressão também terá Titles, Brainrots, Upgrades e Pets multiplicando o Power. Referência para balancear esses sistemas: só com Rebirth e pads, jogando sem parar e sem OP, o pad de 20 Rebirths levaria cerca de 3 dias e o de 35 Rebirths cerca de 65 anos.
 
 ======================================================================
 22. REBIRTH E SUPER REBIRTH — DIREÇÃO ATUALIZADA
@@ -558,6 +581,8 @@ SKIP REBIRTH
 
 - A quantidade de Troféus concedida por estágio deverá aumentar exponencialmente conforme o número do estágio.
 - A curva, os valores iniciais e os parâmetros ainda não foram definidos. Preços e balanceamento geral serão tratados mais adiante, quando houver mais estrutura para avaliar a economia.
+- Decisão (08/12/2026): os troféus começam em 10 no Stage 1 e crescem x1,6 a cada Stage, numa progressão fácil de ajustar. Os números não são definitivos.
+- Decisão (08/12/2026): entre os Upgrades haverá um que aumenta os troféus ganhos por Stage.
 
 ======================================================================
 25. INIMIGOS, BOSSES E MUNDOS
@@ -648,6 +673,7 @@ TOPO DA TELA
 SELETOR DE STAGES
 - O teleporte para Stages é escolhido em um seletor acessível pela HUD. Posição e forma exatas ainda não foram definidas.
 - Durante uma jornada, o seletor bloqueia o teleporte.
+- Ideia (08/12/2026), documentada para depois (não mexer agora): trocar o botão STAGES por um botão de menu comum escrito "Teleport".
 - Dados simples de progressão, especialmente quantidade de Rebirths e Trophies, ficam no canto superior esquerdo. A disposição exata desses indicadores ainda pode ser refinada.
 
 AUTO CLICKERS
