@@ -6,14 +6,15 @@ decisões tomadas, ideias provisórias e pontos em aberto.
 
 ## Andamento
 
-Atualizado em 07/12/2026. Cada etapa é testada, apresentada e só então vai
+Atualizado em 08/12/2026. Cada etapa é testada, apresentada e só então vai
 para um commit local, autorizado um a um; push só com autorização explícita.
 
 | Fase | Estado |
 |---|---|
 | 0 e 1: base, dados do jogador, rede | Concluídas (tag `phase-1-completed`) |
 | 2: ciclo do clique, Stats, feedback, HUD | Concluída (tag `phase-2-completed`, enviada ao GitHub) |
-| 3: Rebirth, auto-clickers, Training Pads, bolhas | **Em andamento** |
+| 3: Rebirth, auto-clickers, Training Pads, bolhas | Concluída em 08/12/2026 (tag `phase-3-completed`, enviada ao GitHub; 311 de 311) |
+| 4: estágios e combate | Próxima: ainda sem plano |
 
 Phase 3, etapa por etapa:
 
@@ -21,17 +22,20 @@ Phase 3, etapa por etapa:
 |---|---|
 | 1. Rebirth no servidor (dados v3, `k` explícito) | Commit `5634c4f` |
 | 2. Painel de Rebirth e valores reais na HUD | Commit `3db49c3` |
-| 3. Auto-clickers (gratuito 4/s, OP 20/s, rodados pelo servidor) | Commit local, revisada pelo usuário (261 de 261) |
-| 4. Training Pads no servidor (tabela em `Balance`, pads de teste no Play) | Commit local, aprovada pelo usuário (274 de 274) |
-| 5. Pads no cliente (texto flutuante, pad ativo, feedback do ganho passivo) | Commit local, aprovada pelo usuário (285 de 285) |
-| 6a. Bolhas: regras e servidor (sorteio, garantia, coleta validada) | Commit local, testada pelo usuário (300 de 300) |
-| 6b. Bolhas: visual na HUD (desenho aprovado, quadros 7 e 8 do canvas) | Commit local, aprovada pelo usuário (306 de 306) |
-| 7. Validação no mapa real (cópia do mapa publicada na Dev Test) | Validado em 08/12/2026, ajustes nos textos dos pads aprovados (commit local) |
+| 3. Auto-clickers (gratuito 4/s, OP 20/s, rodados pelo servidor) | Concluída, revisada pelo usuário (261 de 261) |
+| 4. Training Pads no servidor (tabela em `Balance`, pads de teste no Play) | Concluída, aprovada pelo usuário (274 de 274) |
+| 5. Pads no cliente (texto flutuante, pad ativo, feedback do ganho passivo) | Concluída, aprovada pelo usuário (285 de 285) |
+| 6a. Bolhas: regras e servidor (sorteio, garantia, coleta validada) | Concluída, testada pelo usuário (300 de 300) |
+| 6b. Bolhas: visual na HUD (desenho aprovado, quadros 7 e 8 do canvas) | Concluída, aprovada pelo usuário (306 de 306) |
+| 7. Validação no mapa real (cópia do mapa publicada na Dev Test) | Concluída: validado em 08/12/2026, ajustes nos textos dos pads aprovados (311 de 311) |
 
-Em 08/12/2026 a branch `fases-0-1` foi enviada ao GitHub até a etapa 6b da
-Phase 3 (`817f4ab`); a `main` continua no primeiro commit. As decisões de design
-de cada etapa estão na especificação (seções 15, 16, 22, 27 e 28, marcadas
-"Decisão (05/12/2026)").
+A branch `fases-0-1` e as tags das fases 1 a 3 estão no GitHub; a `main`
+continua no primeiro commit. As decisões de design de cada etapa estão na
+especificação (seções 15, 16, 22, 27 e 28, marcadas "Decisão" com a data).
+
+**Decidido em 08/12/2026:** o polimento visual (luz do pad à noite, fade das
+bolhas, ícones, sons, ideias de interface) fica para **depois que a lógica
+inteira do jogo estiver pronta**.
 
 **Pendências conhecidas:** o OP Auto é liberado sem compra só na experiência
 de teste, até a fase de monetização (`server/platform/Entitlements.luau`); os efeitos dos cliques
