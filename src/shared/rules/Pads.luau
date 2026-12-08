@@ -14,6 +14,7 @@
 	  rules.count                        how many pads there are
 	  rules.requiredRebirths(index)      nil for an unknown pad
 	  rules.isUnlocked(index, rebirths)
+	  rules.bestUnlocked(rebirths)       the highest unlocked pad, or nil
 	  rules.multiplierFor(index?, rebirths) -> BigNum
 
 	  Pads.contains(zone, size, point)   is a point inside a pad's zone box
@@ -30,6 +31,7 @@ export type Rules = {
 	read count: number,
 	read requiredRebirths: (index: number) -> number?,
 	read isUnlocked: (index: number, rebirths: number) -> boolean,
+	read bestUnlocked: (rebirths: number) -> number?,
 	read multiplierFor: (index: number?, rebirths: number) -> BigNum,
 }
 
@@ -94,6 +96,16 @@ function Pads.new(list: any): Rules
 		return needed ~= nil and rebirths >= needed
 	end
 
+	-- Requirements grow from pad to pad, so the last one reached is the best.
+	local function bestUnlocked(rebirths: number): number?
+		for index = #required, 1, -1 do
+			if rebirths >= required[index] then
+				return index
+			end
+		end
+		return nil
+	end
+
 	local function multiplierFor(index: number?, rebirths: number): BigNum
 		if index and isUnlocked(index, rebirths) then
 			return multipliers[index]
@@ -105,6 +117,7 @@ function Pads.new(list: any): Rules
 		count = #required,
 		requiredRebirths = requiredRebirths,
 		isUnlocked = isUnlocked,
+		bestUnlocked = bestUnlocked,
 		multiplierFor = multiplierFor,
 	})
 end

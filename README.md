@@ -26,10 +26,10 @@ Phase 3, etapa por etapa:
 | 5. Pads no cliente (texto flutuante, pad ativo, feedback do ganho passivo) | Commit local, aprovada pelo usuário (285 de 285) |
 | 6a. Bolhas: regras e servidor (sorteio, garantia, coleta validada) | Commit local, testada pelo usuário (300 de 300) |
 | 6b. Bolhas: visual na HUD (desenho aprovado, quadros 7 e 8 do canvas) | Commit local, aprovada pelo usuário (306 de 306) |
-| 7. Validação no mapa real (cópia do mapa publicada na Dev Test) | Próxima |
+| 7. Validação no mapa real (cópia do mapa publicada na Dev Test) | Validado em 08/12/2026, ajustes nos textos dos pads aprovados (commit local) |
 
-Em 07/12/2026 a branch `fases-0-1` foi enviada ao GitHub até a etapa 4 da
-Phase 3 (`e99de0f`); a `main` continua no primeiro commit. As decisões de design
+Em 08/12/2026 a branch `fases-0-1` foi enviada ao GitHub até a etapa 6b da
+Phase 3 (`817f4ab`); a `main` continua no primeiro commit. As decisões de design
 de cada etapa estão na especificação (seções 15, 16, 22, 27 e 28, marcadas
 "Decisão (05/12/2026)").
 
@@ -37,8 +37,9 @@ de cada etapa estão na especificação (seções 15, 16, 22, 27 e 28, marcadas
 de teste, até a fase de monetização (`server/platform/Entitlements.luau`); os efeitos dos cliques
 automáticos poluem um pouco a tela (mantidos assim por decisão de 07/12/2026,
 a rever no acabamento); ícones em emoji e sons são
-provisórios; o arquivo antigo `brainrot-map.rbxl` tem alterações locais que
-nunca entram nos commits sem pedido explícito.
+provisórios; **as bolhas precisam de fade in ao aparecer e fade out ao
+desaparecer** (pedido em 08/12/2026); o arquivo antigo `brainrot-map.rbxl` tem
+alterações locais que nunca entram nos commits sem pedido explícito.
 
 **Para retomar uma sessão:** rode `rojo serve` (porta 34872), conecte o plugin
 no Studio aberto em `Brainrot - Dev Test` e aceite as mudanças; rode a suíte
@@ -81,7 +82,8 @@ Registradas a pedido em 07/12/2026; **nada disto está aplicado**.
 1. Instale as ferramentas com `rokit install` (Rojo 7.7.1).
 2. Abra o place no Roblox Studio:
    - para jogar e testar o código, a experiência **Brainrot - Dev Test** (da
-     nuvem; não tem o mapa);
+     nuvem; desde 08/12/2026 com uma cópia do mapa publicada nela, que não
+     acompanha mudanças no arquivo do mapa: publique de novo se ele mudar);
    - para ver ou mexer no mapa, `map/brainrot-world.rbxl`, o mapa aprovado
      (praça, 12 Training Pads, Brainrots, Stages).
 3. Rode `rojo serve` na raiz do projeto e clique em **Connect** no plugin.
@@ -322,10 +324,25 @@ liga a entrada ao envio; as peças não se conhecem.
   está, anéis pulsando do centro às bordas e faíscas. O número e a placa fixos
   do mapa são escondidos. Aparência em `Theme.pads`, textos em `Labels.pad`;
   o que cada pad mostra é a conta pura `state/PadView`.
+- O **melhor pad desbloqueado** pelo jogador é dourado, com "X6 POWER" em
+  dourado e uma pequena etiqueta **BEST**.
+- **Textos sobrepostos:** o de trás fica um pouco transparente (55% visível,
+  com transição suave; mais fraco que isso parecia um pad desligado), para o da
+  frente ser lido. O melhor pad nunca apaga; o pad em que se está só apaga
+  quando se sobrepõe ao melhor (o BEST ganha). A conta é
+  `PadView.faded` (pura), refeita a cada 0,1 s, com a folga do contorno e do
+  brilho (`Theme.pads.overlapMargin`).
+- **Pedido para depois (08/12/2026), ainda não feito:** o pad em que o jogador
+  está deve **emitir luz de verdade** (não só o desenho dos anéis), brilhante e
+  bonito à noite, junto do ciclo de dia e noite. Caminhos a avaliar: material
+  `Neon` na superfície e uma `SurfaceLight`/`PointLight` ligada só no pad
+  ativo, no cliente.
 - Ao iniciar, o servidor avisa no Output sobre pads com `Index` repetido ou
   fora da tabela, ou sem `PadZone`.
 - Atenção: em `BillboardGui`, `ExtentsOffsetWorldSpace` é em frações do
   tamanho da peça, não em studs; para studs use `StudsOffsetWorldSpace`.
+- Validado no mapa real em 08/12/2026: os 12 pads reconhecidos, detecção nos
+  três níveis, pads 1 e 2 com o multiplicador, o passivo e as bolhas.
 - **Pads de teste** (para places sem o mapa), só durante o Play, na Command
   Bar do **servidor**:
 
@@ -363,6 +380,9 @@ liga a entrada ao envio; as peças não se conhecem.
   provisório e o ganho em destaque). A bolha é um botão, então o clique nela
   não vira clique no mundo. Aparência em `Theme.bubbles`, textos em
   `Labels.bubble`. Controle (gamepad) ainda não estoura bolhas (a decidir).
+- **PENDENTE (pedido em 08/12/2026):** fade in ao aparecer e fade out ao
+  desaparecer. Hoje a bolha surge e some de uma vez (inclusive ao vencer e ao
+  sair do pad); só o piscar avisa que vai sumir.
 
 ### Ciclo de dia e noite (`shared/world/DayCycle`, `client/world/DayNight`)
 

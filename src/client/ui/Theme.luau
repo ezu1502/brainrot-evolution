@@ -87,8 +87,23 @@ return table.freeze({
 		lockedSurface = hex("8F877C"),
 		unlockedGlow = hex("3DDC5A"),
 		lockedGlow = hex("FF3B30"),
-		textHeight = 8.5, -- studs above the pad: clear of an avatar standing on it
-		textSize = Vector2.new(9, 3), -- studs
+		-- The floating text, in studs: its box (top row: the BEST tag) and the
+		-- height of its centre, so its lower line clears an avatar on the pad.
+		textHeight = 9.2,
+		textSize = Vector2.new(10.4, 4.3),
+		-- The best unlocked pad stands out in gold.
+		bestSurface = hex("FFC21C"),
+		bestText = hex("FFD54A"),
+		-- Overlapping texts: the one behind fades (see PadView.faded).
+		-- Gentle on purpose: a text too faint reads as a pad turned off.
+		fadeAmount = 0.45, -- 0 = opaque, 1 = invisible
+		fadeSpeed = 3, -- how fast it changes, per second (about a second in all)
+		fadeCheck = 0.1, -- seconds between overlap checks
+		overlapToFade = 0.12, -- share of the smaller text covered
+		-- The outline and glow keep their thickness in pixels, so they spill
+		-- past the text: counted when looking for overlaps.
+		overlapMargin = 6,
+		overlapToStayFaded = 0.04,
 		textMaxDistance = 140,
 		pulseColor = hex("FFF1B8"),
 		pulsePeriod = 1.4, -- seconds from the centre to the edges

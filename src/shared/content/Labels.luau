@@ -34,6 +34,7 @@ return table.freeze({
 		multiplier = "X%s POWER",
 		rebirths = "%s Rebirths",
 		rate = "+%s/s",
+		best = "BEST", -- tag over the best unlocked pad
 	}),
 	-- Power bubbles: what a bubble says and the gain of popping it.
 	bubble = table.freeze({

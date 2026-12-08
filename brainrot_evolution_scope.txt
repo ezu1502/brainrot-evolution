@@ -409,6 +409,8 @@ DIREÇÃO VISUAL E IDENTIDADE
 - Decisão (05/12/2026): o servidor decide em qual pad o jogador está, pela posição do personagem (o cliente nunca informa isso). Só um pad ativo por vez; pad bloqueado não dá bônus. Clique = base × Rebirth × Pad.
 - Decisão (07/12/2026), substitui o que conflitar acima: o pad TAMBÉM gera Power de forma passiva enquanto o jogador está em cima dele, a 3 vezes por segundo (src/shared/config/Balance.luau, padPassive), cada vez valendo um clique naquele pad (base × Rebirth × Pad). Soma com os cliques à mão e com os auto-clickers.
 - Decisão (07/12/2026), visual dos pads: sobre cada pad, um texto 2D que sempre encara a câmera (legível de qualquer ângulo), em duas linhas: 'X3 POWER' e '2 Rebirths'; sem o nome ou número do pad. A linha dos Rebirths tem um brilho leve vermelho quando o pad está bloqueado para o jogador e verde quando liberado. No pad em que o jogador está, um brilho pulsa do centro às bordas.
+- Decisão (08/12/2026), após ver no mapa: o melhor pad desbloqueado pelo jogador se destaca dos outros liberados (superfície e multiplicador dourados, com uma etiqueta 'BEST' discreta; sem facho de luz por enquanto). Quando textos de pads se sobrepõem na visão, o de trás fica com opacidade baixa; o melhor nunca apaga, e o pad em que o jogador está só apaga quando se sobrepõe ao melhor (o BEST ganha). Texto dos pads cerca de 15% maior.
+- Pedido (08/12/2026), a fazer depois: o pad em que o jogador está deve emitir luz de verdade, ficando brilhante e bonito à noite.
 - Decisão (07/12/2026), feedback do ganho passivo: um '+N/s' ao lado do Power e faíscas subindo do pad, sem efeitos sobre a tela.
 - Decisão (05/12/2026), testes: durante o desenvolvimento, pads de teste criados só na memória do Play no Studio (nada salvo, mapa intocado); a validação final no mapa real exige publicar uma cópia do mapa na experiência de teste (Brainrot - Dev Test), porque os dados do jogador precisam de DataStore.
 
@@ -684,6 +686,7 @@ ESTADO DA UI
 - Decisão (07/12/2026), garantia: pelo menos uma bolha aparece a cada N segundos (N inicial = 10 s, contados em cima de pads; fácil de alterar). Quando a garantia dispara, o servidor faz um segundo sorteio ponderado (como uma roleta, sem nada visual) para escolher o multiplicador, e o jogador recebe a bolha sorteada. Pesos iniciais na mesma proporção das chances (2x 10, 3x 5, 5x 2,5, 10x 1).
 - Decisão (07/12/2026): o auto-clicker NÃO estoura bolhas. As recompensas ficam como estão por ora: a função das bolhas é dar sensação de novidade.
 - A decidir depois (07/12/2026), NÃO implementar ainda: como estourar bolhas no controle (talvez uma combinação de botões ou o R3). No mouse e no toque basta clicar na bolha.
+- Melhoria pedida (08/12/2026), ainda não feita: as bolhas devem aparecer com fade in e desaparecer com fade out.
 
 
 ======================================================================

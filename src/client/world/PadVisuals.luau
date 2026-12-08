@@ -6,9 +6,15 @@
 	Over each pad, a floating text that always faces the camera:
 	    X3 POWER
 	    2 Rebirths      (soft red glow while locked, green once unlocked)
-	The surface is coloured by locked/unlocked. On the pad the player is on,
-	light pulses from the centre to the edges and sparks rise from it. The
-	map's own static texts (pad number, plaque) are hidden on this client.
+	The surface is coloured by locked/unlocked. The best pad the player has
+	unlocked is gold, with a small BEST tag over its text. On the pad the
+	player is on, light pulses from the centre to the edges and sparks rise
+	from it. The map's own static texts (pad number, plaque) are hidden on
+	this client.
+
+	Where texts overlap on screen, the one behind fades so the other can be
+	read. The best pad never fades; the pad the player is on fades only when
+	it overlaps the best.
 
 	Pads are found by the "TrainingPad" tag as they stream in and out. All of
 	this is created on the client: the map itself is never changed.
@@ -21,6 +27,7 @@ local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
+local Labels = require(ReplicatedStorage.Shared.content.Labels)
 local Stats = require(ReplicatedStorage.Shared.rules.Stats)
 local ShownState = require(script.Parent.Parent.state.ShownState)
 local PadView = require(script.Parent.Parent.state.PadView)
@@ -34,9 +41,15 @@ export type Decoration = {
 	read update: (rebirths: number, active: boolean) -> (),
 	read animate: (time: number) -> (),
 	read destroy: () -> (),
+	-- For the overlap fade: the text's centre in the world, its size in
+	-- studs, its rank in overlaps, and its fade (0 opaque, 1 gone).
+	read textCenter: () -> Vector3,
+	read textRank: () -> number,
+	read setFade: (fade: number) -> (),
 }
 
 type Line = { front: TextLabel, copies: { TextLabel }, halos: { UIStroke } }
+type Fading = { object: Instance, property: string, base: number }
 
 local PadVisuals = {}
 
@@ -124,9 +137,46 @@ function PadVisuals.decorate(model: Instance): Decoration?
 	billboard.AlwaysOnTop = false
 	billboard.LightInfluence = 0
 	billboard.MaxDistance = LOOK.textMaxDistance
-	local multiplier = line(billboard, "Multiplier", 0, 0.58, {})
-	local rebirths = line(billboard, "Rebirths", 0.6, 0.4, { { 16, 0.9 }, { 10, 0.78 }, { 6, 0.5 } })
+	-- Rows of the box: the BEST tag, the multiplier, the Rebirths.
+	local multiplier = line(billboard, "Multiplier", 0.2, 0.47, {})
+	local rebirths = line(billboard, "Rebirths", 0.68, 0.32, { { 16, 0.9 }, { 10, 0.78 }, { 6, 0.5 } })
+
+	-- A small gold pill in the HUD's style (ink outline, white lettering).
+	local tag = Instance.new("Frame")
+	tag.Name = "Best"
+	tag.AnchorPoint = Vector2.new(0.5, 0)
+	tag.Position = UDim2.fromScale(0.5, 0.01)
+	tag.Size = UDim2.fromScale(0.3, 0.17)
+	tag.BackgroundColor3 = Theme.colors.gold
+	tag.Visible = false
+	local tagCorner = Instance.new("UICorner")
+	tagCorner.CornerRadius = UDim.new(0.5, 0)
+	tagCorner.Parent = tag
+	local tagEdge = Instance.new("UIStroke")
+	tagEdge.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	tagEdge.Color = Theme.colors.ink
+	tagEdge.Thickness = 2
+	tagEdge.Parent = tag
+	local tagText = textLabel("Text", tag, 0.08, 0.84)
+	tagText.Text = Labels.pad.best
+	stroke(tagText, Theme.colors.ink, 1.5, 0)
+	tag.Parent = billboard
 	billboard.Parent = surface
+
+	-- Everything that fades together, with its normal transparency.
+	local fading: { Fading } = {}
+	local function fades(object: Instance, property: string)
+		table.insert(fading, { object = object, property = property, base = (object :: any)[property] })
+	end
+	for _, descendant in billboard:GetDescendants() do
+		if descendant:IsA("UIStroke") then
+			fades(descendant, "Transparency")
+		elseif descendant:IsA("TextLabel") and descendant.TextTransparency < 1 then
+			fades(descendant, "TextTransparency")
+		end
+	end
+	fades(tag, "BackgroundTransparency")
+	local rank = PadView.RANK.other
 
 	-- The pulse: square rings growing from the centre of the top face.
 	local pulse = Instance.new("SurfaceGui")
@@ -177,8 +227,20 @@ function PadVisuals.decorate(model: Instance): Decoration?
 			return
 		end
 		setLine(multiplier, view.multiplierText, nil)
+		multiplier.front.TextColor3 = if view.best then LOOK.bestText else Theme.colors.white
+		tag.Visible = view.best
+		rank = if view.best then PadView.RANK.best elseif active then PadView.RANK.standingOn else PadView.RANK.other
 		setLine(rebirths, view.rebirthsText, if view.unlocked then LOOK.unlockedGlow else LOOK.lockedGlow)
-		surface.Color = if view.unlocked then LOOK.unlockedSurface else LOOK.lockedSurface
+		surface.Color = if view.best
+			then LOOK.bestSurface
+			elseif view.unlocked then LOOK.unlockedSurface
+			else LOOK.lockedSurface
+		-- A pale ring would vanish on gold.
+		local pulseColor = if view.best then Theme.colors.white else LOOK.pulseColor
+		for _, ring in rings do
+			ring.frame.BackgroundColor3 = pulseColor
+			ring.edge.Color = pulseColor
+		end
 		local on = active and view.unlocked
 		pulse.Enabled = on
 		sparks.Enabled = on
@@ -202,13 +264,38 @@ function PadVisuals.decorate(model: Instance): Decoration?
 		sparks:Destroy()
 	end
 
-	return table.freeze({ index = index, update = update, animate = animate, destroy = destroy })
+	local function textCenter(): Vector3
+		return surface.Position + Vector3.new(0, LOOK.textHeight, 0)
+	end
+
+	local function textRank(): number
+		return rank
+	end
+
+	local function setFade(fade: number)
+		for _, entry in fading do
+			(entry.object :: any)[entry.property] = entry.base + (1 - entry.base) * math.clamp(fade, 0, 1)
+		end
+	end
+
+	return table.freeze({
+		index = index,
+		update = update,
+		animate = animate,
+		destroy = destroy,
+		textCenter = textCenter,
+		textRank = textRank,
+		setFade = setFade,
+	})
 end
 
 local decorations: { [Instance]: Decoration } = {}
 local waiting: { [Instance]: RBXScriptConnection } = {}
 local rebirths = 0
 local activePad: number? = nil
+-- Fade of each text now and where it is heading.
+local fade: { [Decoration]: number } = {}
+local wanted: { [Decoration]: boolean } = {}
 
 local function remove(model: Instance)
 	local connection = waiting[model]
@@ -219,6 +306,8 @@ local function remove(model: Instance)
 	local decoration = decorations[model]
 	if decoration then
 		decorations[model] = nil
+		fade[decoration] = nil
+		wanted[decoration] = nil
 		decoration.destroy()
 	end
 end
@@ -244,6 +333,35 @@ local function add(model: Instance)
 	end
 end
 
+-- Which texts overlap on screen right now, and so should fade.
+local function checkOverlaps()
+	local camera = workspace.CurrentCamera
+	if not camera then
+		return
+	end
+	local texts: { PadView.Text } = {}
+	for _, decoration in decorations do
+		local center = decoration.textCenter()
+		local distance = (center - camera.CFrame.Position).Magnitude
+		-- Roblox measures MaxDistance to the pad, below the text's centre.
+		if distance <= LOOK.textMaxDistance + LOOK.textHeight then
+			local point = camera:WorldToViewportPoint(center)
+			local rect =
+				PadView.textRect(point, LOOK.textSize, camera.FieldOfView, camera.ViewportSize.Y, LOOK.overlapMargin)
+			if rect then
+				table.insert(texts, {
+					key = decoration,
+					rect = rect,
+					distance = distance,
+					rank = decoration.textRank(),
+					faded = wanted[decoration] == true,
+				})
+			end
+		end
+	end
+	wanted = PadView.faded(texts, { toFade = LOOK.overlapToFade, toStayFaded = LOOK.overlapToStayFaded })
+end
+
 function PadVisuals.init()
 	ShownState.subscribe(function(shown: ShownState.Shown)
 		local count = if shown.data then Stats.rebirthsOf(shown.data) else 0
@@ -263,10 +381,27 @@ function PadVisuals.start()
 	for _, model in CollectionService:GetTagged(TAG) do
 		add(model)
 	end
-	RunService.RenderStepped:Connect(function()
+	local sinceCheck = 0
+	RunService.RenderStepped:Connect(function(dt: number)
 		local now = os.clock()
+		sinceCheck += dt
+		if sinceCheck >= LOOK.fadeCheck then
+			sinceCheck = 0
+			checkOverlaps()
+		end
+		local step = math.min(1, dt * LOOK.fadeSpeed)
 		for _, decoration in decorations do
 			decoration.animate(now)
+			local from = fade[decoration] or 0
+			local to = if wanted[decoration] then LOOK.fadeAmount else 0
+			if from ~= to then
+				local value = from + (to - from) * step
+				if math.abs(to - value) < 0.01 then
+					value = to
+				end
+				fade[decoration] = value
+				decoration.setFade(value)
+			end
 		end
 	end)
 end

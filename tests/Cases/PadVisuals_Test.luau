@@ -71,9 +71,10 @@ return function(t)
 		expect.falsy(model.Visual.Plaque.Label.Enabled)
 		expect.equal(model.Visual.Plaque.Transparency, 1)
 
-		decoration.update(2, false)
+		decoration.update(5, false) -- unlocked, but pad 2 is the best now
 		expect.equal(text.RebirthsGlow1:FindFirstChildOfClass("UIStroke").Color, Theme.pads.unlockedGlow)
 		expect.equal(surface.Color, Theme.pads.unlockedSurface)
+		expect.falsy(text.Best.Visible)
 		folder:Destroy()
 	end)
 
@@ -100,6 +101,96 @@ return function(t)
 		expect.equal(surface:FindFirstChild("PadText"), nil)
 		expect.equal(surface:FindFirstChild("PadSparks"), nil)
 		folder:Destroy()
+	end)
+
+	t.test("the best unlocked pad is the highest one reached", function()
+		local Pads = require(shared.rules.Pads)
+		expect.equal(Pads.default.bestUnlocked(0), nil)
+		expect.equal(Pads.default.bestUnlocked(2), 1)
+		expect.equal(Pads.default.bestUnlocked(9), 2)
+		expect.equal(Pads.default.bestUnlocked(100000), 12)
+		expect.truthy(PadView.of(2, 5).best)
+		expect.falsy(PadView.of(1, 5).best)
+		expect.falsy(PadView.of(1, 0).best)
+	end)
+
+	t.test("the best pad is gold, with the BEST tag, and ranks first", function()
+		local folder, model = build()
+		local decoration = PadVisuals.decorate(model)
+		local surface = model.Visual.Surface
+		decoration.update(2, false)
+		expect.equal(surface.Color, Theme.pads.bestSurface)
+		expect.equal(surface.PadText.Multiplier.TextColor3, Theme.pads.bestText)
+		expect.truthy(surface.PadText.Best.Visible)
+		expect.equal(surface.PadText.Best.Text.Text, "BEST")
+		expect.equal(decoration.textRank(), PadView.RANK.best)
+		decoration.update(5, false)
+		expect.equal(decoration.textRank(), PadView.RANK.other)
+		decoration.update(5, true) -- standing on it
+		expect.equal(decoration.textRank(), PadView.RANK.standingOn)
+		folder:Destroy()
+	end)
+
+	t.test("fading lowers every part of the text and restores it", function()
+		local folder, model = build()
+		local decoration = PadVisuals.decorate(model)
+		decoration.update(0, false)
+		local text = model.Visual.Surface.PadText
+		local halo = text.RebirthsGlow1:FindFirstChildOfClass("UIStroke")
+		local normal = halo.Transparency
+		decoration.setFade(0.75)
+		expect.truthy(math.abs(text.Multiplier.TextTransparency - 0.75) < 1e-6)
+		expect.truthy(halo.Transparency > normal)
+		decoration.setFade(0)
+		expect.equal(text.Multiplier.TextTransparency, 0)
+		expect.truthy(math.abs(halo.Transparency - normal) < 1e-6)
+		-- The halo copies show only their stroke, faded or not.
+		expect.equal(text.RebirthsGlow1.TextTransparency, 1)
+		folder:Destroy()
+	end)
+
+	t.test("overlapping texts: best first, then the pad stood on, then the nearer", function()
+		local limits = { toFade = 0.12, toStayFaded = 0.04 }
+		local HERE, BEST = PadView.RANK.standingOn, PadView.RANK.best
+		local function text(key, x, distance, rank, faded)
+			return { key = key, rect = Rect.new(x, 0, x + 100, 40), distance = distance, rank = rank or 0, faded = faded or false }
+		end
+		local function names(list)
+			local result = {}
+			for key in PadView.faded(list, limits) do
+				table.insert(result, key)
+			end
+			table.sort(result)
+			return table.concat(result, ",")
+		end
+		expect.equal(names({ text("near", 0, 10), text("far", 200, 50) }), "")
+		expect.equal(names({ text("far", 50, 50), text("near", 0, 10) }), "far")
+		-- A ranked one wins even from behind; the best also over the pad stood on.
+		expect.equal(names({ text("near", 0, 10), text("best", 50, 50, BEST) }), "near")
+		expect.equal(names({ text("near", 0, 10), text("here", 50, 50, HERE) }), "near")
+		expect.equal(names({ text("here", 0, 10, HERE), text("best", 50, 50, BEST) }), "here")
+		expect.equal(names({ text("here", 0, 10, HERE), text("best", 200, 50, BEST) }), "")
+		-- Faded, the pad stood on no longer covers others for them.
+		expect.equal(names({ text("here", 0, 10, HERE), text("best", 80, 50, BEST), text("c", -60, 30) }), "here")
+		-- c only overlaps the faded b, not the clear a: it stays readable.
+		expect.equal(names({ text("a", 0, 10), text("b", 60, 20), text("c", 130, 30) }), "b")
+		-- A small overlap does not start a fade, but keeps one going.
+		expect.equal(names({ text("near", 0, 10), text("far", 92, 50) }), "")
+		expect.equal(names({ text("near", 0, 10), text("far", 92, 50, 0, true) }), "far")
+	end)
+
+	t.test("where a text is on screen: smaller with distance, none behind", function()
+		local extent = Vector2.new(10, 4)
+		local near = PadView.textRect(Vector3.new(500, 300, 20), extent, 70, 720)
+		local far = PadView.textRect(Vector3.new(500, 300, 40), extent, 70, 720)
+		expect.truthy(math.abs(near.Width - 2 * far.Width) < 1e-3)
+		expect.truthy(math.abs((near.Min.X + near.Max.X) / 2 - 500) < 1e-3)
+		expect.truthy(math.abs(near.Width / near.Height - 2.5) < 1e-3)
+		expect.equal(PadView.textRect(Vector3.new(500, 300, -5), extent, 70, 720), nil)
+		-- The outline and glow spill: a margin grows every side.
+		local grown = PadView.textRect(Vector3.new(500, 300, 20), extent, 70, 720, 6)
+		expect.truthy(math.abs(grown.Width - near.Width - 12) < 1e-3)
+		expect.truthy(math.abs(grown.Height - near.Height - 12) < 1e-3)
 	end)
 
 	t.test("a model that is not a pad of the table is left alone", function()
