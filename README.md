@@ -24,7 +24,8 @@ Phase 3, etapa por etapa:
 | 3. Auto-clickers (gratuito 4/s, OP 20/s, rodados pelo servidor) | Commit local, revisada pelo usuário (261 de 261) |
 | 4. Training Pads no servidor (tabela em `Balance`, pads de teste no Play) | Commit local, aprovada pelo usuário (274 de 274) |
 | 5. Pads no cliente (texto flutuante, pad ativo, feedback do ganho passivo) | Commit local, aprovada pelo usuário (285 de 285) |
-| 6. Bolhas 2D na camada da HUD (sorteio e validação no servidor) | Próxima |
+| 6a. Bolhas: regras e servidor (sorteio, garantia, coleta validada) | Commit local, testada pelo usuário (300 de 300) |
+| 6b. Bolhas: visual na HUD (desenho aprovado, quadros 7 e 8 do canvas) | Próxima |
 | 7. Validação no mapa real (cópia do mapa publicada na Dev Test) | A fazer |
 
 Em 07/12/2026 a branch `fases-0-1` foi enviada ao GitHub até a etapa 4 da
@@ -36,8 +37,8 @@ de cada etapa estão na especificação (seções 15, 16, 22, 27 e 28, marcadas
 de teste, até a fase de monetização (`server/platform/Entitlements.luau`); os efeitos dos cliques
 automáticos poluem um pouco a tela (mantidos assim por decisão de 07/12/2026,
 a rever no acabamento); ícones em emoji e sons são
-provisórios; o mapa (`brainrot-map.rbxl`) tem alterações locais que nunca entram
-nos commits sem pedido explícito.
+provisórios; o arquivo antigo `brainrot-map.rbxl` tem alterações locais que
+nunca entram nos commits sem pedido explícito.
 
 **Para retomar uma sessão:** rode `rojo serve` (porta 34872), conecte o plugin
 no Studio aberto em `Brainrot - Dev Test` e aceite as mudanças; rode a suíte
@@ -51,7 +52,6 @@ Levantados na revisão de 07/12/2026; cada um tem a hora de ser resolvido.
 |---|---|
 | **O custo dos dados cresce com o inventário.** Cada alteração copia e valida todos os dados, e o cliente recebe tudo até 10×/s. Medido (30 jogadores, 30 alterações/s): hoje 7 ms de CPU por segundo e 0,8 KB/s por jogador; com 100 pets, 349 ms e 42 KB/s; com 500 pets, 1.571 ms (inviável) e 210 KB/s. Separar o que muda sempre (Power) das coleções grandes e enviar só o que mudou | **Etapa própria antes da fase 6 (pets)** |
 | O clique à mão aceita até 20/s, o mesmo ritmo do OP Auto: um script teria o OP de graça. Baixar o limite manual (o usuário clica a ~6,5/s) | Antes de vender o OP Auto |
-| `Clicking` concentra demais no cliente (estado do servidor, previsão, entrada, pad) | Junto da etapa 6 |
 | Compras com Robux precisam confirmar que foram salvas antes de serem aceitas; ainda não há essa operação | Fase 8 |
 | A posição do personagem não é confiável (teletransporte): troféus e combate precisam de validação própria | Fase 4 |
 | Nada foi testado no celular | Antes de publicar |
@@ -72,18 +72,31 @@ Registradas a pedido em 07/12/2026; **nada disto está aplicado**.
 2. **Rewards, Quests e Settings** também ocupam um bom pedaço do alto à direita;
    como o lado direito da barra é livre, poderiam subir para a mesma linha, em
    tamanho menor.
+3. **Estourar bolhas no controle** (a decidir; não implementar ainda): talvez
+   uma combinação de botões ou o R3. Hoje só mouse e toque alcançam um ponto da
+   tela.
 
 ## Como trabalhar
 
 1. Instale as ferramentas com `rokit install` (Rojo 7.7.1).
-2. Abra `brainrot-map.rbxl` no Roblox Studio. O mapa vive nesse arquivo.
+2. Abra o place no Roblox Studio:
+   - para jogar e testar o código, a experiência **Brainrot - Dev Test** (da
+     nuvem; não tem o mapa);
+   - para ver ou mexer no mapa, `map/brainrot-world.rbxl`, o mapa aprovado
+     (praça, 12 Training Pads, Brainrots, Stages).
 3. Rode `rojo serve` na raiz do projeto e clique em **Connect** no plugin.
 
+`brainrot-map.rbxl`, na raiz, é um **arquivo antigo**: não tem os Training
+Pads e guarda cópias velhas de scripts. Não use como mapa; ele fica como
+está (não restaurar, apagar nem commitar sem pedido).
+
 `rojo build` gera um place só com o que está em `default.project.json`, **sem o
-mapa**. Não substitua `brainrot-map.rbxl` pelo resultado.
+mapa**. Não substitua nenhum `.rbxl` do repositório pelo resultado.
 
 **Salvar o mapa depois que o Rojo sincronizou grava também os scripts dentro do
-`.rbxl`.** Essas cópias não são a fonte do código (que está em `src` e `tests`),
+`.rbxl`.** Antes de salvar `map/brainrot-world.rbxl`, confira que há **0
+scripts** nele (o plugin pode reconectar sozinho ao abrir o arquivo com o
+`rojo serve` rodando). Essas cópias não são a fonte do código (que está em `src` e `tests`),
 envelhecem e rodam se o arquivo for aberto sem o Rojo. Antes de commitar o mapa,
 confira o que mudou nele; o Git não mostra o conteúdo de um arquivo binário.
 
@@ -175,20 +188,21 @@ Valor não negativo `m * 10^e`, em tabela imutável sem metatable.
 ### Clique no cliente e HUD (`client/features/Clicking`, `client/ui`)
 
 Cadeia: `ClickInput` → `ClickLimiter` → `Net.send("Click")` →
-`ClickPrediction` → `PowerHud` e `ClickFeedback`. Quem liga tudo é o
-`Clicking`; as peças não se conhecem.
+`PlayerStats` (previsão) → `ShownState` → HUD, e `ClickFeedback`. O `Clicking`
+liga a entrada ao envio; as peças não se conhecem.
 
 | Módulo | Papel |
 |---|---|
 | `input/ClickInput` | Clique do mouse, toque ou gatilho direito do controle **no mundo**. O que a interface já usou não conta |
 | `input/ClickLimiter` | O mesmo limite do servidor (lido do `Contract`), para não prever um clique que seria descartado |
-| `state/ClickPrediction` | Mostra o ganho na hora. A subida do Power do servidor confirma os cliques pendentes (nada é somado duas vezes); um Power menor no servidor vence e limpa tudo; clique não confirmado em 1,5 s é esquecido |
+| `state/PlayerStats` | O estado do jogador no cliente: dados do servidor, pad ativo e a previsão (`predict(n)` cliques). É o único que publica o `ShownState` |
+| `state/ClickPrediction` | Mostra o ganho na hora. A subida do Power do servidor confirma os ganhos pendentes (nada é somado duas vezes, mesmo um ganho grande confirmado aos pedaços); um Power menor no servidor vence e limpa tudo; ganho não confirmado em 1,5 s é esquecido |
 | `state/LevelTracker` | Diz quando o Level mostrado **subiu** (entrar no jogo ou cair de Level não conta) |
 | `ui/Hud` | A casca da HUD: monta as regiões a partir do `HudLayout`. As features acham seu botão pelo id (`Hud.button("rebirth")`), mudam textos com `Hud.setText` e põem peças na pilha central com `Hud.mount` |
 | `ui/HudLayout` | **Só dados**: o que aparece, onde, com qual cor, texto e ícone. Mover, recolorir, renomear, tirar ou pôr um botão é uma edição aqui |
 | `ui/Widgets` | As peças padrão, escritas uma vez: texto com contorno, ícone, bloco quadrado, pílula de contador, botão (com chip), chip, selo, janela (`panel`), cartão "antes > depois", barra de progresso, ajuste a telas menores (`autoScale`) |
 | `ui/PanelHost` | A camada das janelas: fundo escurecido, **uma janela por vez**, fecha no X ou clicando fora; com uma janela aberta, nenhum clique chega ao mundo. Todo menu abre por aqui |
-| `state/ShownState` | O que o cliente mostra agora (Power previsto + últimos dados do servidor). O `Clicking` publica; HUD, selos e janelas leem daqui, então mostram sempre os mesmos números |
+| `state/ShownState` | O que o cliente mostra agora (Power previsto + últimos dados do servidor). O `PlayerStats` publica; HUD, selos e janelas leem daqui, então mostram sempre os mesmos números |
 | `ui/PowerHud` | Power e barra de Level com valores absolutos ("Lvl. 2   47 / 86"), montados na pilha central da HUD. Interface: `set`, `punch`, `levelUp` |
 | `ui/ClickFeedback` | "+1" que sobe do ponto do clique, faíscas e som. Usa conjuntos fixos de objetos reaproveitados: clicar no máximo não cria objetos |
 | `ui/Theme` | Cores, fonte, contornos, tempos e sons. **Estilo provisório**: o acabamento visual muda só aqui |
@@ -323,6 +337,26 @@ Cadeia: `ClickInput` → `ClickLimiter` → `Net.send("Click")` →
 - Validado em 07/12/2026 na experiência de teste (4 Rebirths, x5): no pad 1 o
   chip foi a x15, 2 cliques somaram 30 e o Auto Click deu 45/s; no pad 2
   (bloqueado) e fora dos pads voltou a x5.
+
+### Bolhas de Power (`shared/rules/Bubbles`, `server/features/Bubbles`)
+
+- **Só em cima de um Training Pad.** A cada `rollInterval` (1 s) cada tipo
+  sorteia a sua chance (x2 10%, x3 5%, x5 2,5%, x10 1%); no máximo 3 ao mesmo
+  tempo (as raras têm preferência); cada uma dura 5,5 s.
+- **Garantia:** ao menos uma a cada 10 s em cima de pads (o tempo não zera ao
+  sair); o multiplicador dela sai num segundo sorteio ponderado (`weight`).
+  Tudo em `Balance.bubbles`.
+- **O servidor sorteia e valida a coleta:** a bolha existe, é do jogador, não
+  venceu (aceita até 0,75 s de atraso da rede), não foi coletada antes e ele
+  continua num pad. Vale o multiplicador dela em cliques (Rebirth e pad
+  incluídos). Sair do pad remove as bolhas.
+- Remotes: `BubbleSpawned { id, multiplier, lifetime }`, `BubblesCleared` e
+  `CollectBubble(id)` (limite 6 seguidos, 4 por segundo).
+- Um script poderia coletar cada bolha ao aparecer; isso não rende mais que um
+  jogador perfeito.
+- Validado em 07/12/2026 na experiência de teste (x15): uma bolha x10 deu 150
+  de uma vez; coletá-la de novo não deu nada; sair do pad enviou a limpeza.
+- O visual (etapa 6b) ainda não existe.
 
 ### Ciclo de dia e noite (`shared/world/DayCycle`, `client/world/DayNight`)
 

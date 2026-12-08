@@ -12,6 +12,7 @@ local Rebirth = require(script.Parent.features.Rebirth)
 local AutoClick = require(script.Parent.features.AutoClick)
 local Entitlements = require(script.Parent.platform.Entitlements)
 local TrainingPads = require(script.Parent.features.TrainingPads)
+local Bubbles = require(script.Parent.features.Bubbles)
 local WorldPads = require(script.Parent.platform.WorldPads)
 local Pads = require(ReplicatedStorage.Shared.rules.Pads)
 
@@ -39,6 +40,7 @@ local trainingPads = TrainingPads.new({
 	onPlayerLeft = onPlayerLeft,
 })
 local activePad = trainingPads.activeOf
+local random = Random.new()
 
 local modules: { Bootstrap.Entry } = {
 	{ name = "Net", module = Net :: any },
@@ -46,6 +48,23 @@ local modules: { Bootstrap.Entry } = {
 	{ name = "TrainingPads", module = trainingPads :: any },
 	{ name = "Click", module = Click.new({ net = Net, playerData = PlayerDataService, activePad = activePad }) :: any },
 	{ name = "Rebirth", module = Rebirth.new({ net = Net, playerData = PlayerDataService }) :: any },
+	{
+		name = "Bubbles",
+		module = Bubbles.new({
+			net = Net,
+			playerData = PlayerDataService,
+			activePad = activePad,
+			players = function()
+				return Players:GetPlayers()
+			end,
+			clock = os.clock,
+			random = function()
+				return random:NextNumber()
+			end,
+			onHeartbeat = onHeartbeat,
+			onPlayerLeft = onPlayerLeft,
+		}) :: any,
+	},
 	{
 		name = "AutoClick",
 		module = AutoClick.new({

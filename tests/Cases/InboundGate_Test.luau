@@ -68,11 +68,11 @@ return function(t)
 		expect.falsy(env.gate.allow("a", { field = 1 }))
 	end)
 
-	t.test("every inbound remote is known; all but SetAutoClick take no arguments", function()
+	t.test("every inbound remote is known; all but SetAutoClick and CollectBubble take no arguments", function()
 		local names = {}
 		for name, definition in Contract.toServer do
 			table.insert(names, name)
-			if name == "SetAutoClick" then
+			if name == "SetAutoClick" or name == "CollectBubble" then
 				continue -- checked below
 			end
 			expect.truthy(definition.validate())
@@ -80,7 +80,18 @@ return function(t)
 			expect.falsy(definition.validate({ status = "ready" }))
 		end
 		table.sort(names)
-		expect.equal(table.concat(names, ","), "Click,Rebirth,RequestSync,RetryLoad,SetAutoClick")
+		expect.equal(table.concat(names, ","), "Click,CollectBubble,Rebirth,RequestSync,RetryLoad,SetAutoClick")
+	end)
+
+	t.test("CollectBubble takes exactly one positive whole id", function()
+		local validate = Contract.toServer.CollectBubble.validate
+		expect.truthy(validate(1))
+		expect.truthy(validate(123456))
+		expect.falsy(validate())
+		for _, bad in { 0, -1, 1.5, 0 / 0, math.huge, 2 ^ 53, "1", true, {} } do
+			expect.falsy(validate(bad))
+		end
+		expect.falsy(validate(1, 2))
 	end)
 
 	t.test("SetAutoClick takes exactly one known mode", function()

@@ -17,7 +17,7 @@ local modules = {
 	-- DataGate subscribes in init, before Replica.start requests the state.
 	{ name = "Replica", module = require(platform:WaitForChild("Replica")) :: any },
 	{ name = "DataGate", module = require(root:WaitForChild("ui"):WaitForChild("DataGate")) :: any },
-	-- The HUD first: PowerHud mounts into it, and Clicking renders into
+	-- The HUD first: PowerHud mounts into it, and StatsHud renders into
 	-- PowerHud as soon as it subscribes.
 	{ name = "Hud", module = require(root:WaitForChild("ui"):WaitForChild("Hud")) :: any },
 	{ name = "PowerHud", module = require(root:WaitForChild("ui"):WaitForChild("PowerHud")) :: any },
@@ -25,6 +25,8 @@ local modules = {
 	-- Panels: the layer first, then the panels that open on it.
 	{ name = "PanelHost", module = require(root:WaitForChild("ui"):WaitForChild("PanelHost")) :: any },
 	{ name = "RebirthPanel", module = require(root:WaitForChild("ui"):WaitForChild("RebirthPanel")) :: any },
+	-- The player's numbers, published to whatever shows them.
+	{ name = "PlayerStats", module = require(root:WaitForChild("state"):WaitForChild("PlayerStats")) :: any },
 	{ name = "Clicking", module = require(root:WaitForChild("features"):WaitForChild("Clicking")) :: any },
 	{ name = "Rebirthing", module = require(root:WaitForChild("features"):WaitForChild("Rebirthing")) :: any },
 	{ name = "AutoClicking", module = require(root:WaitForChild("features"):WaitForChild("AutoClicking")) :: any },

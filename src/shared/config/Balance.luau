@@ -40,6 +40,14 @@
 	                player stands on it (worth a click on that pad; adds to
 	                hand clicks and auto-clickers)
 
+	bubbles       Power bubbles on Training Pads (Shared.rules.Bubbles)
+	  rollInterval    seconds between rolls
+	  maxOnScreen     bubbles at once
+	  lifetime        seconds a bubble stays
+	  guaranteeAfter  at least one bubble every this many seconds on pads
+	  types           multiplier (in clicks), chance of appearing at each
+	                  roll, and weight in the guaranteed bubble's draw
+
 	autoClick
 	  free.perSecond  clicks per second of the free auto-clicker
 	  op.perSecond    clicks per second of the OP auto-clicker (paid later)
@@ -79,6 +87,18 @@ return table.freeze({
 		table.freeze({ rebirths = 500, multiplier = 1000000 }), -- 12
 	}),
 	padPassive = table.freeze({ perSecond = 3 }),
+	bubbles = table.freeze({
+		rollInterval = 1,
+		maxOnScreen = 3,
+		lifetime = 5.5,
+		guaranteeAfter = 10,
+		types = table.freeze({
+			table.freeze({ multiplier = 2, chance = 0.10, weight = 10 }),
+			table.freeze({ multiplier = 3, chance = 0.05, weight = 5 }),
+			table.freeze({ multiplier = 5, chance = 0.025, weight = 2.5 }),
+			table.freeze({ multiplier = 10, chance = 0.01, weight = 1 }),
+		}),
+	}),
 	autoClick = table.freeze({
 		free = table.freeze({ perSecond = 4 }),
 		op = table.freeze({ perSecond = 20 }),

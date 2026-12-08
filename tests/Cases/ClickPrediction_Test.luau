@@ -73,6 +73,22 @@ return function(t)
 		expect.equal(env.prediction.pendingCount(), 0)
 	end)
 
+	t.test("a big gain confirmed in pieces never shows twice", function()
+		local env = setup()
+		env.prediction.serverUpdate(N(1000))
+		env.prediction.predict(N(12)) -- a passive click
+		env.prediction.predict(N(120)) -- a bubble
+		expectShown(env, 1132)
+		env.prediction.serverUpdate(N(1120)) -- the bubble arrives first
+		expectShown(env, 1132) -- not 1240
+		env.prediction.serverUpdate(N(1132)) -- then the passive click
+		expectShown(env, 1132)
+		expect.equal(env.prediction.pendingCount(), 0)
+		-- A later click is not confirmed by what already arrived.
+		env.prediction.predict(N(12))
+		expectShown(env, 1144)
+	end)
+
 	t.test("a lower server Power (reset or purchase) wins and clears the predictions", function()
 		local env = setup()
 		env.prediction.serverUpdate(N(1000))

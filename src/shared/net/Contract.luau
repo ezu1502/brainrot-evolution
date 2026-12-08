@@ -26,6 +26,15 @@ local function oneAutoClickMode(...: unknown): boolean
 	return type(mode) == "string" and AUTO_CLICK_MODES[mode] == true
 end
 
+-- Exactly one positive whole number, such as an id.
+local function oneId(...: unknown): boolean
+	if select("#", ...) ~= 1 then
+		return false
+	end
+	local id = ...
+	return type(id) == "number" and id >= 1 and id % 1 == 0 and id < 2 ^ 53
+end
+
 local toServer: { [string]: Inbound } = {
 	-- The client is listening and wants the current state.
 	RequestSync = { burst = 3, perSecond = 0.5, validate = noArguments },
@@ -45,6 +54,9 @@ local toServer: { [string]: Inbound } = {
 	-- "free" or "op". The server checks that "op" is allowed and answers
 	-- with AutoClickState.
 	SetAutoClick = { burst = 4, perSecond = 2, validate = oneAutoClickMode },
+	-- The player popped a bubble: its id. The server checks it is theirs and
+	-- still there. At most a few bubbles are on screen at once.
+	CollectBubble = { burst = 6, perSecond = 4, validate = oneId },
 }
 
 for name, definition in toServer do
@@ -71,5 +83,9 @@ return table.freeze({
 		-- { pad = number? } the Training Pad the receiving player is on and
 		-- gets the multiplier of (nil: none).
 		"PadState",
+		-- { id, multiplier, lifetime } a bubble of the receiving player.
+		"BubbleSpawned",
+		-- {} the player left the pads: their bubbles are gone.
+		"BubblesCleared",
 	}),
 })

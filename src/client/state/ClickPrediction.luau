@@ -3,10 +3,13 @@
 	Shows a click's gain at once, before the server confirms it, and settles
 	with the server without counting anything twice.
 
-	  shown = last Power from the server + gains of clicks not yet confirmed
+	  shown = last Power from the server
+	        + gains of clicks not yet confirmed - the part already received
 
 	When a newer server Power arrives, its increase confirms the oldest pending
 	clicks (each pending click is removed once the increase covers its gain).
+	An increase smaller than a pending gain (a big bubble confirmed in pieces)
+	is kept as `credit` and taken off what is shown, so nothing shows twice.
 	A server Power that went DOWN (a reset or a purchase) clears every pending
 	click: the server is the truth. A pending click never confirmed within
 	`ttl` seconds (the server dropped it) is forgotten; the client mirrors the
@@ -29,11 +32,16 @@ function ClickPrediction.new(clock: () -> number, ttl: number)
 
 	local server: BigNum? = nil
 	local pending: { Pending } = {}
+	-- Server increase not yet matched to a whole pending click.
+	local credit = BigNum.ZERO
 
 	local function dropExpired()
 		local now = clock()
 		while pending[1] and now - pending[1].at > ttl do
 			table.remove(pending, 1)
+		end
+		if not pending[1] then
+			credit = BigNum.ZERO
 		end
 	end
 
@@ -48,12 +56,16 @@ function ClickPrediction.new(clock: () -> number, ttl: number)
 		end
 		if BigNum.lt(power, previous) then
 			table.clear(pending)
+			credit = BigNum.ZERO
 			return
 		end
-		local increase = BigNum.sub(power, previous)
-		while pending[1] and BigNum.gte(increase, pending[1].gain) do
-			increase = BigNum.sub(increase, pending[1].gain)
+		credit = BigNum.add(credit, BigNum.sub(power, previous))
+		while pending[1] and BigNum.gte(credit, pending[1].gain) do
+			credit = BigNum.sub(credit, pending[1].gain)
 			table.remove(pending, 1)
+		end
+		if not pending[1] then
+			credit = BigNum.ZERO
 		end
 	end
 
@@ -67,6 +79,7 @@ function ClickPrediction.new(clock: () -> number, ttl: number)
 	-- Forget every pending click (the data stopped being "ready").
 	function prediction.reset()
 		table.clear(pending)
+		credit = BigNum.ZERO
 	end
 
 	-- The Power to show, or nil before the first server Power.
@@ -75,11 +88,11 @@ function ClickPrediction.new(clock: () -> number, ttl: number)
 			return nil
 		end
 		dropExpired()
-		local total = server
+		local waiting = BigNum.ZERO
 		for _, click in pending do
-			total = BigNum.add(total, click.gain)
+			waiting = BigNum.add(waiting, click.gain)
 		end
-		return total
+		return BigNum.add(server, BigNum.subOrZero(waiting, credit))
 	end
 
 	function prediction.pendingCount(): number

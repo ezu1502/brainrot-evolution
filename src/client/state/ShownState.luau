@@ -2,10 +2,10 @@
 --[[
 	What the client shows about the player right now: the Power on screen (the
 	server's Power plus predicted clicks) and the latest data and status from
-	the server. Clicking publishes it; everything that displays stats
+	the server. PlayerStats publishes it; everything that displays stats
 	subscribes, so the HUD, badges and panels always agree.
 
-	  ShownState.publish(shown)       (Clicking only)
+	  ShownState.publish(shown)       (PlayerStats only)
 	  ShownState.subscribe(listener)  called now with the latest, then on change
 	  ShownState.current()
 ]]
