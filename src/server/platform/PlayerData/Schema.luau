@@ -6,13 +6,16 @@
 	turns data of that version into the next one. Never edit a migration that
 	has already run against real players.
 
-	Version 3 (phase 3):
+	Version 4 (phase 4):
 	  meta.createdAt     Unix time the profile was created
 	  meta.sessionCount  sessions opened so far
 	  stats.power        the player's Power, a BigNum in its serialized text
 	                     form ("0e0" for zero). The Level is derived from it
 	                     and never stored.
 	  stats.rebirths     Rebirths done so far, a whole number (version 3).
+	  stats.trophies     Trophies owned, a BigNum in text form (version 4).
+	  stats.highestStageCleared  the highest Stage ever cleared, 0 for none
+	                     (version 4).
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -21,7 +24,7 @@ local BigNum = require(ReplicatedStorage.Shared.core.BigNum)
 
 local Schema = {}
 
-Schema.VERSION = 3
+Schema.VERSION = 4
 
 local ZERO_TEXT = BigNum.serialize(BigNum.ZERO)
 
@@ -42,6 +45,15 @@ Schema.migrations = {
 		data.stats.rebirths = 0
 		return data
 	end,
+	-- 3 -> 4: adds Trophies and Stage progress, both starting at zero.
+	[3] = function(data: any): any
+		assert(type(data.stats) == "table", "version 3 data has no stats")
+		assert(data.stats.trophies == nil, "version 3 data already has trophies")
+		assert(data.stats.highestStageCleared == nil, "version 3 data already has highestStageCleared")
+		data.stats.trophies = ZERO_TEXT
+		data.stats.highestStageCleared = 0
+		return data
+	end,
 } :: { [number]: (data: any) -> any }
 
 -- Only for a player confirmed to have no save.
@@ -54,6 +66,8 @@ function Schema.default(now: number): any
 		stats = {
 			power = ZERO_TEXT,
 			rebirths = 0,
+			trophies = ZERO_TEXT,
+			highestStageCleared = 0,
 		},
 	}
 end
@@ -130,6 +144,12 @@ function Schema.validate(data: unknown): string?
 	end
 	if not isCount(stats.rebirths) then
 		return "stats.rebirths is invalid"
+	end
+	if BigNum.deserialize(stats.trophies) == nil then
+		return "stats.trophies is invalid"
+	end
+	if not isCount(stats.highestStageCleared) then
+		return "stats.highestStageCleared is invalid"
 	end
 	return findUnstorable(data, "data", 0)
 end

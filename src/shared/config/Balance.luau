@@ -59,6 +59,38 @@
 	  rate        limit on Click messages per player, as a token bucket: up to
 	              `burst` clicks at once, refilled at `perSecond`. A click over
 	              the limit is dropped silently: no queue, no later credit.
+
+	combat        strikes inside a Stage (Shared.rules.Combat). A click always
+	              gives Power; these numbers only decide when a strike happens.
+	  lightCooldown     seconds between two light strikes (left button).
+	                    Upgrades will lower it
+	  heavy.cooldownFactor  the heavy strike (right button) waits this many
+	                    times the light cooldown, so upgrades speed up both
+	  heavy.damageFactor    and deals this many times the light damage
+	  minGap            seconds between a light and a heavy strike, in either
+	                    order, so both never land together. PROPOSAL, to be
+	                    tested in step 2
+	  radius            studs around the player that a strike reaches, in
+	                    every direction. PROPOSAL, to be tested in step 2
+	  damageMultiplier  light damage = Power x this (no minimum damage)
+
+	health        the player's health inside a Stage (Shared.rules.Health)
+	  perPower        max health = Power x this ...
+	  minimum         ... but never below this
+	  regenPerSecond  fraction of the max health recovered per second ...
+	  regenDelay      ... starting this many seconds after the last strike
+	                  made (any strike, even one that hits nothing)
+
+	stages        Stages, hordes and rewards (Shared.rules.Stages)
+	  recommendedPower  Power expected in Stage 1, times `growth` per Stage
+	  trophies          Trophies of Stage 1, times `growth` per Stage (whole
+	                    numbers). The Return Pad of a Stage pays that Stage's
+	                    Trophies times the pad's multiplier
+	  enemies.min/max   size of a horde
+	  enemies.hitsToDefeat        with the recommended Power, light strikes
+	                              that defeat a common enemy
+	  enemies.hitsToDefeatPlayer  and enemy hits that defeat that player
+	  bosses            the boss Stages; horde = the boss comes with a horde
 ]]
 
 return table.freeze({
@@ -106,5 +138,29 @@ return table.freeze({
 	click = table.freeze({
 		power = 1,
 		rate = table.freeze({ perSecond = 20, burst = 25 }),
+	}),
+	combat = table.freeze({
+		lightCooldown = 0.7,
+		heavy = table.freeze({ cooldownFactor = 3, damageFactor = 3.2 }),
+		minGap = 0.25,
+		radius = 10,
+		damageMultiplier = 1,
+	}),
+	health = table.freeze({
+		perPower = 0.7,
+		minimum = 50,
+		regenPerSecond = 0.15,
+		regenDelay = 1.5,
+	}),
+	stages = table.freeze({
+		recommendedPower = table.freeze({ first = 100, growth = 2.5 }),
+		trophies = table.freeze({ first = 10, growth = 1.6 }),
+		enemies = table.freeze({ min = 5, max = 8, hitsToDefeat = 5, hitsToDefeatPlayer = 10 }),
+		bosses = table.freeze({
+			table.freeze({ stage = 10, horde = true }),
+			table.freeze({ stage = 20, horde = true }),
+			table.freeze({ stage = 30, horde = true }),
+			table.freeze({ stage = 35, horde = false }),
+		}),
 	}),
 })

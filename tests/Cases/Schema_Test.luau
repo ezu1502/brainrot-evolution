@@ -19,7 +19,7 @@ return function(t)
 	end
 
 	t.test("every older version has a migration to the next", function()
-		expect.equal(Schema.VERSION, 3)
+		expect.equal(Schema.VERSION, 4)
 		for from = 1, Schema.VERSION - 1 do
 			expect.equal(type(Schema.migrations[from]), "function")
 		end
@@ -32,6 +32,8 @@ return function(t)
 		expect.equal(data.meta.sessionCount, 0)
 		expect.equal(data.stats.power, "0e0")
 		expect.equal(data.stats.rebirths, 0)
+		expect.equal(data.stats.trophies, "0e0")
+		expect.equal(data.stats.highestStageCleared, 0)
 		local power = BigNum.deserialize(data.stats.power)
 		expect.truthy(power ~= nil and BigNum.isZero(power))
 		expect.equal(Progression.default.levelOf(power), Progression.default.startLevel)
@@ -70,6 +72,55 @@ return function(t)
 		expect.throws(function()
 			Schema.migrations[2]({ meta = { createdAt = 5, sessionCount = 1 } })
 		end)
+	end)
+
+	t.test("version 3 data migrates to version 4 keeping everything, with no Trophies", function()
+		local v3 = { meta = { createdAt = 5, sessionCount = 10 }, stats = { power = "3.13e2", rebirths = 4 } }
+		local data = migrateFrom(3, v3)
+		expect.equal(Schema.validate(data), nil)
+		expect.equal(data.stats.power, "3.13e2")
+		expect.equal(data.stats.rebirths, 4)
+		expect.equal(data.stats.trophies, "0e0")
+		expect.equal(data.stats.highestStageCleared, 0)
+		expect.equal(data.meta.sessionCount, 10)
+	end)
+
+	t.test("migration 3 refuses data that already has Trophies or Stage progress, or no stats", function()
+		expect.throws(function()
+			Schema.migrations[3]({ meta = { createdAt = 5, sessionCount = 1 }, stats = { power = "0e0", rebirths = 0, trophies = "1e0" } })
+		end)
+		expect.throws(function()
+			Schema.migrations[3]({
+				meta = { createdAt = 5, sessionCount = 1 },
+				stats = { power = "0e0", rebirths = 0, highestStageCleared = 2 },
+			})
+		end)
+		expect.throws(function()
+			Schema.migrations[3]({ meta = { createdAt = 5, sessionCount = 1 } })
+		end)
+	end)
+
+	t.test("refuses malformed Trophies or Stage progress", function()
+		for _, trophies in { 10, "abc", "-1e0", "10e0", false } do
+			local data = Schema.default(1)
+			data.stats.trophies = trophies
+			if Schema.validate(data) == nil then
+				error(`trophies {tostring(trophies)} was accepted`)
+			end
+		end
+		for _, stage in { -1, 1.5, 0 / 0, math.huge, "3", false } do
+			local data = Schema.default(1)
+			data.stats.highestStageCleared = stage
+			if Schema.validate(data) == nil then
+				error(`highestStageCleared {tostring(stage)} was accepted`)
+			end
+		end
+		local noTrophies = Schema.default(1)
+		noTrophies.stats.trophies = nil
+		expect.equal(Schema.validate(noTrophies), "stats.trophies is invalid")
+		local noStage = Schema.default(1)
+		noStage.stats.highestStageCleared = nil
+		expect.equal(Schema.validate(noStage), "stats.highestStageCleared is invalid")
 	end)
 
 	t.test("accepts whole, non-negative Rebirth counts and refuses the rest", function()

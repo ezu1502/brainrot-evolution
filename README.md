@@ -14,7 +14,14 @@ para um commit local, autorizado um a um; push só com autorização explícita.
 | 0 e 1: base, dados do jogador, rede | Concluídas (tag `phase-1-completed`) |
 | 2: ciclo do clique, Stats, feedback, HUD | Concluída (tag `phase-2-completed`, enviada ao GitHub) |
 | 3: Rebirth, auto-clickers, Training Pads, bolhas | Concluída em 08/12/2026 (tag `phase-3-completed`, enviada ao GitHub; 311 de 311) |
-| 4: estágios e combate | Próxima: ainda sem plano |
+| 4: estágios e combate | Em andamento: plano em [PLANO_FASE_4.md](PLANO_FASE_4.md) |
+
+Phase 4, etapa por etapa:
+
+| Etapa | Estado |
+|---|---|
+| 0. Tela de combate no canvas (quadros 9 a 13) | Aprovada pelo usuário em 08/12/2026 |
+| 1. Regras puras (`Combat`, `Health`, `Stages`), números em `Balance`, dados v4 | Concluída, aguardando aprovação (347 de 347) |
 
 Phase 3, etapa por etapa:
 
@@ -153,6 +160,9 @@ Valor não negativo `m * 10^e`, em tabela imutável sem metatable.
 | `rules/Curves` | As formas de curva de Level (hoje `exponential`) e a validação de cada uma |
 | `rules/Progression` | A **única** entrada para Levels: `levelOf`, `requiredFor`, `costOf`, `progressOf` (dados da barra) |
 | `rules/Rebirth` | As regras do Rebirth: Level exigido, se pode, progresso até o próximo e o multiplicador M(n) = (n + 1)^k |
+| `rules/Combat` | Golpes leve e pesado: espera de cada um (o pesado é 3× a do leve), intervalo mínimo entre um leve e um pesado, dano (Power × multiplicador, pesado × 3,2) e alcance em volta do jogador. Golpe pedido durante a espera não acontece nem fica guardado |
+| `rules/Health` | Vida no Stage: máximo 0,7 × Power (mínimo 50), recuperação de 15%/s a partir de 1,5 s depois do último golpe |
+| `rules/Stages` | Power recomendado (100, ×2,5 por Stage), vida e dano dos inimigos derivados dele, troféus (10, ×1,6, inteiros), recompensa do Return Pad (troféus do próprio Stage × multiplicador do pad), tamanho da horda e Stages de boss |
 
 - O Level é só uma **leitura** do Power: subir de Level não consome nem altera o
   Power. O Level **não é guardado**: é sempre calculado a partir do Power. Mudar a curva
@@ -542,7 +552,7 @@ A comparação da trava usa `os.time()` de servidores diferentes; a margem de
 Ao mudar o formato, aumente `Schema.VERSION` e adicione a migração. Não troque
 o nome do DataStore.
 
-**Formato atual: versão 3.**
+**Formato atual: versão 4.**
 
 | Campo | Conteúdo |
 |---|---|
@@ -550,6 +560,8 @@ o nome do DataStore.
 | `meta.sessionCount` | Sessões abertas até agora |
 | `stats.power` | O Power, como texto do `BigNum` (`"0e0"` é zero). O Level é calculado dele, nunca guardado |
 | `stats.rebirths` | Rebirths feitos até agora (número inteiro) |
+| `stats.trophies` | Troféus, como texto do `BigNum` |
+| `stats.highestStageCleared` | Maior Stage já concluído (0 = nenhum) |
 
 A migração 1 → 2 só acrescenta `stats.power = "0e0"` e mantém o resto. Um
 registro v1 que já tenha `stats` é recusado e fica intocado. Validada em
@@ -560,6 +572,11 @@ A migração 2 → 3 só acrescenta `stats.rebirths = 0` e mantém o Power e o
 resto. Um registro v2 que já tenha `rebirths` é recusado e fica intocado.
 Validada em 05/12/2026 na experiência de teste: o registro v2 (Power 313)
 virou v3 no primeiro Play, com o Power preservado.
+
+A migração 3 → 4 só acrescenta `stats.trophies = "0e0"` e
+`stats.highestStageCleared = 0` e mantém o resto. Um registro v3 que já tenha
+um desses campos é recusado e fica intocado. Ainda não rodou contra o
+registro real da Dev Test: isso acontece no primeiro Play com este código.
 
 Nos testes, dados "válidos" nascem de `Schema.default` (versão atual); só os
 testes de migração semeiam versões antigas de propósito.

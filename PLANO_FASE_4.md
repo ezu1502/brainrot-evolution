@@ -48,8 +48,16 @@ um commit, também autorizado. Os números são provisórios e ficam em
   jornada.
 - Fugir para o Stage anterior reinicia a horda abandonada; fora da sala não há
   dano. O Return Pad da sala não funciona com a horda viva.
-- **Só o Return Pad resgata** os troféus pendentes (ele leva ao spawn). Morrer,
-  desconectar ou voltar a pé até a praça os perde.
+- **Não existem troféus pendentes** (mudou em 08/12). Vencer o Stage N só
+  desbloqueia o N+1 e libera os Return Pads da sala. O Return Pad do Stage N dá
+  a recompensa do Stage N (× multiplicador do pad) e leva ao spawn. Morrer,
+  fugir ou desconectar não tira troféus; só encerra a jornada.
+- **Morte:** tela "You Died!" com Return (grátis, volta ao spawn), Revive (pago)
+  e Clear this Stage (pago). **Revive:** volta no mesmo lugar com a vida cheia;
+  os inimigos continuam como estavam. **Clear this Stage:** vence os inimigos
+  que faltam; o Stage conta como concluído e os pads se liberam. Na Dev Test os
+  dois são grátis até a monetização (aprovado em 08/12).
+- Desenhos da etapa 0 aprovados em 08/12 (canvas, quadros 9 a 13).
 - Rebirth e o botão STAGES ficam bloqueados durante a jornada.
 - Teleporte gratuito para qualquer Stage anterior ao último concluído.
 - Return Pads 2× e 10× liberados só na Dev Test até a monetização.
@@ -58,21 +66,30 @@ um commit, também autorizado. Os números são provisórios e ficam em
 Habilidade de cada Brainrot na tecla R; nomes dos inimigos; opção de Power no
 Stage nas Settings; trocar o botão STAGES por um botão de menu "Teleport".
 
+### Respondido em 08/12/2026
+- **Clique e espera:** o clique dá Power como sempre; a espera vale só para o
+  golpe. Clique durante a espera não golpeia e o golpe **não fica guardado**.
+- **Leve e pesado:** esperas separadas, mas não dá para dar os dois ao mesmo
+  tempo.
+- **Área do golpe:** em volta do jogador, em todas as direções, sem mirar. O
+  golpe do auto-clicker sai quando há inimigo dentro dessa área.
+- **Botão direito:** clique curto sem mover o mouse é o golpe pesado; arrastar
+  gira a câmera. No celular, botão na tela.
+- **Comando de teste:** define o Power (ou os Rebirths) na hora, só na Dev Test,
+  e **não é salvo**: vale só naquela sessão.
+
 ## 2. A confirmar antes da etapa em que importa
-Propostas ditas ao usuário, **ainda sem aprovação**:
 
 | Proposta | Etapa |
 |---|---|
-| Clique durante a espera ainda dá Power, e o golpe fica guardado para sair assim que puder | 2 |
-| O golpe sai na direção em que se clicou (no automático, no inimigo mais próximo) | 2 |
-| Botão direito: clique curto sem mover o mouse é o golpe; arrastar gira a câmera. No celular, botão na tela | 2 |
-| Comando de teste para ter Power de Stages altos | 2 |
+| Tamanho da área do golpe (proposta na etapa 2, o usuário testa) | 2 |
+| Intervalo mínimo entre um leve e um pesado (para não sairem juntos) | 2 |
 
 ## 3. Etapas
 
 | Etapa | Entrega | O usuário confere |
 |---|---|---|
-| 0 | Tela de combate no canvas: vida, barras dos inimigos, golpe pesado, troféus pendentes | o desenho |
+| 0 | Tela de combate no canvas: vida, barras dos inimigos, golpe pesado, Stage concluído, "You Died!", resgate (quadros 9 a 13) | o desenho |
 | 1 | Regras puras e números em `Balance`; dados v4 (troféus, maior Stage concluído) com migração | testes |
 | 2 | Golpes leve e pesado em inimigos parados no Stage 1 | bater |
 | 3 | Inimigos que perseguem, atacam e atiram; vida, recuperação e morte | lutar |

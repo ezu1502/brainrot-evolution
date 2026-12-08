@@ -1,9 +1,9 @@
 --!strict
 --[[
 	The player's stats, read from and written to the player data. This is the
-	only module that knows where Power and the Rebirth count live in the data
-	and how they are stored, and the only one that computes what a click is
-	worth.
+	only module that knows where Power, the Rebirth count, the Trophies and the
+	Stage progress live in the data and how they are stored, and the only one
+	that computes what a click is worth.
 
 	Shared on purpose: the server applies a click with it and the client uses
 	the very same rule to show the gain right away (client prediction).
@@ -19,6 +19,11 @@
 	                                 base x clickMultiplier
 	  Stats.addClicks(data, count, pad?)  adds that many clicks to the Power:
 	                                 the one way clicks of any source count
+	  Stats.trophiesOf(data)         Trophies owned, as a BigNum
+	  Stats.setTrophies(data, amount)
+	  Stats.addTrophies(data, amount)  adds a BigNum of Trophies
+	  Stats.highestStageClearedOf(data)  the highest Stage ever cleared (0: none)
+	  Stats.setHighestStageCleared(data, stage)
 
 	The pad is not part of the data (it is where the player is standing), so it
 	is passed in. Multipliers of later phases (pets...) join clickMultiplier.
@@ -77,6 +82,35 @@ end
 function Stats.addClicks(data: any, count: number, pad: number?)
 	local gain = BigNum.mul(Stats.clickGain(data, pad), BigNum.fromNumber(count))
 	Stats.setPower(data, BigNum.add(Stats.powerOf(data), gain))
+end
+
+function Stats.trophiesOf(data: any): BigNum
+	local trophies = BigNum.deserialize(data.stats.trophies)
+	-- Stored data is validated on every load and save, so this means a bug.
+	assert(trophies, "Stats.trophiesOf: stats.trophies is not a valid BigNum")
+	return trophies
+end
+
+function Stats.setTrophies(data: any, trophies: BigNum)
+	data.stats.trophies = BigNum.serialize(trophies)
+end
+
+function Stats.addTrophies(data: any, amount: BigNum)
+	Stats.setTrophies(data, BigNum.add(Stats.trophiesOf(data), amount))
+end
+
+function Stats.highestStageClearedOf(data: any): number
+	local stage = data.stats.highestStageCleared
+	-- Stored data is validated on every load and save, so this means a bug.
+	assert(
+		type(stage) == "number" and stage >= 0 and stage % 1 == 0,
+		"Stats.highestStageClearedOf: stats.highestStageCleared is invalid"
+	)
+	return stage
+end
+
+function Stats.setHighestStageCleared(data: any, stage: number)
+	data.stats.highestStageCleared = stage
 end
 
 return table.freeze(Stats)
