@@ -525,7 +525,22 @@ function Fighting.new(dependencies: Dependencies)
 		return state.health, state.maxHealth
 	end
 
-	-- Whether the player is on a run (Rebirth and STAGES wait until it ends).
+	-- Starts a run at a Stage the player is being teleported to: full health,
+	-- the run told to the client. Refused on a run or dead.
+	function feature.beginAt(player: Player, stage: number): boolean
+		local state = stateOf(player)
+		if state.dead or state.journey.active() then
+			return false
+		end
+		state.journey.startAt(stage)
+		state.maxHealth = health.maxOf(powerOf(player) or BigNum.ZERO)
+		state.health = state.maxHealth
+		state.lastStrike = nil
+		sendJourney(player, state)
+		return true
+	end
+
+	-- Whether the player is on a run (Rebirth and TELEPORT wait until it ends).
 	function feature.inJourney(player: Player): boolean
 		local state = states[player]
 		return state ~= nil and state.journey.active()

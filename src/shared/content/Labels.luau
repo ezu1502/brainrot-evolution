@@ -11,7 +11,7 @@ return table.freeze({
 	hud = table.freeze({
 		rebirths = "Rebirths",
 		trophies = "Trophies",
-		stages = "STAGES",
+		teleport = "TELEPORT",
 		rewards = "Rewards",
 		quests = "Quests",
 		settings = "Settings",
@@ -70,6 +70,19 @@ return table.freeze({
 		bossDefeated = "BOSS DEFEATED!",
 		bossReward = "+%s Trophies now",
 		bossPad = "Stage %d clear  -  Return Pad: +%s Trophies",
+	}),
+	-- The TELEPORT panel. %d / %s are replaced by numbers.
+	teleport = table.freeze({
+		title = "TELEPORT",
+		stageCaption = "STAGE",
+		power = "%s Power",
+		trophies = "+%s Trophies",
+		boss = "BOSS",
+		locked = "🔒",
+		rule = "Teleport to any Stage before the last one you cleared (Stage %d).",
+		ruleNone = "Clear Stage 2 to unlock teleports.",
+		-- Shown names of the worlds (the map's WorldId); others show the id.
+		worlds = table.freeze({ World1 = "WORLD 1" }),
 	}),
 	-- The "You Died!" screen.
 	death = table.freeze({

@@ -42,6 +42,9 @@ local modules = {
 	-- The run: its banner first, then what drives it.
 	{ name = "Banner", module = require(root:WaitForChild("ui"):WaitForChild("Banner")) :: any },
 	{ name = "Journeying", module = require(root:WaitForChild("features"):WaitForChild("Journeying")) :: any },
+	-- TELEPORT: the panel first, then the button's feature.
+	{ name = "TeleportPanel", module = require(root:WaitForChild("ui"):WaitForChild("TeleportPanel")) :: any },
+	{ name = "Teleporting", module = require(root:WaitForChild("features"):WaitForChild("Teleporting")) :: any },
 	-- Cosmetic only: no other module reads the day/night state.
 	{ name = "DayNight", module = require(root:WaitForChild("world"):WaitForChild("DayNight")) :: any },
 }

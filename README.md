@@ -27,7 +27,8 @@ Phase 4, etapa por etapa:
 | 4. Jornada: avançar, fugir, Return Pads, troféus, bloqueios da HUD | Commit `d41ebdd` (417 de 417) |
 | 5a. Desenho do boss no canvas (quadros 14 e 15) | Aprovado pelo usuário |
 | 5b. Comando de teste de Power e Rebirths (só na Dev Test, nunca salvo) | Testado e aprovado pelo usuário (424 de 424) |
-| 5c/5d. Boss no servidor e na tela (Stage 10 com horda) | Concluída, testada e aprovada pelo usuário (437 de 437) |
+| 5c/5d. Boss no servidor e na tela (Stage 10 com horda) | Commit `4e4ef38` (437 de 437) |
+| 6. TELEPORT (o antigo STAGES): painel por mundo, teleporte a Stages | Concluída, testada e aprovada pelo usuário (450 de 450) |
 
 **Decidido em 10/12/2026:** não usar o modo de autoridade do servidor do
 Roblox (Workspace.AuthorityMode); trapaças são prevenidas do nosso jeito
@@ -514,6 +515,22 @@ liga a entrada ao envio; as peças não se conhecem.
 - Remotes novos: `JourneyState { active, cleared }`, `StageCleared { stage,
   trophies, nextStage }`, `TrophiesCollected { stage, amount, multiplier }`.
 
+### TELEPORT (`shared/rules/Destinations`, `server/features/Teleporting`, `client/ui/TeleportPanel`)
+
+O botão STAGES virou **TELEPORT** (decidido em 10/12/2026). Ele abre um painel
+com uma aba por mundo (hoje só o World 1, lido do `WorldId` das salas) e uma
+grade com os Stages que existem no mapa: número, Power recomendado, quanto o
+Return Pad paga e a marca BOSS. A regra é a da especificação: **grátis para
+qualquer Stage anterior ao último concluído**; os outros ficam cinza com
+cadeado, e uma linha explica a regra. O servidor confere tudo (o destino
+existe, está aberto, o jogador está vivo e fora de jornada), começa a jornada
+naquele Stage com a vida cheia (`Fighting.beginAt`) e leva o personagem ao
+`Arrival` da sala. O teleporte não dá nada por si. Durante a jornada o botão
+some. Cada destino tem um id (`World1:stage:3`) e um tipo; um lugar novo é
+um tipo novo em `Destinations` e no `Teleporting` (onde chega), sem mexer no
+painel nem no remote. Remotes: `TeleportCatalog { worlds }` ao entrar e
+`Teleport(id)`. O visual do painel é uma primeira versão, a melhorar depois.
+
 ### Ferramentas de teste (`server/features/TestTools`)
 
 Definem o Power ou os Rebirths na hora, para testar Stages altos. Só funcionam
@@ -528,6 +545,7 @@ Durante o Play, na Command Bar do lado do **servidor**:
 ```lua
 game.Players:GetPlayers()[1]:SetAttribute("TestPower", "4e5")
 game.Players:GetPlayers()[1]:SetAttribute("TestRebirths", 8)
+game.Players:GetPlayers()[1]:SetAttribute("TestHighestStage", 6)
 ```
 
 ### Ciclo de dia e noite (`shared/world/DayCycle`, `client/world/DayNight`)

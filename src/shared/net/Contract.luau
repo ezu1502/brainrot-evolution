@@ -26,6 +26,16 @@ local function oneAutoClickMode(...: unknown): boolean
 	return type(mode) == "string" and AUTO_CLICK_MODES[mode] == true
 end
 
+-- One destination id, e.g. "World1:stage:3" (Shared.rules.Destinations
+-- reads it; anything it cannot read is refused there).
+local function oneDestination(...: unknown): boolean
+	if select("#", ...) ~= 1 then
+		return false
+	end
+	local id = ...
+	return type(id) == "string" and #id >= 1 and #id <= 64
+end
+
 local function oneStrikeKind(...: unknown): boolean
 	if select("#", ...) ~= 1 then
 		return false
@@ -84,6 +94,9 @@ local toServer: { [string]: Inbound } = {
 	-- The player's choice on the "You Died!" screen: "return", "revive" or
 	-- "clear". The server checks they are dead and may have it.
 	DeathChoice = { burst = 3, perSecond = 1, validate = oneDeathChoice },
+	-- The player picked a TELEPORT destination: its id. The server checks
+	-- it exists, is open to them and they are not on a run.
+	Teleport = { burst = 2, perSecond = 1, validate = oneDestination },
 }
 
 for name, definition in toServer do
@@ -142,5 +155,8 @@ return table.freeze({
 		"BossSpawned",
 		-- { stage, amount } the receiving player defeated a boss and was paid.
 		"BossDefeated",
+		-- { worlds = { { id, destinations = { { id, kind, index } } } } }
+		-- every TELEPORT destination of the map, sent on joining.
+		"TeleportCatalog",
 	}),
 })

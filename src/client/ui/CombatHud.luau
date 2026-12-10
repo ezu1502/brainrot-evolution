@@ -60,7 +60,7 @@ local flash: Frame? = nil
 
 local function buildPanel()
 	local layout = HudLayout.combat.stagePanel
-	local top = HudLayout.top + HudLayout.stages.size.Y + layout.gap
+	local top = HudLayout.top + HudLayout.teleport.size.Y + layout.gap
 	local region = Hud.region("StagePanel", Vector2.new(0.5, 0), UDim2.new(0.5, 0, 0, top))
 	region.Visible = false
 
@@ -202,7 +202,7 @@ end
 
 local function buildBossBar()
 	local layout = HudLayout.combat
-	local top = HudLayout.top + HudLayout.stages.size.Y + layout.stagePanel.gap + layout.stagePanel.size.Y + layout.bossBar.gap
+	local top = HudLayout.top + HudLayout.teleport.size.Y + layout.stagePanel.gap + layout.stagePanel.size.Y + layout.bossBar.gap
 	local region = Hud.region("BossBar", Vector2.new(0.5, 0), UDim2.new(0.5, 0, 0, top))
 	region.Visible = false
 	local bar, fill = Widgets.progressBar("Boss", LOOK.bossBarSize, LOOK.bossBarFill)

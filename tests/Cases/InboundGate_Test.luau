@@ -72,7 +72,7 @@ return function(t)
 		local names = {}
 		for name, definition in Contract.toServer do
 			table.insert(names, name)
-			if name == "SetAutoClick" or name == "CollectBubble" or name == "Strike" or name == "DeathChoice" then
+			if name == "SetAutoClick" or name == "CollectBubble" or name == "Strike" or name == "DeathChoice" or name == "Teleport" then
 				continue -- checked below
 			end
 			expect.truthy(definition.validate())
@@ -80,7 +80,7 @@ return function(t)
 			expect.falsy(definition.validate({ status = "ready" }))
 		end
 		table.sort(names)
-		expect.equal(table.concat(names, ","), "Click,CollectBubble,DeathChoice,Rebirth,RequestSync,RetryLoad,SetAutoClick,Strike")
+		expect.equal(table.concat(names, ","), "Click,CollectBubble,DeathChoice,Rebirth,RequestSync,RetryLoad,SetAutoClick,Strike,Teleport")
 	end)
 
 	t.test("DeathChoice takes exactly one known choice", function()
@@ -93,6 +93,16 @@ return function(t)
 			expect.falsy(validate(bad))
 		end
 		expect.falsy(validate("revive", "clear"))
+	end)
+
+	t.test("Teleport takes exactly one short text id", function()
+		local validate = Contract.toServer.Teleport.validate
+		expect.truthy(validate("World1:stage:3"))
+		expect.falsy(validate())
+		expect.falsy(validate(""))
+		expect.falsy(validate(string.rep("a", 65)))
+		expect.falsy(validate(3))
+		expect.falsy(validate("World1:stage:3", "x"))
 	end)
 
 	t.test("Strike takes exactly one known strike kind", function()

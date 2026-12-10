@@ -12,6 +12,7 @@
 	How to use, during Play, in the Command Bar on the SERVER side:
 	  game.Players:GetPlayers()[1]:SetAttribute("TestPower", "4e5")
 	  game.Players:GetPlayers()[1]:SetAttribute("TestRebirths", 8)
+	  game.Players:GetPlayers()[1]:SetAttribute("TestHighestStage", 6)
 	A Power is a number or its text ("400000", "4e5", "1.5e30").
 
 	Dependencies are injected so tests can drive it:
@@ -42,6 +43,7 @@ local TestTools = {}
 
 TestTools.POWER = "TestPower"
 TestTools.REBIRTHS = "TestRebirths"
+TestTools.HIGHEST_STAGE = "TestHighestStage"
 
 -- A Power from a number or its text; nil when it is not one.
 function TestTools.parsePower(value: unknown): BigNum.BigNum?
@@ -114,6 +116,17 @@ function TestTools.new(dependencies: Dependencies)
 		end)
 	end
 
+	function feature.setHighestStage(player: Player, value: unknown): boolean
+		local stage = tonumber(value)
+		if stage == nil or stage < 0 or stage % 1 ~= 0 or stage >= 2 ^ 53 then
+			dependencies.log(`[TestTools] not a Stage: {tostring(value)}`)
+			return false
+		end
+		return apply(player, `highest Stage cleared set to {stage}`, function(draft: any)
+			Stats.setHighestStageCleared(draft, stage)
+		end)
+	end
+
 	function feature.init()
 		dependencies.onPlayer(function(player: Player)
 			player:GetAttributeChangedSignal(TestTools.POWER):Connect(function()
@@ -126,6 +139,12 @@ function TestTools.new(dependencies: Dependencies)
 				local value = player:GetAttribute(TestTools.REBIRTHS)
 				if value ~= nil then
 					feature.setRebirths(player, value)
+				end
+			end)
+			player:GetAttributeChangedSignal(TestTools.HIGHEST_STAGE):Connect(function()
+				local value = player:GetAttribute(TestTools.HIGHEST_STAGE)
+				if value ~= nil then
+					feature.setHighestStage(player, value)
 				end
 			end)
 		end)

@@ -785,6 +785,20 @@ return function(t)
 		expect.equal(Stats.highestStageClearedOf(env.data), 1)
 	end)
 
+	t.test("a teleport starts a run at its Stage, with full health", function()
+		local env = setup({ rooms = routeRooms(Vector3.new(3, 0, 0)) })
+		expect.truthy(env.feature.beginAt(PLAYER, 2))
+		expect.truthy(env.feature.inJourney(PLAYER))
+		local runs = sentOf(env, "JourneyState", PLAYER)
+		expect.equal(runs[#runs].active, true)
+		move(env, STAGE_2)
+		expect.equal(env.feature.stageOf(PLAYER), 2)
+		expect.truthy(next(env.feature.enemiesOf(PLAYER)) ~= nil)
+		expectBig((env.feature.healthOf(PLAYER)), N(70))
+		-- Not again while the run goes on.
+		expect.falsy(env.feature.beginAt(PLAYER, 1))
+	end)
+
 	t.test("no Rebirth during a run", function()
 		local Rebirth = require(server.features.Rebirth)
 		local Progression = require(shared.rules.Progression)
@@ -955,6 +969,7 @@ return function(t)
 		folder.Name = "WorldStagesTest"
 		local model = Instance.new("Model")
 		model:SetAttribute("StageIndex", 7)
+		model:SetAttribute("WorldId", "World2")
 		local anchors = Instance.new("Folder")
 		anchors.Name = "Anchors"
 		anchors.Parent = model
@@ -963,6 +978,10 @@ return function(t)
 		volume.Size = Vector3.new(72, 24, 72)
 		volume.CFrame = CFrame.new(10, 12, 20)
 		volume.Parent = anchors
+		local arrival = Instance.new("Part")
+		arrival.Name = "Arrival"
+		arrival.Position = Vector3.new(10, 3, 50)
+		arrival.Parent = anchors
 		for number = 8, 1, -1 do
 			local spawn = Instance.new("Part")
 			spawn.Name = `EnemySpawn_{number}`
@@ -1004,6 +1023,8 @@ return function(t)
 			assert(room.size == Vector3.new(72, 24, 72), "wrong size")
 			assert(room.volume.Position == Vector3.new(10, 12, 20), "wrong box")
 			assert(#room.spawns == 8, "wrong spawn count")
+			assert(room.world == "World2", "world not read")
+			assert(room.arrival == Vector3.new(10, 3, 50), "arrival not read")
 			for number, position in room.spawns do
 				assert(position.X == number, "spawns out of order")
 			end

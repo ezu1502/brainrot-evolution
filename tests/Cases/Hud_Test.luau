@@ -7,7 +7,7 @@ return function(t)
 	local expect = t.expect
 
 	local function layoutIds()
-		local ids = { HudLayout.stages.item.id, HudLayout.center.multiplier.id, "menuToggle" }
+		local ids = { HudLayout.teleport.item.id, HudLayout.center.multiplier.id, "menuToggle" }
 		for _, group in { HudLayout.corner.items, HudLayout.menu.items, HudLayout.center.purchases.items, HudLayout.side.items } do
 			for _, item in group do
 				table.insert(ids, item.id)

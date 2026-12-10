@@ -82,10 +82,10 @@ local function buildCounters(gui: ScreenGui)
 	end
 end
 
-local function buildStages(gui: ScreenGui)
-	local layout = HudLayout.stages
+local function buildTeleport(gui: ScreenGui)
+	local layout = HudLayout.teleport
 	local item = layout.item
-	local frame = region(gui, "Stages", Vector2.new(0.5, 0), UDim2.new(0.5, 0, 0, HudLayout.top))
+	local frame = region(gui, "Teleport", Vector2.new(0.5, 0), UDim2.new(0.5, 0, 0, HudLayout.top))
 	local button = Widgets.button({
 		name = item.id,
 		size = layout.size,
@@ -241,7 +241,7 @@ function Hud.build(): ScreenGui
 	gui.DisplayOrder = 10 -- under the DataGate screen
 
 	buildCounters(gui)
-	buildStages(gui)
+	buildTeleport(gui)
 	buildCorner(gui)
 	buildMenu(gui)
 	buildCenter(gui)
@@ -298,6 +298,13 @@ function Hud.setLocked(id: string, locked: boolean)
 			ownBadge.Visible = true
 		end
 	end
+end
+
+-- Shows or hides a button (TELEPORT is hidden on a run).
+function Hud.setVisible(id: string, visible: boolean)
+	local button = buttons[id]
+	assert(button, `no HUD button "{id}"`)
+	button.Visible = visible
 end
 
 function Hud.isLocked(id: string): boolean

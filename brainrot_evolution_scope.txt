@@ -118,6 +118,7 @@ TELEPORTE A ESTÁGIOS
 - O teleporte não concede conclusão nem recompensas.
 - O destino é escolhido em um seletor de Stages acessível pela HUD. Não há ponto físico para isso; o portal da praça é apenas a entrada visual dos Stages.
 - Durante uma jornada, o teleporte fica bloqueado (ver "Jornada").
+- Decisão (10/12/2026): o botão STAGES vira TELEPORT, um painel com os mundos e os Stages de cada um (depois também entre mundos). Por enquanto só mundos e Stages; outros destinos poderão entrar depois. Durante a jornada o botão fica invisível. A regra de destino continua: qualquer Stage anterior ao último concluído, entre os que existem no mapa.
 - PENDENTE (monetização ligada aos Stages): o destino do Game Pass de teleporte e da compra com Robux relacionada ao acesso a Stages ainda será definido. Nenhum benefício substituto está definido.
 
 COMBATE

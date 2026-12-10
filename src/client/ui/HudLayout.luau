@@ -75,8 +75,9 @@ return table.freeze({
 	bottom = 12, -- from the bottom edge
 
 	counters = table.freeze({ gap = 12, items = counters }),
-	stages = table.freeze({
-		item = { id = "stages", text = T.stages, color = C.tomato, icon = { emoji = "🚩" } } :: Item,
+	-- Top centre: TELEPORT (was STAGES; renamed 2026-12-10). Hidden on a run.
+	teleport = table.freeze({
+		item = { id = "teleport", text = T.teleport, color = C.tomato, icon = { emoji = "🌀" } } :: Item,
 		size = Vector2.new(200, 56),
 	}),
 	corner = table.freeze({ tileSize = 84, gap = 12, items = corner }),

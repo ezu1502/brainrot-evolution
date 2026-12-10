@@ -208,6 +208,18 @@ return table.freeze({
 		trophiesDuration = 3,
 		bannerPop = 0.18,
 	}),
+	-- The TELEPORT panel (pixels): a first version, to be polished.
+	teleport = table.freeze({
+		width = 780,
+		tileSize = Vector2.new(126, 104),
+		gap = 12,
+		gridHeight = 250, -- two rows; more scroll
+		tileOpen = hex("FFFFFF"),
+		tileLocked = hex("CFC8D6"),
+		tabIdle = hex("8A8494"),
+		trophyText = hex("B8860B"),
+		bossBadge = hex("B0263F"),
+	}),
 	-- PROVISIONAL sounds: rbxasset paths ship with every Roblox client. Swap the
 	-- ids for the final sounds; an empty id plays nothing.
 	sounds = table.freeze({

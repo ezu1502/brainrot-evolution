@@ -5,8 +5,8 @@
 	what the server says.
 
 	The rules (decided 2026-12-08):
-	  * the first Stage of a run is Stage 1 (step 6 will also allow starting
-	    at a Stage reached by teleport);
+	  * the first Stage of a run is Stage 1, or the Stage a teleport took the
+	    player to (startAt);
 	  * Stage N + 1 opens only when Stage N was cleared IN THIS RUN; going back
 	    to a Stage already open is always allowed;
 	  * a horde defeated in this run stays defeated until the next run;
@@ -20,6 +20,8 @@
 	  journey.active() -> boolean
 	  journey.canEnter(stage) -> boolean
 	  journey.enter(stage)               starts the run if needed
+	  journey.startAt(stage)             starts a run at a Stage reached by
+	                                     teleport (the caller checks it is open)
 	  journey.isCleared(stage) -> boolean
 	  journey.clear(stage)
 	  journey.cleared() -> { number }    sorted
@@ -30,6 +32,7 @@ export type Journey = {
 	read active: () -> boolean,
 	read canEnter: (stage: number) -> boolean,
 	read enter: (stage: number) -> (),
+	read startAt: (stage: number) -> (),
 	read isCleared: (stage: number) -> boolean,
 	read clear: (stage: number) -> (),
 	read cleared: () -> { number },
@@ -65,6 +68,12 @@ function Journey.new(): Journey
 			running = true
 			start = stage
 		end
+	end
+
+	function journey.startAt(stage: number)
+		assert(not running, "Journey.startAt: a run is already going")
+		running = true
+		start = stage
 	end
 
 	function journey.isCleared(stage: number): boolean

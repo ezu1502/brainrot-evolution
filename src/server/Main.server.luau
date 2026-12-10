@@ -16,6 +16,7 @@ local Bubbles = require(script.Parent.features.Bubbles)
 local WorldPads = require(script.Parent.platform.WorldPads)
 local Fighting = require(script.Parent.features.Fighting)
 local TestTools = require(script.Parent.features.TestTools)
+local Teleporting = require(script.Parent.features.Teleporting)
 local WorldStages = require(script.Parent.platform.WorldStages)
 local Balance = require(ReplicatedStorage.Shared.config.Balance)
 local Pads = require(ReplicatedStorage.Shared.rules.Pads)
@@ -54,6 +55,14 @@ local autoClick = AutoClick.new({
 	onPlayerLeft = onPlayerLeft,
 	activePad = activePad,
 })
+
+-- Every player, those already here and those joining.
+local function onPlayer(callback: (player: Player) -> ())
+	Players.PlayerAdded:Connect(callback)
+	for _, player in Players:GetPlayers() do
+		task.spawn(callback, player)
+	end
+end
 
 local fighting = Fighting.new({
 	net = Net,
@@ -124,13 +133,24 @@ local modules: { Bootstrap.Entry } = {
 		module = TestTools.new({
 			playerData = PlayerDataService,
 			entitlements = Entitlements,
-			onPlayer = function(callback: (player: Player) -> ())
-				Players.PlayerAdded:Connect(callback)
-				for _, player in Players:GetPlayers() do
-					callback(player)
+			onPlayer = onPlayer,
+			log = print,
+		}) :: any,
+	},
+	{
+		name = "Teleporting",
+		module = Teleporting.new({
+			net = Net,
+			playerData = PlayerDataService,
+			rooms = WorldStages.rooms,
+			fighting = fighting,
+			moveTo = function(player: Player, position: Vector3)
+				local character = player.Character
+				if character then
+					character:PivotTo(CFrame.new(position))
 				end
 			end,
-			log = print,
+			onPlayer = onPlayer,
 		}) :: any,
 	},
 }

@@ -6,6 +6,8 @@
 	  RoomVolume       the box of the room: a player inside it is in the Stage
 	  EnemySpawn_1..8  where enemies appear
 	  BossSpawn        where the boss appears (boss rooms only, optional)
+	  Arrival          where a teleport to the Stage puts the player
+	The room's `WorldId` attribute names its world (World1 by default).
 	  EntryFloor       (under a "Collision" folder) the floor of the corridor
 	                   that leads into the room; its column is the corridor
 	and, inside it, models tagged "ReturnPad" (attributes Multiplier, Paid)
@@ -38,6 +40,8 @@ export type Room = {
 	read size: Vector3,
 	read spawns: { Vector3 }, -- EnemySpawn_1, _2... in order
 	read bossSpawn: Vector3?,
+	read world: string?, -- WorldId, e.g. "World1"
+	read arrival: Vector3?, -- where a teleport lands
 	read corridors: { Box }?, -- the corridor(s) leading into the room
 	read returnPads: { ReturnPad }?,
 }
@@ -118,7 +122,11 @@ local function read(model: Instance): Room?
 		return nil
 	end
 	local boss = model:FindFirstChild("BossSpawn", true)
+	local arrival = model:FindFirstChild("Arrival", true)
+	local world = model:GetAttribute("WorldId")
 	return table.freeze({
+		world = if type(world) == "string" then world else "World1",
+		arrival = if arrival and arrival:IsA("BasePart") then arrival.Position else nil,
 		index = index,
 		volume = volume.CFrame,
 		size = volume.Size,

@@ -96,6 +96,17 @@ Stage nas Settings; trocar o botão STAGES por um botão de menu "Teleport".
 - Ordem: 5a desenho no canvas (barra do boss, aviso da pancada), 5b comando
   de teste de Power, 5c boss no servidor, 5d boss na tela e teste.
 
+### Teleporte (decidido em 10/12/2026)
+- O botão STAGES vira **TELEPORT**: um painel com os mundos (hoje só o
+  World 1) e os Stages de cada um. Mais tarde também vai levar entre mundos.
+- Só mundos e Stages por enquanto; o código deve permitir acrescentar outros
+  destinos depois sem grande refatoração.
+- Regra mantida: teleporte grátis para qualquer Stage **anterior** ao último
+  concluído. Mostra todos os Stages que existem no mapa.
+- Durante a jornada o botão TELEPORT fica **invisível** (não só bloqueado).
+- Futuro: com o mundo 2, o maior Stage concluído passa a ser por mundo
+  (migração de dados nessa hora).
+
 ## 2. A confirmar antes da etapa em que importa
 
 | Proposta | Etapa |

@@ -3,8 +3,8 @@
 	The run through the Stages on the client: only shows what the server says.
 
 	  JourneyState      the run started, a Stage was cleared or the run ended:
-	                    STAGES and Rebirth are locked while it lasts (the
-	                    server refuses a Rebirth then too); the exits and the
+	                    Rebirth is locked and TELEPORT hidden while it lasts
+	                    (the server refuses both then too); the exits and the
 	                    Return Pads follow it (world/RouteVisuals).
 	  StageCleared      "STAGE 3 CLEAR!" with what its Return Pad pays and the
 	                    Stage it opened; the Stage panel says CLEAR.
@@ -20,13 +20,15 @@ local Hud = require(script.Parent.Parent.ui.Hud)
 local CombatHud = require(script.Parent.Parent.ui.CombatHud)
 local Banner = require(script.Parent.Parent.ui.Banner)
 local RebirthPanel = require(script.Parent.Parent.ui.RebirthPanel)
+local TeleportPanel = require(script.Parent.Parent.ui.TeleportPanel)
 local RouteVisuals = require(script.Parent.Parent.world.RouteVisuals)
 local Stages = require(game:GetService("ReplicatedStorage").Shared.rules.Stages)
 
 local Journeying = {}
 
--- The buttons a run locks (decided 2026-12-08).
-local LOCKED_DURING_RUN = { "stages", "rebirth" }
+-- What a run locks and hides (decided 2026-12-08 and 2026-12-10).
+local LOCKED_DURING_RUN = { "rebirth" }
+local HIDDEN_DURING_RUN = { "teleport" }
 
 local function isBigNum(value: unknown): boolean
 	return type(value) == "table" and type((value :: any).m) == "number" and type((value :: any).e) == "number"
@@ -48,8 +50,12 @@ local function onJourneyState(state: any)
 	for _, id in LOCKED_DURING_RUN do
 		Hud.setLocked(id, active)
 	end
+	for _, id in HIDDEN_DURING_RUN do
+		Hud.setVisible(id, not active)
+	end
 	if active then
 		RebirthPanel.close()
+		TeleportPanel.close()
 	end
 	RouteVisuals.set(active, cleared)
 end

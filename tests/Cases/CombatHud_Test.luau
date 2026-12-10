@@ -121,15 +121,19 @@ return function(t)
 		gui:Destroy()
 	end)
 
-	t.test("a run locks STAGES and Rebirth, and gives them back", function()
+	t.test("a run locks Rebirth and hides TELEPORT, and gives them back", function()
 		local gui = Hud.build()
 		local rebirth = Hud.button("rebirth") :: GuiButton
 		local colour = rebirth.BackgroundColor3
 		local badge = rebirth:FindFirstChild("Badge") :: TextLabel
 		Hud.setLocked("rebirth", true)
-		Hud.setLocked("stages", true)
+		Hud.setVisible("teleport", false)
+		expect.falsy((Hud.button("teleport") :: GuiButton).Visible)
+		Hud.setVisible("teleport", true)
+		expect.truthy((Hud.button("teleport") :: GuiButton).Visible)
+		Hud.setLocked("teleport", true)
 		expect.truthy(Hud.isLocked("rebirth"))
-		expect.truthy(Hud.isLocked("stages"))
+		expect.truthy(Hud.isLocked("teleport"))
 		expect.truthy(rebirth.BackgroundColor3 ~= colour)
 		expect.truthy(rebirth:FindFirstChild("Lock") ~= nil)
 		expect.falsy(badge.Visible) -- the % badge makes room for the lock
