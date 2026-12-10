@@ -131,5 +131,11 @@ return table.freeze({
 		-- { health, max, regenerating, dead } the receiving player's health
 		-- inside a Stage.
 		"HealthState",
+		-- { active, cleared = { stage } } the receiving player's run.
+		"JourneyState",
+		-- { stage, trophies, nextStage? } the receiving player cleared a Stage.
+		"StageCleared",
+		-- { stage, amount, multiplier } a Return Pad paid the receiving player.
+		"TrophiesCollected",
 	}),
 })

@@ -78,6 +78,14 @@ local fighting = Fighting.new({
 			player:LoadCharacterAsync()
 		end)
 	end,
+	toSpawn = function(player: Player)
+		local character = player.Character
+		local points = WorldStages.spawnPoints()
+		if character and #points > 0 then
+			local point = points[random:NextInteger(1, #points)]
+			character:PivotTo(CFrame.new(point + Vector3.new(0, 3, 0)))
+		end
+	end,
 	onHeartbeat = onHeartbeat,
 	onPlayerLeft = onPlayerLeft,
 })
@@ -87,7 +95,10 @@ local modules: { Bootstrap.Entry } = {
 	{ name = "PlayerData", module = PlayerDataService :: any },
 	{ name = "TrainingPads", module = trainingPads :: any },
 	{ name = "Click", module = Click.new({ net = Net, playerData = PlayerDataService, activePad = activePad }) :: any },
-	{ name = "Rebirth", module = Rebirth.new({ net = Net, playerData = PlayerDataService }) :: any },
+	{
+		name = "Rebirth",
+		module = Rebirth.new({ net = Net, playerData = PlayerDataService, blocked = fighting.inJourney }) :: any,
+	},
 	{
 		name = "Bubbles",
 		module = Bubbles.new({

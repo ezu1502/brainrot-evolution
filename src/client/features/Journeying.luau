@@ -1,0 +1,84 @@
+--!strict
+--[[
+	The run through the Stages on the client: only shows what the server says.
+
+	  JourneyState      the run started, a Stage was cleared or the run ended:
+	                    STAGES and Rebirth are locked while it lasts (the
+	                    server refuses a Rebirth then too); the exits and the
+	                    Return Pads follow it (world/RouteVisuals).
+	  StageCleared      "STAGE 3 CLEAR!" with what its Return Pad pays and the
+	                    Stage it opened; the Stage panel says CLEAR.
+	  TrophiesCollected "+26 TROPHIES" with the Stage and the pad's multiplier
+	                    (the counter itself follows the data).
+]]
+
+local Net = require(script.Parent.Parent.platform.Net)
+local Hud = require(script.Parent.Parent.ui.Hud)
+local CombatHud = require(script.Parent.Parent.ui.CombatHud)
+local Banner = require(script.Parent.Parent.ui.Banner)
+local RebirthPanel = require(script.Parent.Parent.ui.RebirthPanel)
+local RouteVisuals = require(script.Parent.Parent.world.RouteVisuals)
+
+local Journeying = {}
+
+-- The buttons a run locks (decided 2026-12-08).
+local LOCKED_DURING_RUN = { "stages", "rebirth" }
+
+local function isBigNum(value: unknown): boolean
+	return type(value) == "table" and type((value :: any).m) == "number" and type((value :: any).e) == "number"
+end
+
+local function onJourneyState(state: any)
+	if type(state) ~= "table" then
+		return
+	end
+	local active = state.active == true
+	local cleared: { [number]: boolean } = {}
+	if type(state.cleared) == "table" then
+		for _, stage in state.cleared do
+			if type(stage) == "number" then
+				cleared[stage] = true
+			end
+		end
+	end
+	for _, id in LOCKED_DURING_RUN do
+		Hud.setLocked(id, active)
+	end
+	if active then
+		RebirthPanel.close()
+	end
+	RouteVisuals.set(active, cleared)
+end
+
+local function onStageCleared(payload: any)
+	if type(payload) ~= "table" or type(payload.stage) ~= "number" or not isBigNum(payload.trophies) then
+		return
+	end
+	local nextStage = if type(payload.nextStage) == "number" then payload.nextStage else nil
+	Banner.stageClear(payload.stage, payload.trophies, nextStage)
+	CombatHud.markCleared(payload.stage)
+end
+
+local function onTrophiesCollected(payload: any)
+	if
+		type(payload) ~= "table"
+		or type(payload.stage) ~= "number"
+		or not isBigNum(payload.amount)
+		or type(payload.multiplier) ~= "number"
+	then
+		return
+	end
+	Banner.trophies(payload.amount, payload.stage, payload.multiplier)
+end
+
+function Journeying.init()
+	Net.on("JourneyState", onJourneyState)
+	Net.on("StageCleared", onStageCleared)
+	Net.on("TrophiesCollected", onTrophiesCollected)
+end
+
+function Journeying.start()
+	RouteVisuals.start()
+end
+
+return table.freeze(Journeying)

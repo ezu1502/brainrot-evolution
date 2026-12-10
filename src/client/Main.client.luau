@@ -39,6 +39,9 @@ local modules = {
 	{ name = "CombatHud", module = require(root:WaitForChild("ui"):WaitForChild("CombatHud")) :: any },
 	{ name = "DeathScreen", module = require(root:WaitForChild("ui"):WaitForChild("DeathScreen")) :: any },
 	{ name = "Fighting", module = require(root:WaitForChild("features"):WaitForChild("Fighting")) :: any },
+	-- The run: its banner first, then what drives it.
+	{ name = "Banner", module = require(root:WaitForChild("ui"):WaitForChild("Banner")) :: any },
+	{ name = "Journeying", module = require(root:WaitForChild("features"):WaitForChild("Journeying")) :: any },
 	-- Cosmetic only: no other module reads the day/night state.
 	{ name = "DayNight", module = require(root:WaitForChild("world"):WaitForChild("DayNight")) :: any },
 }

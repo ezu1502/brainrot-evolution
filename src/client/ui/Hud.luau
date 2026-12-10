@@ -33,6 +33,8 @@ local texts: { [string]: TextLabel } = {}
 local center: Frame? = nil
 local root: ScreenGui? = nil
 local currentScale = 1
+-- Buttons shown as locked: their own colour, kept to put back, and the lock.
+local locks: { [string]: { color: Color3, badge: TextLabel } } = {}
 
 local function register(id: string, button: GuiButton)
 	assert(buttons[id] == nil, `HUD id "{id}" is used twice`)
@@ -228,6 +230,7 @@ function Hud.build(): ScreenGui
 	table.clear(regions)
 	table.clear(buttons)
 	table.clear(texts)
+	table.clear(locks)
 	currentScale = 1
 
 	local gui = Instance.new("ScreenGui")
@@ -269,6 +272,36 @@ end
 
 function Hud.button(id: string): GuiButton?
 	return buttons[id]
+end
+
+-- Greys a button out with a lock in its corner (its own badge, if any, is
+-- hidden meanwhile), or gives it back its look. Its action is the feature's
+-- to refuse: ask Hud.isLocked(id).
+function Hud.setLocked(id: string, locked: boolean)
+	local button = buttons[id]
+	assert(button, `no HUD button "{id}"`)
+	local entry = locks[id]
+	local ownBadge = texts[id .. ".badge"]
+	if locked and not entry then
+		local badge = Widgets.badge(button, Labels.journey.locked)
+		badge.Name = "Lock"
+		locks[id] = { color = button.BackgroundColor3, badge = badge }
+		button.BackgroundColor3 = Theme.colors.disabled
+		if ownBadge then
+			ownBadge.Visible = false
+		end
+	elseif not locked and entry then
+		button.BackgroundColor3 = entry.color
+		entry.badge:Destroy()
+		locks[id] = nil
+		if ownBadge then
+			ownBadge.Visible = true
+		end
+	end
+end
+
+function Hud.isLocked(id: string): boolean
+	return locks[id] ~= nil
 end
 
 function Hud.setText(id: string, text: string)

@@ -23,7 +23,12 @@ Phase 4, etapa por etapa:
 | 0. Tela de combate no canvas (quadros 9 a 13) | Aprovada pelo usuário em 08/12/2026 |
 | 1. Regras puras (`Combat`, `Health`, `Stages`), números em `Balance`, dados v4 | Commit `ca2972d` (347 de 347) |
 | 2. Golpes leve e pesado em inimigos parados (horda privada, HUD de combate) | Commit `44c3336` (368 de 368) |
-| 3. Inimigos que perseguem, atacam e atiram; vida, recuperação, morte ("You Died!") | Concluída, testada e aprovada pelo usuário (392 de 392) |
+| 3. Inimigos que perseguem, atacam e atiram; vida, recuperação, morte ("You Died!") | Commit `bfc0d39` (392 de 392) |
+| 4. Jornada: avançar, fugir, Return Pads, troféus, bloqueios da HUD | Concluída, testada e aprovada pelo usuário (417 de 417) |
+
+**Decidido em 10/12/2026:** não usar o modo de autoridade do servidor do
+Roblox (Workspace.AuthorityMode); trapaças são prevenidas do nosso jeito
+(servidor decide tudo e confere a ordem dos Stages).
 
 **Rojo 7.7.1 cai** quando um arquivo aparece e some antes de ele processar o
 evento (defeito aberto, rojo-rbx/rojo#1338). Editores que salvam por arquivo
@@ -466,6 +471,31 @@ liga a entrada ao envio; as peças não se conhecem.
 - Remotes novos: `EnemiesMoved`, `EnemyAction`, `ProjectileFired`,
   `PlayerHit`, `HealthState` e `DeathChoice(choice)` (limite 3 seguidos, 1 por
   segundo).
+- **Jornada** (`shared/rules/Journey`, no servidor dentro de `Fighting`):
+  entrar no Stage 1 vindo da praça começa a jornada e enche a vida. Vencer a
+  horda inteira do Stage N o conclui **nesta jornada** (fica vazio até a
+  próxima), abre o N + 1 e salva `highestStageCleared`. Sala que a jornada
+  ainda não abriu não dá nada (sem horda, sem pads): a posição do personagem
+  não é confiável, então a ordem é conferida no servidor. Fugir de um Stage
+  com horda viva a reinicia; o corredor entre salas não encerra a jornada.
+- **Return Pads:** só funcionam depois que o Stage deles foi concluído na
+  jornada; pagam os troféus **daquele Stage** × o multiplicador do pad (não há
+  troféus pendentes), encerram a jornada e levam ao spawn da praça. Os pads 2x
+  e 10x passam por `Entitlements` (`returnPad2x`, `returnPad10x`): grátis só
+  na experiência de teste. Voltar a pé para a praça ou morrer e escolher
+  RETURN também encerram a jornada, sem perder nada.
+- **Na tela** (`client/features/Journeying`, `client/world/RouteVisuals`,
+  `client/ui/Banner`): a saída de cada sala tem uma barreira vermelha local
+  (só o próprio jogador a encontra) até o Stage ser concluído; sobre cada
+  Return Pad, "+26" em dourado quando paga, cadeado quando não; faixa "STAGE 3
+  CLEAR!" com o que o pad paga e o Stage aberto; "+26 TROPHIES" ao receber;
+  painel "STAGE 3 CLEAR". Durante a jornada, STAGES e Rebirth ficam cinza com
+  cadeado (o servidor também recusa o Rebirth). O contador de troféus segue os
+  dados.
+- **PENDENTE para o polimento (pedido em 10/12/2026):** melhorar o visual da
+  faixa "STAGE N CLEAR!" e tocar um som quando o Stage é concluído.
+- Remotes novos: `JourneyState { active, cleared }`, `StageCleared { stage,
+  trophies, nextStage }`, `TrophiesCollected { stage, amount, multiplier }`.
 
 ### Ciclo de dia e noite (`shared/world/DayCycle`, `client/world/DayNight`)
 

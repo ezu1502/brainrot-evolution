@@ -2,8 +2,8 @@
 --[[
 	Keeps the HUD's numbers up to date from ShownState: the Power and its
 	Level bar (with the discreet mark when the shown Level goes up), the
-	multiplier chip (Rebirth x Pad) and, while on a Training Pad, the passive
-	gain beside the Power ("+36/s").
+	multiplier chip (Rebirth x Pad), the Trophies counter and, while on a
+	Training Pad, the passive gain beside the Power ("+36/s").
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -37,6 +37,7 @@ local function render(shown: ShownState.Shown)
 		return
 	end
 	Hud.setText("multiplier", "x" .. NumberFormat.short(Stats.clickMultiplier(data, shown.pad)))
+	Hud.setText("trophies", NumberFormat.short(Stats.trophiesOf(data)))
 	local pad = shown.pad
 	PowerHud.setRate(if pad and shown.status == "ready" then PadView.rateText(data, pad) else nil)
 end

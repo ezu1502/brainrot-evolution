@@ -86,7 +86,7 @@ local function onStageState(state: any)
 	end
 	alive = #enemies
 	CombatVisuals.show(enemies)
-	CombatHud.setStage(stage)
+	CombatHud.setStage(stage, state.cleared == true)
 	CombatHud.setEnemies(alive, total)
 	if stage == nil then
 		dead = false

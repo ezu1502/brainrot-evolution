@@ -5,11 +5,14 @@
 	One Rebirth per request; Levels above the requirement are lost.
 
 	Like the click, it happens only while the player's data may change
-	(status "ready"); otherwise the request is dropped, not queued.
+	(status "ready"); otherwise the request is dropped, not queued. It is
+	also refused while the player is on a run through the Stages (decided
+	2026-12-08).
 
 	Dependencies are injected so tests can run it without Roblox services:
 	  net         { on(name, handler) }
 	  playerData  { get(player) -> data?, update(player, mutator) -> boolean }
+	  blocked     (player) -> boolean   true while on a run (optional)
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -26,6 +29,7 @@ export type Dependencies = {
 		read get: (player: Player) -> any,
 		read update: (player: Player, mutator: (draft: any) -> ()) -> boolean,
 	},
+	read blocked: ((player: Player) -> boolean)?,
 }
 
 local Rebirth = {}
@@ -50,6 +54,10 @@ function Rebirth.new(dependencies: Dependencies)
 
 	-- Applies one Rebirth if allowed; returns whether it happened.
 	function feature.rebirth(player: Player): boolean
+		local blocked = dependencies.blocked
+		if blocked and blocked(player) then
+			return false
+		end
 		local data = playerData.get(player)
 		if data == nil or not allowed(data) then
 			return false

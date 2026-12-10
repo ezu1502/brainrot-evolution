@@ -7,9 +7,19 @@
 	Rooms: about 10 times a second each character is tested against every
 	room's box (WorldStages). Entering a room spawns a new horde for that
 	player alone (Stages.hordeSize enemies, each a melee or a shooter, at the
-	room's spawns) and fills their health; leaving drops the horde. Nobody
+	room's spawns); leaving drops it (a horde left alive starts over). Nobody
 	else sees it: the enemies exist only here and on the owner's client.
-	(Step 4 will keep a defeated horde for the rest of the run.)
+
+	The run (Shared.rules.Journey): entering Stage 1 from the plaza starts a
+	run and fills the health. Defeating every enemy of Stage N clears it for
+	this run (it stays empty until the next run) and opens Stage N + 1; the
+	highest Stage ever cleared is saved. A room the run has not opened gives
+	nothing: no horde, no pads (a character can be moved by its own client,
+	so the order is checked here, never trusted). The Return Pads of a Stage
+	cleared in this run pay that Stage's Trophies times the pad's multiplier
+	(paid pads ask Entitlements "returnPad2x" / "returnPad10x"), end the run
+	and send the player to the plaza's spawn. Walking back to the plaza or
+	dying and choosing Return also end the run, losing nothing.
 
 	Strikes: the client sends Strike(kind) when its own timer allows. The
 	server checks the same timer (Shared.rules.Combat) and hits every enemy
@@ -40,8 +50,11 @@
 	test experience until monetization.
 
 	Remotes, to the owner only:
-	  StageState      { stage = number?, enemies = { Enemy } }  on room changes
-	                  (and when a horde is cleared by a choice)
+	  StageState      { stage = number?, enemies = { Enemy }, cleared }  on
+	                  room changes (and when a horde is cleared by a choice)
+	  JourneyState    { active, cleared = { stage } }   when the run changes
+	  StageCleared    { stage, trophies, nextStage? }
+	  TrophiesCollected { stage, amount, multiplier }
 	  EnemiesHit      { kind, auto, damage, hits = { { id, health } } }
 	  EnemiesMoved    { { id, position } }   at MOVE_SEND_RATE while moving
 	  EnemyAction     { id, action = "windup", duration }
@@ -52,7 +65,7 @@
 
 	Dependencies are injected so tests can drive it without a world:
 	  net           { on(name, handler), send(name, player, payload) }
-	  playerData    { get(player) -> data? }
+	  playerData    { get(player) -> data?, update(player, mutator) -> boolean }
 	  rooms         () -> { [number]: Room }   (WorldStages.rooms)
 	  players       () -> { Player }
 	  positionOf    (player) -> Vector3?   nil with no living character
@@ -62,6 +75,7 @@
 	  entitlements  { has(player, name) -> boolean }
 	  hold          (player, held)   freezes / frees the character (death)
 	  respawn       (player)         a new character at the spawn
+	  toSpawn       (player)         the same character, moved to the spawn
 	  brain         EnemyBrain (optional: EnemyBrain.default; tests pass others)
 	  onHeartbeat   (callback(dt))
 	  onPlayerLeft  (callback(player))
@@ -80,6 +94,7 @@ local Stats = require(ReplicatedStorage.Shared.rules.Stats)
 local Pads = require(ReplicatedStorage.Shared.rules.Pads)
 local PerPlayer = require(script.Parent.Parent.platform.PerPlayer)
 local WorldStages = require(script.Parent.Parent.platform.WorldStages)
+local Journey = require(ReplicatedStorage.Shared.rules.Journey)
 local EnemyBrain = require(script.Parent.EnemyBrain)
 
 type BigNum = BigNum.BigNum
@@ -99,6 +114,7 @@ export type Dependencies = {
 	},
 	read playerData: {
 		read get: (player: Player) -> any,
+		read update: (player: Player, mutator: (draft: any) -> ()) -> boolean,
 	},
 	read rooms: () -> { [number]: WorldStages.Room },
 	read players: () -> { Player },
@@ -111,6 +127,7 @@ export type Dependencies = {
 	},
 	read hold: (player: Player, held: boolean) -> (),
 	read respawn: (player: Player) -> (),
+	read toSpawn: (player: Player) -> (),
 	read brain: EnemyBrain.Brain?,
 	read onHeartbeat: (callback: (dt: number) -> ()) -> (),
 	read onPlayerLeft: (callback: (player: Player) -> ()) -> (),
@@ -129,6 +146,7 @@ type Foe = {
 type Shot = { position: Vector3, velocity: Vector3, expires: number }
 
 type State = {
+	journey: Journey.Journey,
 	stage: number?,
 	room: WorldStages.Room?,
 	foes: { [number]: Foe },
@@ -185,6 +203,7 @@ function Fighting.new(dependencies: Dependencies)
 			return existing
 		end
 		local created: State = {
+			journey = Journey.new(),
 			stage = nil,
 			room = nil,
 			foes = {},
@@ -225,7 +244,85 @@ function Fighting.new(dependencies: Dependencies)
 		table.sort(list, function(a: Enemy, b: Enemy): boolean
 			return a.id < b.id
 		end)
-		dependencies.net.send("StageState", player, { stage = state.stage, enemies = list })
+		local stage = state.stage
+		dependencies.net.send("StageState", player, {
+			stage = stage,
+			enemies = list,
+			cleared = stage ~= nil and state.journey.isCleared(stage),
+		})
+	end
+
+	local function sendJourney(player: Player, state: State)
+		dependencies.net.send("JourneyState", player, {
+			active = state.journey.active(),
+			cleared = state.journey.cleared(),
+		})
+	end
+
+	-- Ends the run: out of any Stage, nothing left behind.
+	local function endRun(player: Player, state: State)
+		state.journey.finish()
+		state.stage = nil
+		state.room = nil
+		table.clear(state.foes)
+		table.clear(state.shots)
+		sendStage(player, state)
+		sendJourney(player, state)
+	end
+
+	-- The horde of the player's Stage is gone: the Stage is cleared for this
+	-- run, the next one opens and the record is saved.
+	local function clearIfDone(player: Player, state: State)
+		local stage = state.stage
+		if stage == nil or next(state.foes) ~= nil or state.journey.isCleared(stage) then
+			return
+		end
+		state.journey.clear(stage)
+		table.clear(state.shots)
+		-- Refused (data not ready): the run still knows; the record waits for
+		-- the next clear.
+		dependencies.playerData.update(player, function(draft: any)
+			Stats.setHighestStageCleared(draft, stages.highestAfterClear(Stats.highestStageClearedOf(draft), stage))
+		end)
+		local nextStage = if dependencies.rooms()[stage + 1] then stage + 1 else nil
+		dependencies.net.send("StageCleared", player, {
+			stage = stage,
+			trophies = stages.trophiesOf(stage),
+			nextStage = nextStage,
+		})
+		sendJourney(player, state)
+	end
+
+	-- Standing on a Return Pad of a Stage cleared in this run: pays and sends
+	-- the player to the spawn. Returns whether it did.
+	local function tryReturnPad(player: Player, state: State, room: WorldStages.Room, position: Vector3): boolean
+		if not state.journey.isCleared(room.index) then
+			return false
+		end
+		for _, pad in room.returnPads or {} do
+			if not Pads.contains(pad.zone, pad.size, position) then
+				continue
+			end
+			if pad.paid and not dependencies.entitlements.has(player, `returnPad{pad.multiplier}x`) then
+				return false
+			end
+			local amount = stages.rewardOf(room.index, pad.multiplier)
+			local paid = dependencies.playerData.update(player, function(draft: any)
+				Stats.addTrophies(draft, amount)
+			end)
+			if not paid then
+				return false -- data not ready: the pad works again in a moment
+			end
+			endRun(player, state)
+			dependencies.net.send("TrophiesCollected", player, {
+				stage = room.index,
+				amount = amount,
+				multiplier = pad.multiplier,
+			})
+			dependencies.toSpawn(player)
+			return true
+		end
+		return false
 	end
 
 	local function regenerating(state: State, now: number): boolean
@@ -300,27 +397,52 @@ function Fighting.new(dependencies: Dependencies)
 				if existing and existing.dead then
 					return -- held in place until they choose
 				end
-				local room = roomAt(dependencies.positionOf(player))
-				local stage = if room then room.index else nil
+				local position = dependencies.positionOf(player)
+				local room = roomAt(position)
+				if existing and position then
+					-- Back in the plaza on foot: the run ends.
+					if room == nil and existing.journey.active() and not WorldStages.inRoute(dependencies.rooms(), position) then
+						endRun(player, existing)
+						return
+					end
+					if room and existing.stage == room.index and tryReturnPad(player, existing, room, position) then
+						return
+					end
+				end
+				-- Only a room this run has opened counts.
+				local stage: number? = nil
+				if room then
+					local open = if existing then existing.journey.canEnter(room.index) else Journey.new().canEnter(room.index)
+					stage = if open then room.index else nil
+				end
 				if (existing and existing.stage) == stage then
 					return
 				end
 				local state = stateOf(player)
 				state.stage = stage
-				state.room = room
-				if room then
-					spawnHorde(state, room)
-					local power = powerOf(player) or BigNum.ZERO
-					state.maxHealth = health.maxOf(power)
-					state.health = state.maxHealth
-					state.lastStrike = nil
+				state.room = if stage then room else nil
+				table.clear(state.shots)
+				if stage and room then
+					local starting = not state.journey.active()
+					state.journey.enter(stage)
+					if state.journey.isCleared(stage) then
+						table.clear(state.foes)
+					else
+						spawnHorde(state, room)
+					end
+					state.maxHealth = health.maxOf(powerOf(player) or BigNum.ZERO)
+					if starting then
+						state.health = state.maxHealth
+						state.lastStrike = nil
+					end
+					sendStage(player, state)
+					sendHealth(player, state)
+					if starting then
+						sendJourney(player, state)
+					end
 				else
 					table.clear(state.foes)
-					table.clear(state.shots)
-				end
-				sendStage(player, state)
-				if room then
-					sendHealth(player, state)
+					sendStage(player, state)
 				end
 			end)
 		end
@@ -349,6 +471,12 @@ function Fighting.new(dependencies: Dependencies)
 			return nil, nil
 		end
 		return state.health, state.maxHealth
+	end
+
+	-- Whether the player is on a run (Rebirth and STAGES wait until it ends).
+	function feature.inJourney(player: Player): boolean
+		local state = states[player]
+		return state ~= nil and state.journey.active()
 	end
 
 	function feature.isDead(player: Player): boolean
@@ -387,6 +515,7 @@ function Fighting.new(dependencies: Dependencies)
 				return a.id < b.id
 			end)
 			dependencies.net.send("EnemiesHit", player, { kind = kind, auto = auto, damage = damage, hits = hits })
+			clearIfDone(player, state)
 		end
 	end
 
@@ -463,13 +592,9 @@ function Fighting.new(dependencies: Dependencies)
 		end
 		if choice == "return" then
 			state.dead = false
-			state.stage = nil
-			state.room = nil
-			table.clear(state.foes)
-			table.clear(state.shots)
 			dependencies.hold(player, false)
-			sendStage(player, state)
 			sendHealth(player, state)
+			endRun(player, state)
 			dependencies.respawn(player)
 			return true
 		elseif choice == "revive" then
@@ -485,6 +610,7 @@ function Fighting.new(dependencies: Dependencies)
 			table.clear(state.foes)
 			sendStage(player, state)
 			revive(player, state)
+			clearIfDone(player, state)
 			return true
 		end
 		return false

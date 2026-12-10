@@ -180,6 +180,8 @@ também entra na lista do `InboundGate_Test`.
 - **Fade in e fade out** das bolhas.
 - Ícones em emoji, sons provisórios, estilo da HUD.
 - Efeitos dos auto-clicks poluem um pouco a tela (aceito por ora).
+- Faixa "STAGE N CLEAR!": melhorar o visual e tocar um som ao concluir um Stage
+  (pedido em 10/12/2026).
 - Ideias não aplicadas: STAGES e Rewards/Quests/Settings na barra do topo (há um
   rascunho do STAGES em `brainrot-backups/codigo/2026-12-07_ideia-stages-na-barra`,
   na pasta de documentos do OneDrive; nunca rodou no jogo).

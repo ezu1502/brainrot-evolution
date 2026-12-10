@@ -181,6 +181,25 @@ return table.freeze({
 		deathWidth = 520,
 		deathBackdrop = 0.45,
 	}),
+	-- The run: the locked exit of a room (a local barrier only this player
+	-- meets), the reward over each Return Pad, and the banners (stage clear,
+	-- Trophies collected). Studs for world pieces, pixels and seconds for the
+	-- banners.
+	journey = table.freeze({
+		gateColor = hex("E0472E"),
+		gateTransparency = 0.35,
+		padTextHeight = 7, -- above the pad's zone centre (about 11 studs up)
+		padTextSize = Vector2.new(7, 2.4),
+		padReward = hex("FFC21C"),
+		padLocked = hex("CFC8DA"),
+		padTextMaxDistance = 90,
+		bannerTop = 150, -- from the top, under the Stage panel
+		clearTitleSize = 44,
+		clearDuration = 3.5,
+		trophiesTitleSize = 72,
+		trophiesDuration = 3,
+		bannerPop = 0.18,
+	}),
 	-- PROVISIONAL sounds: rbxasset paths ship with every Roblox client. Swap the
 	-- ids for the final sounds; an empty id plays nothing.
 	sounds = table.freeze({

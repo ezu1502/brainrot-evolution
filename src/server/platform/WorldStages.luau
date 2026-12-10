@@ -6,11 +6,31 @@
 	  RoomVolume       the box of the room: a player inside it is in the Stage
 	  EnemySpawn_1..8  where enemies appear
 	  BossSpawn        where the boss appears (boss rooms only, optional)
+	  EntryFloor       (under a "Collision" folder) the floor of the corridor
+	                   that leads into the room; its column is the corridor
+	and, inside it, models tagged "ReturnPad" (attributes Multiplier, Paid)
+	with a part named PadZone: standing in it is standing on the pad.
 	Only the rooms in Workspace count (tests pass another root). The map does
 	not move, so the rooms are read once and kept.
+
+	  WorldStages.read(root?) -> { [stage]: Room }
+	  WorldStages.rooms()                       the Workspace's, cached
+	  WorldStages.inRoute(rooms, position)      inside a room or a corridor
+	                                            (with a margin): not the plaza
+	  WorldStages.spawnPoints(root?) -> { Vector3 }  the plaza's SpawnPoint_N
+	  WorldStages.problems(largestHorde, root?)
 ]]
 
 local CollectionService = game:GetService("CollectionService")
+
+export type Box = { read cframe: CFrame, read size: Vector3 }
+
+export type ReturnPad = {
+	read multiplier: number,
+	read paid: boolean,
+	read zone: CFrame,
+	read size: Vector3,
+}
 
 export type Room = {
 	read index: number,
@@ -18,7 +38,16 @@ export type Room = {
 	read size: Vector3,
 	read spawns: { Vector3 }, -- EnemySpawn_1, _2... in order
 	read bossSpawn: Vector3?,
+	read corridors: { Box }?, -- the corridor(s) leading into the room
+	read returnPads: { ReturnPad }?,
 }
+
+-- How far around rooms and corridors still counts as "on the route": the
+-- walls between them are not inside any box, so a player passing a gate is
+-- never taken for someone back in the plaza.
+local ROUTE_MARGIN = 4
+-- A corridor is this tall above its floor.
+local CORRIDOR_HEIGHT = 24
 
 local WorldStages = {}
 
@@ -44,6 +73,44 @@ local function spawnsOf(model: Instance): { Vector3 }
 	return result
 end
 
+local function corridorsOf(model: Instance): { Box }
+	local result = {}
+	for _, part in model:GetDescendants() do
+		if part.Name == "EntryFloor" and part:IsA("BasePart") and part.Parent and part.Parent.Name == "Collision" then
+			local top = part.Position.Y + part.Size.Y / 2
+			local center = Vector3.new(part.Position.X, top + CORRIDOR_HEIGHT / 2, part.Position.Z)
+			table.insert(result, table.freeze({
+				cframe = CFrame.new(center) * part.CFrame.Rotation,
+				size = Vector3.new(part.Size.X, CORRIDOR_HEIGHT, part.Size.Z),
+			}))
+		end
+	end
+	return result
+end
+
+local function returnPadsOf(model: Instance): { ReturnPad }
+	local result = {}
+	for _, pad in model:GetDescendants() do
+		if not CollectionService:HasTag(pad, "ReturnPad") then
+			continue
+		end
+		local zone = pad:FindFirstChild("PadZone", true)
+		local multiplier = pad:GetAttribute("Multiplier")
+		if zone and zone:IsA("BasePart") and type(multiplier) == "number" then
+			table.insert(result, table.freeze({
+				multiplier = multiplier,
+				paid = pad:GetAttribute("Paid") == true,
+				zone = zone.CFrame,
+				size = zone.Size,
+			}))
+		end
+	end
+	table.sort(result, function(a: ReturnPad, b: ReturnPad): boolean
+		return a.multiplier < b.multiplier
+	end)
+	return result
+end
+
 local function read(model: Instance): Room?
 	local index = model:GetAttribute("StageIndex")
 	local volume = model:FindFirstChild("RoomVolume", true)
@@ -57,7 +124,44 @@ local function read(model: Instance): Room?
 		size = volume.Size,
 		spawns = table.freeze(spawnsOf(model)),
 		bossSpawn = if boss and boss:IsA("BasePart") then boss.Position else nil,
+		corridors = table.freeze(corridorsOf(model)),
+		returnPads = table.freeze(returnPadsOf(model)),
 	})
+end
+
+local function insideBox(cframe: CFrame, size: Vector3, point: Vector3, margin: number): boolean
+	local offset = cframe:PointToObjectSpace(point)
+	return math.abs(offset.X) <= size.X / 2 + margin
+		and math.abs(offset.Y) <= size.Y / 2 + margin
+		and math.abs(offset.Z) <= size.Z / 2 + margin
+end
+
+-- Whether a point is inside a room or a corridor, or close to one: anywhere
+-- along the route of Stages, as opposed to the plaza.
+function WorldStages.inRoute(rooms: { [number]: Room }, position: Vector3): boolean
+	for _, room in rooms do
+		if insideBox(room.volume, room.size, position, ROUTE_MARGIN) then
+			return true
+		end
+		for _, corridor in room.corridors or {} do
+			if insideBox(corridor.cframe, corridor.size, position, ROUTE_MARGIN) then
+				return true
+			end
+		end
+	end
+	return false
+end
+
+-- The plaza's spawn points (parts named SpawnPoint_1, _2...), where a Return
+-- Pad sends the player.
+function WorldStages.spawnPoints(root: Instance?): { Vector3 }
+	local result = {}
+	for _, part in (root or workspace):GetDescendants() do
+		if part:IsA("BasePart") and string.match(part.Name, "^SpawnPoint_%d+$") then
+			table.insert(result, part.Position)
+		end
+	end
+	return result
 end
 
 -- Every readable room under root (default Workspace), by Stage number.

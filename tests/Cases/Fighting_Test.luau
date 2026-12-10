@@ -96,6 +96,13 @@ return function(t)
 				get = function()
 					return env.data
 				end,
+				update = function(_player, mutator)
+					if env.notReady then
+						return false
+					end
+					mutator(env.data)
+					return true
+				end,
 			},
 			rooms = function()
 				return options.rooms or { [1] = ROOM }
@@ -123,6 +130,10 @@ return function(t)
 			end,
 			respawn = function(player)
 				env.respawned[player] = true
+				env.position[player] = OUTSIDE
+			end,
+			toSpawn = function(player)
+				env.sentToSpawn = (env.sentToSpawn or 0) + 1
 				env.position[player] = OUTSIDE
 			end,
 			brain = options.brain or STILL,
@@ -558,6 +569,245 @@ return function(t)
 		expect.falsy(env.feature.isDead(PLAYER))
 	end)
 
+	-- The run (step 4) -----------------------------------------------------------
+
+	-- Two rooms in a row, a corridor between them, and Stage 1's pads.
+	local CORRIDOR = Vector3.new(0, 3, -254)
+	local STAGE_2 = Vector3.new(0, 3, -300)
+	local FREE_PAD = CENTER + Vector3.new(21, 0, -30)
+	local PAID_PAD = CENTER + Vector3.new(-21, 0, -30)
+	local function routeRooms(spawnOffset)
+		local function pad(at, multiplier, paid)
+			return { multiplier = multiplier, paid = paid, zone = CFrame.new(at + Vector3.new(0, 1, 0)), size = Vector3.new(8, 8, 8) }
+		end
+		return {
+			[1] = table.freeze({
+				index = 1,
+				volume = ROOM.volume,
+				size = ROOM.size,
+				spawns = { CENTER + spawnOffset },
+				bossSpawn = nil,
+				corridors = {},
+				returnPads = { pad(FREE_PAD, 1, false), pad(PAID_PAD, 2, true) },
+			}),
+			[2] = table.freeze({
+				index = 2,
+				volume = CFrame.new(0, 12, -300),
+				size = ROOM.size,
+				spawns = { STAGE_2 + spawnOffset },
+				bossSpawn = nil,
+				corridors = { { cframe = CFrame.new(0, 12, -254), size = Vector3.new(28, 24, 16) } },
+				returnPads = {},
+			}),
+		}
+	end
+
+	-- A run in Stage 1 with a single enemy that one strike defeats.
+	local function runEnv(options)
+		options = options or {}
+		options.rooms = routeRooms(Vector3.new(3, 0, 0))
+		local env = setup(options)
+		Stats.setPower(env.data, N(1000)) -- one light strike: 1000 >= 500
+		enter(env, PLAYER)
+		return env
+	end
+
+	local function move(env, position)
+		env.position[PLAYER] = position
+		env.feature.check()
+	end
+
+	t.test("entering Stage 1 starts a run", function()
+		local env = runEnv()
+		expect.truthy(env.feature.inJourney(PLAYER))
+		local runs = sentOf(env, "JourneyState", PLAYER)
+		expect.equal(#runs, 1)
+		expect.equal(runs[1].active, true)
+		expect.equal(#runs[1].cleared, 0)
+	end)
+
+	t.test("defeating the whole horde clears the Stage and saves the record", function()
+		local env = runEnv()
+		expect.truthy(env.feature.strike(PLAYER, "light"))
+		local cleared = sentOf(env, "StageCleared", PLAYER)
+		expect.equal(#cleared, 1)
+		expect.equal(cleared[1].stage, 1)
+		expectBig(cleared[1].trophies, N(10))
+		expect.equal(cleared[1].nextStage, 2)
+		local runs = sentOf(env, "JourneyState", PLAYER)
+		expect.equal(table.concat(runs[#runs].cleared, ","), "1")
+		expect.equal(Stats.highestStageClearedOf(env.data), 1)
+		-- No Trophies yet: only a Return Pad pays.
+		expect.truthy(BigNum.isZero(Stats.trophiesOf(env.data)))
+	end)
+
+	t.test("the record never goes down", function()
+		local env = runEnv()
+		Stats.setHighestStageCleared(env.data, 7)
+		env.feature.strike(PLAYER, "light")
+		expect.equal(Stats.highestStageClearedOf(env.data), 7)
+	end)
+
+	t.test("Stage 2 opens only after Stage 1 is cleared in the run", function()
+		local env = runEnv()
+		move(env, CORRIDOR)
+		move(env, STAGE_2)
+		expect.equal(env.feature.stageOf(PLAYER), nil) -- not opened: nothing there
+		expect.equal(next(env.feature.enemiesOf(PLAYER)), nil)
+		move(env, CENTER)
+		env.feature.strike(PLAYER, "light")
+		move(env, CORRIDOR)
+		move(env, STAGE_2)
+		expect.equal(env.feature.stageOf(PLAYER), 2)
+		expect.truthy(next(env.feature.enemiesOf(PLAYER)) ~= nil)
+	end)
+
+	t.test("a Stage reached without the run (a teleport) gives nothing", function()
+		local env = setup({ rooms = routeRooms(Vector3.new(3, 0, 0)) })
+		move(env, STAGE_2)
+		expect.equal(env.feature.stageOf(PLAYER), nil)
+		expect.falsy(env.feature.inJourney(PLAYER))
+		expect.falsy(env.feature.strike(PLAYER, "light"))
+	end)
+
+	t.test("a cleared Stage stays empty for the rest of the run", function()
+		local env = runEnv()
+		env.feature.strike(PLAYER, "light")
+		move(env, CORRIDOR)
+		move(env, CENTER)
+		expect.equal(env.feature.stageOf(PLAYER), 1)
+		expect.equal(next(env.feature.enemiesOf(PLAYER)), nil)
+		local states = sentOf(env, "StageState", PLAYER)
+		expect.equal(states[#states].cleared, true)
+	end)
+
+	t.test("fleeing an unfinished Stage starts its horde over", function()
+		local env = runEnv()
+		env.feature.strike(PLAYER, "light") -- Stage 1 cleared
+		move(env, CORRIDOR)
+		move(env, STAGE_2)
+		local first = next(env.feature.enemiesOf(PLAYER))
+		move(env, CORRIDOR) -- fled
+		expect.equal(next(env.feature.enemiesOf(PLAYER)), nil)
+		move(env, STAGE_2)
+		local again = next(env.feature.enemiesOf(PLAYER))
+		expect.truthy(again ~= nil and again ~= first) -- a new horde
+		expect.truthy(env.feature.inJourney(PLAYER)) -- the run goes on
+	end)
+
+	t.test("a Return Pad does nothing before its Stage is cleared", function()
+		local env = runEnv()
+		move(env, FREE_PAD)
+		expect.equal(#sentOf(env, "TrophiesCollected", PLAYER), 0)
+		expect.equal(env.sentToSpawn, nil)
+	end)
+
+	t.test("a Return Pad pays its Stage's Trophies, ends the run and sends to the spawn", function()
+		local env = runEnv()
+		env.feature.strike(PLAYER, "light")
+		move(env, FREE_PAD)
+		local paid = sentOf(env, "TrophiesCollected", PLAYER)
+		expect.equal(#paid, 1)
+		expect.equal(paid[1].stage, 1)
+		expect.equal(paid[1].multiplier, 1)
+		expectBig(paid[1].amount, N(10))
+		expectBig(Stats.trophiesOf(env.data), N(10))
+		expect.equal(env.sentToSpawn, 1)
+		expect.falsy(env.feature.inJourney(PLAYER))
+		expect.equal(env.feature.stageOf(PLAYER), nil)
+		-- Paid once: back on the pad later there is no run to pay.
+		move(env, OUTSIDE)
+		move(env, FREE_PAD)
+		expect.equal(#sentOf(env, "TrophiesCollected", PLAYER), 1)
+	end)
+
+	t.test("a paid pad needs the entitlement, and pays its multiplier", function()
+		local env = runEnv()
+		env.feature.strike(PLAYER, "light")
+		move(env, PAID_PAD)
+		expect.equal(#sentOf(env, "TrophiesCollected", PLAYER), 0)
+
+		local owner = runEnv({ owns = { returnPad2x = true } })
+		owner.feature.strike(PLAYER, "light")
+		owner.position[PLAYER] = PAID_PAD
+		owner.feature.check()
+		expectBig(Stats.trophiesOf(owner.data), N(20))
+	end)
+
+	t.test("while the data cannot change, the pad waits and pays later", function()
+		local env = runEnv()
+		env.feature.strike(PLAYER, "light")
+		env.notReady = true
+		move(env, FREE_PAD)
+		expect.equal(#sentOf(env, "TrophiesCollected", PLAYER), 0)
+		expect.truthy(env.feature.inJourney(PLAYER))
+		env.notReady = false
+		env.feature.check()
+		expect.equal(#sentOf(env, "TrophiesCollected", PLAYER), 1)
+	end)
+
+	t.test("walking back to the plaza ends the run; the next one starts over", function()
+		local env = runEnv()
+		env.feature.strike(PLAYER, "light")
+		move(env, OUTSIDE)
+		expect.falsy(env.feature.inJourney(PLAYER))
+		local runs = sentOf(env, "JourneyState", PLAYER)
+		expect.equal(runs[#runs].active, false)
+		move(env, CENTER)
+		expect.truthy(next(env.feature.enemiesOf(PLAYER)) ~= nil) -- a new horde
+		expect.equal(#sentOf(env, "TrophiesCollected", PLAYER), 0)
+	end)
+
+	t.test("a corridor between rooms is not the plaza", function()
+		local env = runEnv()
+		move(env, CORRIDOR)
+		expect.truthy(env.feature.inJourney(PLAYER))
+	end)
+
+	t.test("dying and choosing Return ends the run", function()
+		local env = deadlyEnv({})
+		expect.truthy(env.feature.inJourney(PLAYER))
+		env.feature.choose(PLAYER, "return")
+		expect.falsy(env.feature.inJourney(PLAYER))
+	end)
+
+	t.test("Clear this Stage counts as clearing it", function()
+		local env = deadlyEnv({ clearStage = true })
+		env.feature.choose(PLAYER, "clear")
+		local cleared = sentOf(env, "StageCleared", PLAYER)
+		expect.equal(#cleared, 1)
+		expect.equal(cleared[1].stage, 1)
+		expect.equal(Stats.highestStageClearedOf(env.data), 1)
+	end)
+
+	t.test("no Rebirth during a run", function()
+		local Rebirth = require(server.features.Rebirth)
+		local Progression = require(shared.rules.Progression)
+		local data = Schema.default(1)
+		Stats.setPower(data, Progression.default.requiredFor(5))
+		local inRun = true
+		local feature = Rebirth.new({
+			net = { on = function() end },
+			playerData = {
+				get = function()
+					return data
+				end,
+				update = function(_player, mutator)
+					mutator(data)
+					return true
+				end,
+			},
+			blocked = function()
+				return inRun
+			end,
+		})
+		expect.falsy(feature.rebirth(PLAYER))
+		expect.equal(Stats.rebirthsOf(data), 0)
+		inRun = false
+		expect.truthy(feature.rebirth(PLAYER))
+		expect.equal(Stats.rebirthsOf(data), 1)
+	end)
+
 	-- Reading rooms from the world -------------------------------------------
 
 	t.test("reads a tagged room: index, box and spawns in order", function()
@@ -579,6 +829,30 @@ return function(t)
 			spawn.Position = Vector3.new(number, 3, 0)
 			spawn.Parent = anchors
 		end
+		-- The corridor into the room, and a Return Pad that pays 2x.
+		local collision = Instance.new("Folder")
+		collision.Name = "Collision"
+		collision.Parent = model
+		local floor = Instance.new("Part")
+		floor.Name = "EntryFloor"
+		floor.Size = Vector3.new(28, 2, 16)
+		floor.CFrame = CFrame.new(10, -1, 64)
+		floor.Parent = collision
+		local pad = Instance.new("Model")
+		pad.Name = "ReturnPad_2x"
+		pad:SetAttribute("Multiplier", 2)
+		pad:SetAttribute("Paid", true)
+		local zone = Instance.new("Part")
+		zone.Name = "PadZone"
+		zone.Size = Vector3.new(8, 8, 8)
+		zone.CFrame = CFrame.new(20, 4, 40)
+		zone.Parent = pad
+		pad.Parent = model
+		CollectionService:AddTag(pad, "ReturnPad")
+		local spawnPoint = Instance.new("Part")
+		spawnPoint.Name = "SpawnPoint_1"
+		spawnPoint.Position = Vector3.new(0, 0.5, 300)
+		spawnPoint.Parent = folder
 		model.Parent = folder
 		CollectionService:AddTag(model, "StageRoom")
 		folder.Parent = game:GetService("ServerStorage")
@@ -593,6 +867,20 @@ return function(t)
 			for number, position in room.spawns do
 				assert(position.X == number, "spawns out of order")
 			end
+			local corridors = room.corridors or {}
+			assert(#corridors == 1, "corridor not read")
+			assert(corridors[1].size == Vector3.new(28, 24, 16), "wrong corridor size")
+			assert(corridors[1].cframe.Position == Vector3.new(10, 12, 64), "corridor not on its floor")
+			local pads = room.returnPads or {}
+			assert(#pads == 1 and pads[1].multiplier == 2 and pads[1].paid == true, "pad not read")
+			assert(pads[1].zone.Position == Vector3.new(20, 4, 40), "wrong pad zone")
+			-- On the route: in the room, in the corridor, or just past a wall.
+			assert(WorldStages.inRoute(rooms, Vector3.new(10, 3, 20)), "room is not on the route")
+			assert(WorldStages.inRoute(rooms, Vector3.new(10, 3, 64)), "corridor is not on the route")
+			assert(WorldStages.inRoute(rooms, Vector3.new(10, 3, 58)), "the gap between them is not on the route")
+			assert(not WorldStages.inRoute(rooms, Vector3.new(10, 3, 120)), "the plaza is on the route")
+			local points = WorldStages.spawnPoints(folder)
+			assert(#points == 1 and points[1] == Vector3.new(0, 0.5, 300), "spawn point not read")
 			assert(#WorldStages.problems(8, folder) == 0, "unexpected problems")
 			local problems = WorldStages.problems(9, folder)
 			assert(#problems == 1 and string.find(problems[1], "8 enemy spawns"), "missing spawn problem")

@@ -54,6 +54,19 @@ return table.freeze({
 		healthValue = "%s / %s",
 		regen = "+%d%%/s",
 	}),
+	-- The run through the Stages. %d / %s are replaced by numbers.
+	journey = table.freeze({
+		stageClear = "STAGE %d CLEAR!",
+		nextUnlocked = "Stage %d unlocked  -  Return Pad: +%s Trophies",
+		lastCleared = "Return Pad: +%s Trophies",
+		panelCleared = "STAGE %d CLEAR",
+		trophiesGain = "+%s",
+		trophies = "TROPHIES",
+		source = "Stage %d  -  Return Pad x%s",
+		padReward = "+%s",
+		padLocked = "🔒",
+		locked = "🔒",
+	}),
 	-- The "You Died!" screen.
 	death = table.freeze({
 		title = "YOU DIED!",

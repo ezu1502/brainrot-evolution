@@ -5,6 +5,9 @@
 	HUD's Rebirth counter and the progress badge on the Rebirth button up to
 	date.
 
+	While the player is on a run through the Stages the button is locked
+	(Journeying) and opens nothing; the server refuses a Rebirth then too.
+
 	After a request the button waits ("...") until the server's Rebirth count
 	goes up, then the panel closes; if nothing comes in WAIT_LIMIT seconds
 	(the server refused, e.g. the Power changed meanwhile) it is usable again.
@@ -80,6 +83,9 @@ function Rebirthing.start()
 	local button = Hud.button("rebirth")
 	assert(button, "the HUD has no Rebirth button")
 	button.Activated:Connect(function()
+		if Hud.isLocked("rebirth") then
+			return
+		end
 		render()
 		RebirthPanel.open()
 	end)

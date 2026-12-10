@@ -23,6 +23,8 @@ local FREE_FOR_TESTING: { [string]: boolean } = {
 	opAuto = true, -- the 20 Hz OP auto-clicker
 	revive = true, -- "You Died!": back on the spot
 	clearStage = true, -- "You Died!": the rest of the horde defeated
+	returnPad2x = true, -- the Return Pad that pays 2x
+	returnPad10x = true, -- the Return Pad that pays 10x
 }
 
 local Entitlements = {}

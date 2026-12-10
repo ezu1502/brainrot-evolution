@@ -10,7 +10,8 @@
 	    when low), glowing with "+15%/s" while it recovers;
 	  * a red flash over the screen when the player is hit.
 
-	  CombatHud.setStage(stage?)            nil hides everything
+	  CombatHud.setStage(stage?, cleared?)  nil hides everything
+	  CombatHud.markCleared(stage)
 	  CombatHud.setEnemies(alive, total)
 	  CombatHud.setCooldown(kind, left, total)   left 0: ready
 	  CombatHud.setHealth(health, max, regenerating)
@@ -44,6 +45,7 @@ local TEXT = Labels.combat
 local CombatHud = {}
 
 local panel: Frame? = nil
+local shownStage: number? = nil
 local panelTitle: TextLabel? = nil
 local pips: Frame? = nil
 local strikesRegion: Frame? = nil
@@ -201,16 +203,25 @@ function CombatHud.build()
 	buildHealth()
 end
 
-function CombatHud.setStage(stage: number?)
+-- `cleared`: the Stage is cleared in this run ("STAGE 3 CLEAR").
+function CombatHud.setStage(stage: number?, cleared: boolean?)
 	local region, title, strikeRegion = panel, panelTitle, strikesRegion
 	assert(region and title and strikeRegion, "CombatHud.setStage before build")
+	shownStage = stage
 	region.Visible = stage ~= nil
 	strikeRegion.Visible = stage ~= nil
 	if healthBar then
 		healthBar.bar.Visible = stage ~= nil
 	end
 	if stage then
-		title.Text = string.format(TEXT.stage, stage)
+		title.Text = string.format(if cleared then Labels.journey.panelCleared else TEXT.stage, stage)
+	end
+end
+
+-- The Stage the panel shows was just cleared.
+function CombatHud.markCleared(stage: number)
+	if shownStage == stage then
+		CombatHud.setStage(stage, true)
 	end
 end
 
