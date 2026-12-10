@@ -25,6 +25,7 @@ local FREE_FOR_TESTING: { [string]: boolean } = {
 	clearStage = true, -- "You Died!": the rest of the horde defeated
 	returnPad2x = true, -- the Return Pad that pays 2x
 	returnPad10x = true, -- the Return Pad that pays 10x
+	testTools = true, -- set Power or Rebirths for a session (never saved)
 }
 
 local Entitlements = {}

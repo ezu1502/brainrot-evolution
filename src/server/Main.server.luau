@@ -15,6 +15,7 @@ local TrainingPads = require(script.Parent.features.TrainingPads)
 local Bubbles = require(script.Parent.features.Bubbles)
 local WorldPads = require(script.Parent.platform.WorldPads)
 local Fighting = require(script.Parent.features.Fighting)
+local TestTools = require(script.Parent.features.TestTools)
 local WorldStages = require(script.Parent.platform.WorldStages)
 local Balance = require(ReplicatedStorage.Shared.config.Balance)
 local Pads = require(ReplicatedStorage.Shared.rules.Pads)
@@ -118,6 +119,20 @@ local modules: { Bootstrap.Entry } = {
 	},
 	{ name = "AutoClick", module = autoClick :: any },
 	{ name = "Fighting", module = fighting :: any },
+	{
+		name = "TestTools",
+		module = TestTools.new({
+			playerData = PlayerDataService,
+			entitlements = Entitlements,
+			onPlayer = function(callback: (player: Player) -> ())
+				Players.PlayerAdded:Connect(callback)
+				for _, player in Players:GetPlayers() do
+					callback(player)
+				end
+			end,
+			log = print,
+		}) :: any,
+	},
 }
 
 Bootstrap.run(modules)

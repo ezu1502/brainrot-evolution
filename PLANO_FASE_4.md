@@ -78,6 +78,24 @@ Stage nas Settings; trocar o botão STAGES por um botão de menu "Teleport".
 - **Comando de teste:** define o Power (ou os Rebirths) na hora, só na Dev Test,
   e **não é salvo**: vale só naquela sessão.
 
+### Bosses (decidido em 10/12/2026)
+- O boss aparece **depois que a horda cai**. O Stage só conclui com o boss
+  vencido.
+- Recompensa: o Stage de boss segue a curva normal e o Return Pad paga
+  normal. **Vencer o boss dá na hora 50% da recompensa base (pad x1) daquele
+  Stage**, sem mandar o jogador de volta; assim um Stage de boss rende 50% a
+  mais.
+- Proposta aprovada, com números provisórios e fáceis de mudar: forma
+  provisória 3x maior; cai em uns 20 golpes leves com o Power recomendado;
+  dano 2x o de um comum; dois ataques com aviso (pancada em área com círculo
+  no chão por ~1,2 s; leque de 3 a 5 tiros a cada ~5 s); anda devagar e fica
+  mais rápido abaixo de 50% da vida.
+- Também decidido (10/12): CLEAR THIS STAGE num Stage de boss conclui o
+  Stage mas não paga o bônus do boss; o boss nasce na altura dos outros
+  inimigos, como forma provisória (o tamanho real vem com o Brainrot).
+- Ordem: 5a desenho no canvas (barra do boss, aviso da pancada), 5b comando
+  de teste de Power, 5c boss no servidor, 5d boss na tela e teste.
+
 ## 2. A confirmar antes da etapa em que importa
 
 | Proposta | Etapa |

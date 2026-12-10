@@ -166,6 +166,15 @@ function PlayerDataRuntime.new(environment: Environment)
 		return sessions.update(player.UserId, mutator)
 	end
 
+	-- Test tools only: nothing of this player's session is saved from now on.
+	function runtime.freeze(player: Player): boolean
+		return sessions.freeze(player.UserId)
+	end
+
+	function runtime.isFrozen(player: Player): boolean
+		return sessions.isFrozen(player.UserId)
+	end
+
 	return table.freeze(runtime)
 end
 

@@ -91,6 +91,9 @@
 	                              that defeat a common enemy
 	  enemies.hitsToDefeatPlayer  and enemy hits that defeat that player
 	  bosses            the boss Stages; horde = the boss comes with a horde
+	                    (then it appears once the horde is down)
+	  bossReward        defeating a boss pays at once this share of its
+	                    Stage's base Return Pad reward (decided 2026-12-10)
 	  enemies.shooterShare  chance that an enemy of a horde is a shooter
 
 	enemies       how enemies behave (server/features/EnemyBrain). Speeds in
@@ -108,6 +111,17 @@
 	                and hits within `projectileRadius` of the player (small,
 	                in the player's favour: the server sees them a bit late)
 	  damageFactor  times Stages.enemyDamage, per kind
+	  boss          (decided 2026-12-10, provisional) healthFactor x a common
+	                enemy's health (4 = about 20 light strikes with the
+	                recommended Power), damageFactor x a common enemy's
+	                damage, a slow walk, and below fastBelow of its health it
+	                moves fastSpeedFactor faster and attacks with its cooldowns
+	                x fastCooldownFactor.
+	                slam: winds up `windup` s (a circle of `radius` is shown),
+	                then hits inside it; waits `cooldown`; damage x its own
+	                damageFactor.
+	                volley: a fan of `shots` (`shotsFast` when fast) spread
+	                over `spread` degrees, every `every` s.
 ]]
 
 return table.freeze({
@@ -173,6 +187,7 @@ return table.freeze({
 		recommendedPower = table.freeze({ first = 100, growth = 2.5 }),
 		trophies = table.freeze({ first = 10, growth = 1.6 }),
 		enemies = table.freeze({ min = 5, max = 8, hitsToDefeat = 5, hitsToDefeatPlayer = 10, shooterShare = 0.3 }),
+		bossReward = 0.5,
 		bosses = table.freeze({
 			table.freeze({ stage = 10, horde = true }),
 			table.freeze({ stage = 20, horde = true }),
@@ -201,6 +216,25 @@ return table.freeze({
 			projectileRadius = 1.6,
 			projectileLifetime = 2.5,
 			damageFactor = 1,
+		}),
+		boss = table.freeze({
+			healthFactor = 4,
+			damageFactor = 2,
+			speed = 5,
+			fastBelow = 0.5,
+			fastSpeedFactor = 1.6,
+			fastCooldownFactor = 0.7,
+			slam = table.freeze({ radius = 12, windup = 1.2, cooldown = 4, damageFactor = 1 }),
+			volley = table.freeze({
+				every = 5,
+				shots = 3,
+				shotsFast = 5,
+				spread = 50,
+				projectileSpeed = 26,
+				projectileRadius = 1.8,
+				projectileLifetime = 3,
+				damageFactor = 1,
+			}),
 		}),
 	}),
 })

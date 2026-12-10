@@ -143,6 +143,9 @@ COMBATE
 - Decisão (08/12/2026): o golpe pesado é sempre 3x mais lento que o leve (toma a espera do leve como base, então fica mais rápido junto) e 3,2x mais forte; os dois fatores devem ser fáceis de alterar.
 - Decisão (08/12/2026): todo golpe efetuado interrompe a recuperação de vida, mesmo no vazio; ela começa 1,5 s depois do último golpe (valor fácil de alterar). O auto-clicker só efetua golpe com um inimigo ao alcance.
 - Decisão (08/12/2026): os bosses dos Stages 10, 20 e 30 vêm com horda; o do 35 vem sozinho.
+- Decisão (10/12/2026): num Stage de boss com horda, o boss aparece depois que a horda cai; o Stage só conclui com o boss vencido.
+- Decisão (10/12/2026): vencer o boss dá na hora 50% da recompensa base (Return Pad x1) do Stage, sem mandar o jogador de volta; o Stage e o Return Pad seguem a curva normal.
+- Decisão (10/12/2026), provisória e fácil de alterar: o boss é 3x maior, cai em uns 20 golpes leves com o Power recomendado, dá 2x o dano de um comum, tem uma pancada em área (avisada por um círculo no chão) e um leque de tiros, e fica mais rápido abaixo de 50% da vida.
 - Decisão (08/12/2026): o combate é construído nas 10 salas atuais, e o mapa é ampliado para 35 no fim da fase.
 - Decisão (08/12/2026): o golpe atinge uma área em volta do jogador, em todas as direções, sem mirar. O golpe do auto-clicker sai quando há inimigo dentro dessa área.
 - Decisão (08/12/2026): o clique sempre dá Power; a espera vale só para o golpe. Clicar durante a espera não golpeia e o golpe não fica guardado ("é preciso recuperar a compostura", como depois de um soco).

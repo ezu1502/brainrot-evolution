@@ -64,6 +64,10 @@ return function(t)
 		config.shooter = table.clone(config.shooter)
 		config.shooter.speed = 1e-9
 		config.separation = 1e-9
+		config.boss = table.clone(config.boss)
+		config.boss.speed = 1e-9
+		config.boss.volley = table.clone(config.boss.volley)
+		config.boss.volley.every = 1e6
 		return config
 	end
 	local STILL = EnemyBrain.new(stillConfig())
@@ -137,6 +141,7 @@ return function(t)
 				env.position[player] = OUTSIDE
 			end,
 			brain = options.brain or STILL,
+			stages = options.stages,
 			onHeartbeat = function(callback)
 				env.heartbeat = callback
 			end,
@@ -806,6 +811,141 @@ return function(t)
 		inRun = false
 		expect.truthy(feature.rebirth(PLAYER))
 		expect.equal(Stats.rebirthsOf(data), 1)
+	end)
+
+	-- Bosses (step 5) -------------------------------------------------------------
+
+	local Health = require(shared.rules.Health)
+	local BOSS_AT = CENTER + Vector3.new(0, 0, -8)
+
+	-- Stage rules with a boss in Stage 1, with a horde or alone.
+	local function bossStages(horde)
+		local config = table.clone(Balance.stages) :: any
+		config.bosses = { { stage = 1, horde = horde } }
+		return Stages.new(config, Health.default)
+	end
+
+	local function bossRoom()
+		return {
+			[1] = table.freeze({
+				index = 1,
+				volume = ROOM.volume,
+				size = ROOM.size,
+				spawns = { CENTER + Vector3.new(3, 0, 0) },
+				bossSpawn = BOSS_AT,
+				corridors = {},
+				returnPads = {},
+			}),
+		}
+	end
+
+	local function bossEnv(options)
+		options = options or {}
+		options.rooms = bossRoom()
+		options.stages = options.stages or bossStages(true)
+		local env = setup(options)
+		Stats.setPower(env.data, N(1000))
+		enter(env, PLAYER)
+		return env
+	end
+
+	t.test("the boss appears only once the horde is down", function()
+		local env = bossEnv()
+		expect.equal(#sentOf(env, "BossSpawned", PLAYER), 0)
+		env.feature.strike(PLAYER, "light") -- the horde's only enemy
+		local spawned = sentOf(env, "BossSpawned", PLAYER)
+		expect.equal(#spawned, 1)
+		local boss = spawned[1].enemy
+		expect.equal(boss.kind, "boss")
+		expectBig(boss.maxHealth, BigNum.mul(Stages.default.enemyHealth(1), N(Balance.enemies.boss.healthFactor)))
+		expect.equal(boss.position.X, BOSS_AT.X)
+		expect.equal(boss.position.Z, BOSS_AT.Z)
+		-- Not cleared yet: the boss is still up.
+		expect.equal(#sentOf(env, "StageCleared", PLAYER), 0)
+		expect.truthy(next(env.feature.enemiesOf(PLAYER)) ~= nil)
+	end)
+
+	t.test("defeating the boss pays half the pad reward at once, then clears the Stage", function()
+		local env = bossEnv()
+		env.feature.strike(PLAYER, "light") -- horde down: 2000 health boss
+		run(env, 0.75)
+		env.feature.strike(PLAYER, "light")
+		expect.equal(#sentOf(env, "BossDefeated", PLAYER), 0)
+		run(env, 0.75)
+		env.feature.strike(PLAYER, "light")
+		local defeated = sentOf(env, "BossDefeated", PLAYER)
+		expect.equal(#defeated, 1)
+		expect.equal(defeated[1].stage, 1)
+		expectBig(defeated[1].amount, N(5)) -- half of 10, no trip back
+		expectBig(Stats.trophiesOf(env.data), N(5))
+		expect.equal(#sentOf(env, "StageCleared", PLAYER), 1)
+		expect.truthy(env.feature.inJourney(PLAYER))
+	end)
+
+	t.test("a boss that comes alone is there from the start", function()
+		local env = bossEnv({ stages = bossStages(false) })
+		local states = sentOf(env, "StageState", PLAYER)
+		local enemies = states[#states].enemies
+		expect.equal(#enemies, 1)
+		expect.equal(enemies[1].kind, "boss")
+	end)
+
+	local function slamBrain(change)
+		return brainWith(function(c)
+			c.boss = table.clone(c.boss)
+			c.boss.slam = table.clone(c.boss.slam)
+			c.boss.volley = table.clone(c.boss.volley)
+			c.boss.slam.windup = 0.3
+			c.boss.volley.every = 1e6
+			if change then
+				change(c)
+			end
+		end)
+	end
+
+	t.test("the slam hits inside its circle", function()
+		local env = bossEnv({ stages = bossStages(false), brain = slamBrain() })
+		expect.truthy(runUntil(env, "EnemyAction", 1))
+		local slam = sentOf(env, "EnemyAction", PLAYER)[1]
+		expect.equal(slam.action, "slam")
+		expect.equal(slam.radius, Balance.enemies.boss.slam.radius)
+		run(env, 0.4)
+		local hits = sentOf(env, "PlayerHit", PLAYER)
+		expect.equal(#hits, 1)
+		-- 7 in Stage 1, x2 for a boss.
+		expectBig(hits[1].damage, N(7 * Balance.enemies.boss.damageFactor * Balance.enemies.boss.slam.damageFactor))
+	end)
+
+	t.test("leaving the circle in time dodges the slam", function()
+		local env = bossEnv({ stages = bossStages(false), brain = slamBrain() })
+		expect.truthy(runUntil(env, "EnemyAction", 1))
+		env.position[PLAYER] = CENTER + Vector3.new(0, 0, 10) -- 18 from the slam
+		run(env, 0.4)
+		expect.equal(#sentOf(env, "PlayerHit", PLAYER), 0)
+	end)
+
+	t.test("the boss fires fans of shots", function()
+		local brain = slamBrain(function(c)
+			c.boss.slam.cooldown = 1e6
+			c.boss.volley.every = 0.4
+		end)
+		local env = bossEnv({ stages = bossStages(false), brain = brain })
+		expect.truthy(runUntil(env, "ProjectileFired", 1))
+		expect.equal(#sentOf(env, "ProjectileFired", PLAYER), Balance.enemies.boss.volley.shots)
+	end)
+
+	t.test("Clear this Stage on a boss Stage clears it but pays no boss reward", function()
+		local brain = slamBrain(function(c)
+			c.boss.slam.windup = 0.05
+			c.boss.slam.damageFactor = 1000
+		end)
+		local env = bossEnv({ stages = bossStages(false), brain = brain, owns = { clearStage = true } })
+		run(env, 0.5)
+		expect.truthy(env.feature.isDead(PLAYER))
+		expect.truthy(env.feature.choose(PLAYER, "clear"))
+		expect.equal(#sentOf(env, "StageCleared", PLAYER), 1)
+		expect.equal(#sentOf(env, "BossDefeated", PLAYER), 0)
+		expect.truthy(BigNum.isZero(Stats.trophiesOf(env.data)))
 	end)
 
 	-- Reading rooms from the world -------------------------------------------

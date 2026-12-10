@@ -137,5 +137,10 @@ return table.freeze({
 		"StageCleared",
 		-- { stage, amount, multiplier } a Return Pad paid the receiving player.
 		"TrophiesCollected",
+		-- { enemy = { id, kind = "boss", position, health, maxHealth } } the
+		-- receiving player's boss appeared.
+		"BossSpawned",
+		-- { stage, amount } the receiving player defeated a boss and was paid.
+		"BossDefeated",
 	}),
 })

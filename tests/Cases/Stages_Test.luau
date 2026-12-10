@@ -107,6 +107,12 @@ return function(t)
 		end
 	end)
 
+	t.test("a boss pays half its Stage's base pad reward, rounded down", function()
+		expectBig(stages.bossReward(10), N(343)) -- 687 / 2
+		expectBig(stages.bossReward(1), N(5))
+		expectBig(stages.bossReward(3), N(13))
+	end)
+
 	t.test("clearing a Stage only raises the highest Stage cleared", function()
 		expect.equal(stages.highestAfterClear(0, 1), 1)
 		expect.equal(stages.highestAfterClear(1, 2), 2)
@@ -131,6 +137,7 @@ return function(t)
 				trophies = { first = 10, growth = 1.6 },
 				enemies = { min = 5, max = 8, hitsToDefeat = 5, hitsToDefeatPlayer = 10, shooterShare = 0.3 },
 				bosses = { { stage = 10, horde = true } },
+				bossReward = 0.5,
 			}
 			for key, value in changes do
 				base[key] = value
@@ -147,6 +154,7 @@ return function(t)
 			config({ enemies = { min = 5, max = 8, hitsToDefeat = 5, hitsToDefeatPlayer = 10, shooterShare = 1.5 } }),
 			config({ bosses = { { stage = 20, horde = true }, { stage = 10, horde = true } } }),
 			config({ bosses = { { stage = 10, horde = "yes" } } }),
+			config({ bossReward = -1 }),
 		} do
 			expect.truthy(Stages.validate(bad) ~= nil)
 			expect.throws(function()

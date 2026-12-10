@@ -81,6 +81,53 @@ return function(t)
 		expect.truthy(edge.position.X <= 36 - Balance.enemies.wallMargin + 1e-4)
 	end)
 
+	local boss = Balance.enemies.boss
+
+	t.test("the boss slams when close: shows the circle, stands still, then hits", function()
+		local body = brain.newEnemy("boss", Vector3.new(0, 3, 6), 0, ZERO_RANDOM :: any)
+		body.volleyAt = math.huge
+		local target = Vector3.new(0, 3, 0)
+		local now = body.readyAt
+		local windup = brain.step(body, context(now, target))
+		expect.equal(windup and windup.kind, "slamWindup")
+		expect.equal(windup and windup.radius, boss.slam.radius)
+		expect.equal(windup and windup.duration, boss.slam.windup)
+		local before = body.position
+		expect.equal(brain.step(body, context(now + 0.5, Vector3.new(0, 3, 40))), nil)
+		expect.equal(body.position, before)
+		local slam = brain.step(body, context(now + boss.slam.windup, target))
+		expect.equal(slam and slam.kind, "slam")
+		expect.equal(slam and slam.center, before)
+	end)
+
+	t.test("the boss fires a fan of shots at the player", function()
+		local body = brain.newEnemy("boss", Vector3.new(0, 3, 30), 0, ZERO_RANDOM :: any)
+		body.readyAt = math.huge
+		local action = brain.step(body, context(body.volleyAt :: number, Vector3.new(0, 3, 0)))
+		expect.equal(action and action.kind, "volley")
+		local directions = (action and action.directions) or {}
+		expect.equal(#directions, boss.volley.shots)
+		-- The middle one points at the player; the outer ones spread apart.
+		expect.truthy((directions[2] - Vector3.new(0, 0, -1)).Magnitude < 1e-4)
+		local angle = math.deg(math.acos(math.clamp(directions[1]:Dot(directions[#directions]), -1, 1)))
+		expect.near(angle, boss.volley.spread, 1e-3)
+	end)
+
+	t.test("below half its health the boss is faster and fires more", function()
+		local slow = brain.newEnemy("boss", Vector3.new(0, 3, 25), 0, ZERO_RANDOM :: any)
+		slow.readyAt, slow.volleyAt = math.huge, math.huge
+		local fast = brain.newEnemy("boss", Vector3.new(0, 3, 25), 0, ZERO_RANDOM :: any)
+		fast.readyAt, fast.volleyAt = math.huge, math.huge
+		local c = context(1, Vector3.new(0, 3, 0))
+		brain.step(slow, c)
+		c.healthFraction = 0.4
+		brain.step(fast, c)
+		expect.truthy(fast.position.Z < slow.position.Z)
+		fast.volleyAt = 1
+		local volley = brain.step(fast, c)
+		expect.equal(#((volley and volley.directions) or {}), boss.volley.shotsFast)
+	end)
+
 	t.test("refuses a config with a typo", function()
 		local function config(change)
 			local result = table.clone(Balance.enemies) :: any
@@ -95,6 +142,9 @@ return function(t)
 			function(c) c.melee.speed = 0 end,
 			function(c) c.melee.hitReach = 1 end,
 			function(c) c.shooter.projectileSpeed = math.huge end,
+			function(c) c.boss = nil end,
+			function(c) c.boss = table.clone(c.boss); c.boss.fastBelow = 2 end,
+			function(c) c.boss = table.clone(c.boss); c.boss.volley = table.clone(c.boss.volley); c.boss.volley.shots = 0 end,
 		} do
 			expect.truthy(EnemyBrain.validate(config(change)) ~= nil)
 			expect.throws(function()

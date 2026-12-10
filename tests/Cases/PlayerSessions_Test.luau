@@ -402,6 +402,42 @@ return function(t)
 		expect.equal(env.sessions.get(USER).meta.sessionCount, 78)
 	end)
 
+	-- Frozen sessions (test tools)
+
+	t.test("a frozen session keeps its lock but never writes its data", function()
+		local env = setup()
+		env.sessions.open(USER)
+		env.sessions.update(USER, addMarker("saved before"))
+		env.sessions.save(USER)
+		expect.equal(stored(env).data.marker, "saved before")
+
+		expect.truthy(env.sessions.freeze(USER))
+		expect.truthy(env.sessions.isFrozen(USER))
+		expect.truthy(env.sessions.update(USER, addMarker("test only")))
+		env.time += 60
+		env.sessions.tick()
+		settle()
+		expect.equal(stored(env).data.marker, "saved before")
+		expect.equal(stored(env).session.updatedAt, env.time) -- lock refreshed
+		-- Saves keep the lock, so the session never pauses.
+		for _ = 1, 5 do
+			env.time += 60
+			env.sessions.tick()
+			settle()
+		end
+		expectStatus(env, "ready")
+
+		env.sessions.close(USER)
+		expect.equal(stored(env).data.marker, "saved before")
+		expect.equal(stored(env).session, nil) -- unlocked
+	end)
+
+	t.test("only an open session can be frozen", function()
+		local env = setup()
+		expect.falsy(env.sessions.freeze(USER))
+		expect.falsy(env.sessions.isFrozen(USER))
+	end)
+
 	-- Leaving
 
 	t.test("close saves the latest data, unlocks and forgets", function()

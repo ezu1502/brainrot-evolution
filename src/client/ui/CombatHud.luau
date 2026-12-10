@@ -8,7 +8,8 @@
 	    real buttons: on a touch screen they are how a player strikes;
 	  * the player's health bar over the Power ("HP 430 / 574", green, red
 	    when low), glowing with "+15%/s" while it recovers;
-	  * a red flash over the screen when the player is hit.
+	  * a red flash over the screen when the player is hit;
+	  * the boss bar under the Stage panel: "BOSS 4.5M / 7.6M" (board 14).
 
 	  CombatHud.setStage(stage?, cleared?)  nil hides everything
 	  CombatHud.markCleared(stage)
@@ -16,6 +17,7 @@
 	  CombatHud.setCooldown(kind, left, total)   left 0: ready
 	  CombatHud.setHealth(health, max, regenerating)
 	  CombatHud.hurt()                      the red flash
+	  CombatHud.setBoss(health?, max?)      nil hides the boss bar
 	  CombatHud.button(kind) -> GuiButton
 	  CombatHud.build()                     (exposed for tests; init builds it)
 
@@ -52,6 +54,8 @@ local strikesRegion: Frame? = nil
 local strikes: { [Kind]: Strike } = {}
 type HealthBar = { bar: Frame, fill: Frame, value: TextLabel, regen: TextLabel, glow: UIStroke }
 local healthBar: HealthBar? = nil
+type BossBar = { region: Frame, fill: Frame, value: TextLabel }
+local bossBar: BossBar? = nil
 local flash: Frame? = nil
 
 local function buildPanel()
@@ -196,11 +200,48 @@ local function buildHealth()
 	healthBar = { bar = bar, fill = fill, value = value, regen = regen, glow = glow }
 end
 
+local function buildBossBar()
+	local layout = HudLayout.combat
+	local top = HudLayout.top + HudLayout.stages.size.Y + layout.stagePanel.gap + layout.stagePanel.size.Y + layout.bossBar.gap
+	local region = Hud.region("BossBar", Vector2.new(0.5, 0), UDim2.new(0.5, 0, 0, top))
+	region.Visible = false
+	local bar, fill = Widgets.progressBar("Boss", LOOK.bossBarSize, LOOK.bossBarFill)
+	local outline = Instance.new("UIStroke")
+	outline.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	outline.Color = LOOK.bossBarOutline
+	outline.Thickness = 3
+	outline.Parent = bar
+	local overlay = Instance.new("Frame")
+	overlay.Name = "Texts"
+	overlay.BackgroundTransparency = 1
+	overlay.Size = UDim2.fromScale(1, 1)
+	overlay.ZIndex = 2
+	Widgets.padding(overlay, 14, 14)
+	local list = Widgets.list(overlay, Enum.FillDirection.Horizontal, 8)
+	list.HorizontalAlignment = Enum.HorizontalAlignment.Left
+	overlay.Parent = bar
+	local caption = Widgets.text({ name = "Caption", text = Labels.journey.bossBar, size = 19, color = LOOK.bossBarOutline, stroke = Theme.stroke.small })
+	caption.LayoutOrder = 1
+	caption.ZIndex = 2
+	caption.Parent = overlay
+	local value = Widgets.text({ name = "Value", text = "", size = 19, stroke = Theme.stroke.small })
+	value.LayoutOrder = 2
+	value.ZIndex = 2
+	value.TextXAlignment = Enum.TextXAlignment.Right
+	local grow = Instance.new("UIFlexItem")
+	grow.FlexMode = Enum.UIFlexMode.Fill
+	grow.Parent = value
+	value.Parent = overlay
+	bar.Parent = region
+	bossBar = { region = region, fill = fill, value = value }
+end
+
 function CombatHud.build()
 	table.clear(strikes)
 	buildPanel()
 	buildStrikes()
 	buildHealth()
+	buildBossBar()
 end
 
 -- `cleared`: the Stage is cleared in this run ("STAGE 3 CLEAR").
@@ -210,6 +251,9 @@ function CombatHud.setStage(stage: number?, cleared: boolean?)
 	shownStage = stage
 	region.Visible = stage ~= nil
 	strikeRegion.Visible = stage ~= nil
+	if stage == nil and bossBar then
+		bossBar.region.Visible = false
+	end
 	if healthBar then
 		healthBar.bar.Visible = stage ~= nil
 	end
@@ -272,6 +316,19 @@ function CombatHud.setHealth(health: BigNum.BigNum, max: BigNum.BigNum, regenera
 	entry.value.Text = string.format(TEXT.healthValue, NumberFormat.short(health), NumberFormat.short(max))
 	entry.regen.Text = if regenerating then string.format(TEXT.regen, math.round(Balance.health.regenPerSecond * 100)) else ""
 	entry.glow.Transparency = if regenerating then 0.2 else 1
+end
+
+function CombatHud.setBoss(health: BigNum.BigNum?, max: BigNum.BigNum?)
+	local entry = bossBar
+	assert(entry, "CombatHud.setBoss before build")
+	if health == nil or max == nil or BigNum.isZero(health) then
+		entry.region.Visible = false
+		return
+	end
+	entry.region.Visible = true
+	local fraction = if BigNum.isZero(max) then 0 else math.clamp(BigNum.toNumber(BigNum.div(health, max)), 0, 1)
+	entry.fill.Size = UDim2.fromScale(fraction, 1)
+	entry.value.Text = string.format(TEXT.healthValue, NumberFormat.short(health), NumberFormat.short(max))
 end
 
 function CombatHud.hurt()

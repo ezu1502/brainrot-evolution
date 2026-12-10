@@ -10,6 +10,9 @@
 	                    Stage it opened; the Stage panel says CLEAR.
 	  TrophiesCollected "+26 TROPHIES" with the Stage and the pad's multiplier
 	                    (the counter itself follows the data).
+	  BossDefeated      "BOSS DEFEATED!", the Trophies paid at once and what
+	                    the Stage's Return Pad pays; it stands for the Stage
+	                    clear banner too.
 ]]
 
 local Net = require(script.Parent.Parent.platform.Net)
@@ -18,6 +21,7 @@ local CombatHud = require(script.Parent.Parent.ui.CombatHud)
 local Banner = require(script.Parent.Parent.ui.Banner)
 local RebirthPanel = require(script.Parent.Parent.ui.RebirthPanel)
 local RouteVisuals = require(script.Parent.Parent.world.RouteVisuals)
+local Stages = require(game:GetService("ReplicatedStorage").Shared.rules.Stages)
 
 local Journeying = {}
 
@@ -55,8 +59,11 @@ local function onStageCleared(payload: any)
 		return
 	end
 	local nextStage = if type(payload.nextStage) == "number" then payload.nextStage else nil
-	Banner.stageClear(payload.stage, payload.trophies, nextStage)
 	CombatHud.markCleared(payload.stage)
+	if Banner.showsBoss(payload.stage) then
+		return -- the boss banner already says it
+	end
+	Banner.stageClear(payload.stage, payload.trophies, nextStage)
 end
 
 local function onTrophiesCollected(payload: any)
@@ -71,10 +78,18 @@ local function onTrophiesCollected(payload: any)
 	Banner.trophies(payload.amount, payload.stage, payload.multiplier)
 end
 
+local function onBossDefeated(payload: any)
+	if type(payload) ~= "table" or type(payload.stage) ~= "number" or not isBigNum(payload.amount) then
+		return
+	end
+	Banner.bossDefeated(payload.amount, payload.stage, Stages.default.rewardOf(payload.stage, 1))
+end
+
 function Journeying.init()
 	Net.on("JourneyState", onJourneyState)
 	Net.on("StageCleared", onStageCleared)
 	Net.on("TrophiesCollected", onTrophiesCollected)
+	Net.on("BossDefeated", onBossDefeated)
 end
 
 function Journeying.start()

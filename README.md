@@ -24,7 +24,10 @@ Phase 4, etapa por etapa:
 | 1. Regras puras (`Combat`, `Health`, `Stages`), números em `Balance`, dados v4 | Commit `ca2972d` (347 de 347) |
 | 2. Golpes leve e pesado em inimigos parados (horda privada, HUD de combate) | Commit `44c3336` (368 de 368) |
 | 3. Inimigos que perseguem, atacam e atiram; vida, recuperação, morte ("You Died!") | Commit `bfc0d39` (392 de 392) |
-| 4. Jornada: avançar, fugir, Return Pads, troféus, bloqueios da HUD | Concluída, testada e aprovada pelo usuário (417 de 417) |
+| 4. Jornada: avançar, fugir, Return Pads, troféus, bloqueios da HUD | Commit `d41ebdd` (417 de 417) |
+| 5a. Desenho do boss no canvas (quadros 14 e 15) | Aprovado pelo usuário |
+| 5b. Comando de teste de Power e Rebirths (só na Dev Test, nunca salvo) | Testado e aprovado pelo usuário (424 de 424) |
+| 5c/5d. Boss no servidor e na tela (Stage 10 com horda) | Concluída, testada e aprovada pelo usuário (437 de 437) |
 
 **Decidido em 10/12/2026:** não usar o modo de autoridade do servidor do
 Roblox (Workspace.AuthorityMode); trapaças são prevenidas do nosso jeito
@@ -492,10 +495,40 @@ liga a entrada ao envio; as peças não se conhecem.
   painel "STAGE 3 CLEAR". Durante a jornada, STAGES e Rebirth ficam cinza com
   cadeado (o servidor também recusa o Rebirth). O contador de troféus segue os
   dados.
+- **Bosses** (decididos em 10/12/2026; comportamento no `EnemyBrain`, números
+  em `Balance.enemies.boss`, provisórios): nos Stages de boss com horda, o
+  boss aparece no `BossSpawn` da sala depois que a horda cai (sozinho: desde
+  o começo). Tem `healthFactor` × a vida de um comum (uns 20 golpes leves),
+  dá `damageFactor` × o dano, anda devagar e, abaixo de `fastBelow` da vida,
+  fica mais rápido e ataca mais. **Pancada em área:** incha e um círculo
+  vermelho no chão mostra a área por `slam.windup` s; quem sair escapa.
+  **Leque:** `volley.shots` tiros (`shotsFast` quando rápido) a cada
+  `volley.every` s. O Stage só conclui com o boss vencido; vencê-lo paga na
+  hora `Stages.bossReward` (50% da recompensa base do pad, arredondado para
+  baixo) sem voltar à praça. CLEAR THIS STAGE depois de morrer conclui o
+  Stage mas não paga o boss. Na tela: forma 3× maior, barra "BOSS" sob o
+  painel do Stage e a faixa "BOSS DEFEATED!" com o que foi pago e o que o pad
+  paga. Remotes: `BossSpawned { enemy }`, `BossDefeated { stage, amount }`.
 - **PENDENTE para o polimento (pedido em 10/12/2026):** melhorar o visual da
   faixa "STAGE N CLEAR!" e tocar um som quando o Stage é concluído.
 - Remotes novos: `JourneyState { active, cleared }`, `StageCleared { stage,
   trophies, nextStage }`, `TrophiesCollected { stage, amount, multiplier }`.
+
+### Ferramentas de teste (`server/features/TestTools`)
+
+Definem o Power ou os Rebirths na hora, para testar Stages altos. Só funcionam
+na experiência de teste (`Entitlements`: `testTools`). **Nunca salvam**
+(decidido em 08/12/2026): o primeiro uso congela a sessão do jogador
+(`PlayerSessions.freeze`), que continua renovando a trava mas não grava mais
+dados; o registro guardado fica como estava, e tudo o que acontecer depois
+nessa sessão se perde ao sair.
+
+Durante o Play, na Command Bar do lado do **servidor**:
+
+```lua
+game.Players:GetPlayers()[1]:SetAttribute("TestPower", "4e5")
+game.Players:GetPlayers()[1]:SetAttribute("TestRebirths", 8)
+```
 
 ### Ciclo de dia e noite (`shared/world/DayCycle`, `client/world/DayNight`)
 

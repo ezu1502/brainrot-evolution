@@ -1,0 +1,98 @@
+-- Tests for the test tools (Server.features.TestTools): Power and Rebirths
+-- set at once, only in the test experience, after freezing the session.
+return function(t)
+	local server = game:GetService("ServerScriptService").Server
+	local shared = game:GetService("ReplicatedStorage").Shared
+	local TestTools = require(server.features.TestTools)
+	local Schema = require(server.platform.PlayerData.Schema)
+	local BigNum = require(shared.core.BigNum)
+	local Stats = require(shared.rules.Stats)
+	local expect = t.expect
+
+	local PLAYER = { Name = "Tester" }
+
+	local function setup(options)
+		options = options or {}
+		local env = {
+			data = Schema.default(1),
+			frozen = false,
+			hasSession = options.hasSession ~= false,
+			allowed = options.allowed ~= false,
+			logs = {},
+		}
+		env.tools = TestTools.new({
+			playerData = {
+				update = function(_player, mutator)
+					mutator(env.data)
+					return true
+				end,
+				freeze = function()
+					if not env.hasSession then
+						return false
+					end
+					env.frozen = true
+					return true
+				end,
+			},
+			entitlements = {
+				has = function(_player, name)
+					return env.allowed and name == "testTools"
+				end,
+			},
+			onPlayer = function() end,
+			log = function(message)
+				table.insert(env.logs, message)
+			end,
+		})
+		return env
+	end
+
+	t.test("reads a Power from a number or its text", function()
+		local cases = {
+			{ 400000, BigNum.fromNumber(400000) },
+			{ "400000", BigNum.fromNumber(400000) },
+			{ "4e5", BigNum.fromNumber(400000) },
+			{ "1.5e400", BigNum.new(1.5, 400) },
+			{ 0, BigNum.ZERO },
+		}
+		for _, case in cases do
+			local power = TestTools.parsePower(case[1])
+			if not power or not BigNum.eq(power, case[2]) then
+				error(`{tostring(case[1])} read wrong`)
+			end
+		end
+		for _, bad in { -1, "abc", "", true, {}, 0 / 0, math.huge, "1e1.5" } do
+			expect.equal(TestTools.parsePower(bad), nil)
+		end
+	end)
+
+	t.test("sets the Power and freezes the session first", function()
+		local env = setup()
+		expect.truthy(env.tools.setPower(PLAYER :: any, "4e5"))
+		expect.truthy(env.frozen)
+		expect.truthy(BigNum.eq(Stats.powerOf(env.data), BigNum.fromNumber(400000)))
+		expect.truthy(string.find(env.logs[#env.logs], "NOT be saved", 1, true) ~= nil)
+	end)
+
+	t.test("sets the Rebirths", function()
+		local env = setup()
+		expect.truthy(env.tools.setRebirths(PLAYER :: any, 8))
+		expect.equal(Stats.rebirthsOf(env.data), 8)
+		expect.truthy(env.frozen)
+		expect.falsy(env.tools.setRebirths(PLAYER :: any, 2.5))
+		expect.falsy(env.tools.setRebirths(PLAYER :: any, -1))
+	end)
+
+	t.test("does nothing outside the test experience", function()
+		local env = setup({ allowed = false })
+		expect.falsy(env.tools.setPower(PLAYER :: any, 1000))
+		expect.falsy(env.frozen)
+		expect.truthy(BigNum.isZero(Stats.powerOf(env.data)))
+	end)
+
+	t.test("changes nothing when the session cannot be frozen", function()
+		local env = setup({ hasSession = false })
+		expect.falsy(env.tools.setPower(PLAYER :: any, 1000))
+		expect.truthy(BigNum.isZero(Stats.powerOf(env.data)))
+	end)
+end

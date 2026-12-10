@@ -22,6 +22,11 @@
 
 	Every store request of a player is serialized. Time and scheduling are
 	injected so that failure scenarios can be tested.
+
+	freeze(userId): for test tools only. From then on the saves of that
+	player still refresh the lock (so the session stays "ready"), but never
+	write data: the stored record stays as it was before, and everything
+	that happens afterwards in this session is dropped when they leave.
 ]]
 
 local SessionStore = require(script.Parent.SessionStore)
@@ -75,6 +80,7 @@ type Record = {
 	closing: boolean,
 	updating: boolean,
 	ambiguous: boolean, -- a failed load may have left our lock behind
+	frozen: boolean, -- saves keep the lock but never write data (test tools)
 }
 
 local BUSY_POLL = 0.1
@@ -293,6 +299,7 @@ function PlayerSessions.new(dependencies: Dependencies)
 			closing = false,
 			updating = false,
 			ambiguous = false,
+			frozen = false,
 		}
 		records[userId] = record
 		loadRound(record)
@@ -366,7 +373,8 @@ function PlayerSessions.new(dependencies: Dependencies)
 			record.attemptedAt = startedAt
 			-- update() may swap record.data while the request is in progress.
 			local snapshot = record.data
-			local result = store.save(record.key, record.userId, record.sessionId, snapshot)
+			-- Frozen: only the lock is refreshed; the stored data stays as is.
+			local result = store.save(record.key, record.userId, record.sessionId, if record.frozen then nil else snapshot)
 
 			if result.ok then
 				record.confirmedAt = startedAt
@@ -385,6 +393,22 @@ function PlayerSessions.new(dependencies: Dependencies)
 				fail(record, result.reason or "lost")
 			end
 		end)
+	end
+
+	-- Test tools only: nothing of this session is written from now on (see
+	-- the top of this file). Returns whether there was a session to freeze.
+	function sessions.freeze(userId: number): boolean
+		local record = records[userId]
+		if not record or record.closing then
+			return false
+		end
+		record.frozen = true
+		return true
+	end
+
+	function sessions.isFrozen(userId: number): boolean
+		local record = records[userId]
+		return record ~= nil and record.frozen
 	end
 
 	-- Call every few seconds: enforces leases and runs due saves.
@@ -414,7 +438,7 @@ function PlayerSessions.new(dependencies: Dependencies)
 		end
 		local attempts = #config.releaseDelays + 1
 		for attempt = 1, attempts do
-			local result = store.release(record.key, record.userId, record.sessionId, record.data)
+			local result = store.release(record.key, record.userId, record.sessionId, if record.frozen then nil else record.data)
 			if result.ok then
 				return
 			end

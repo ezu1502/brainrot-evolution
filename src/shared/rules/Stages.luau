@@ -26,6 +26,9 @@
 	  rules.enemyDamage(stage) -> BigNum
 	  rules.trophiesOf(stage) -> BigNum
 	  rules.rewardOf(stage, padMultiplier) -> BigNum   what a Return Pad pays
+	  rules.bossReward(stage) -> BigNum    what defeating its boss pays at once:
+	                                       bossReward x the base pad reward,
+	                                       rounded down (687 -> 343)
 	  rules.hordeSize(random) -> number    a horde size, min..max
 	  rules.enemyKind(random) -> "melee" | "shooter"   (enemies.shooterShare)
 	  rules.bossOf(stage) -> Boss?         nil for a Stage without a boss
@@ -55,6 +58,7 @@ export type Rules = {
 	read enemyDamage: (stage: number) -> BigNum,
 	read trophiesOf: (stage: number) -> BigNum,
 	read rewardOf: (stage: number, padMultiplier: number) -> BigNum,
+	read bossReward: (stage: number) -> BigNum,
 	read hordeSize: (random: Random) -> number,
 	read enemyKind: (random: Random) -> EnemyKind,
 	read bossOf: (stage: number) -> Boss?,
@@ -133,6 +137,9 @@ function Stages.validate(config: unknown): string?
 	if type(c.bosses) ~= "table" then
 		return "bosses must be a table"
 	end
+	if not isFinite(c.bossReward) or c.bossReward < 0 then
+		return "bossReward must be a finite number >= 0"
+	end
 	local previous = 0
 	for index, boss in c.bosses :: { any } do
 		if type(boss) ~= "table" then
@@ -204,6 +211,17 @@ function Stages.new(config: any, health: Health.Rules): Rules
 		return BigNum.mul(trophiesOf(stage), BigNum.fromNumber(padMultiplier))
 	end
 
+	local bossShare: number = config.bossReward
+
+	local function bossReward(stage: number): BigNum
+		local value = BigNum.mul(trophiesOf(stage), BigNum.fromNumber(bossShare))
+		local plain = BigNum.toNumber(value)
+		if plain < WHOLE_LIMIT then
+			return BigNum.fromNumber(math.floor(plain + 1e-9 * plain))
+		end
+		return value
+	end
+
 	local function hordeSize(random: Random): number
 		return random:NextInteger(hordeMin, hordeMax)
 	end
@@ -229,6 +247,7 @@ function Stages.new(config: any, health: Health.Rules): Rules
 		enemyDamage = enemyDamage,
 		trophiesOf = trophiesOf,
 		rewardOf = rewardOf,
+		bossReward = bossReward,
 		hordeSize = hordeSize,
 		enemyKind = enemyKind,
 		bossOf = bossOf,

@@ -96,5 +96,6 @@ return table.freeze({
 	combat = table.freeze({
 		stagePanel = table.freeze({ size = Vector2.new(300, 50), gap = 10 }),
 		strikes = table.freeze({ gap = 16, above = 8 }),
+		bossBar = table.freeze({ gap = 10 }), -- under the Stage panel
 	}),
 })

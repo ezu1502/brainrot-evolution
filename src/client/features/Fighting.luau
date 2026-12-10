@@ -15,6 +15,9 @@
 	  * the ring shows at once; damage shows when the server confirms it;
 	  * the auto-clicker's strikes come from the server (auto = true), and
 	    restart the light timer here too;
+	  * the boss (BossSpawned, or in the horde when it comes alone) is drawn
+	    big, its health on the HUD's boss bar, and its slams shown as a
+	    circle on the floor; the Stage panel's pips count the horde only;
 	  * at zero health the "You Died!" screen opens and strikes stop; the
 	    choice goes to the server (DeathChoice), which answers with the new
 	    health (or the spawn).
@@ -43,6 +46,8 @@ local total = 0
 local alive = 0
 local dead = false
 local timer = combat.newTimer()
+local bossId: number? = nil
+local bossMax: BigNum.BigNum? = nil
 
 local function isBigNum(value: unknown): boolean
 	return type(value) == "table" and type((value :: any).m) == "number" and type((value :: any).e) == "number"
@@ -80,11 +85,25 @@ local function onStageState(state: any)
 			end
 		end
 	end
-	-- A horde cleared by a choice keeps its size: the pips turn grey.
-	if stage == nil or #enemies > 0 or total == 0 then
-		total = #enemies
+	-- The boss has its own bar; the pips count the horde only.
+	bossId, bossMax = nil, nil
+	local horde = 0
+	for _, enemy in enemies do
+		if enemy.kind == "boss" then
+			bossId, bossMax = enemy.id, enemy.maxHealth
+			CombatHud.setBoss(enemy.health, enemy.maxHealth)
+		else
+			horde += 1
+		end
 	end
-	alive = #enemies
+	if bossId == nil then
+		CombatHud.setBoss(nil, nil)
+	end
+	-- A horde cleared by a choice keeps its size: the pips turn grey.
+	if stage == nil or horde > 0 or total == 0 then
+		total = horde
+	end
+	alive = horde
 	CombatVisuals.show(enemies)
 	CombatHud.setStage(stage, state.cleared == true)
 	CombatHud.setEnemies(alive, total)
@@ -106,7 +125,9 @@ local function onEnemiesHit(payload: any)
 	for _, entry in payload.hits do
 		if type(entry) == "table" and type(entry.id) == "number" and isBigNum(entry.health) then
 			CombatVisuals.hit(entry.id, entry.health, payload.damage, kind)
-			if BigNum.isZero(entry.health) then
+			if entry.id == bossId then
+				CombatHud.setBoss(entry.health, bossMax)
+			elseif BigNum.isZero(entry.health) then
 				alive = math.max(0, alive - 1)
 			end
 		end
@@ -128,9 +149,30 @@ local function onEnemiesMoved(list: any)
 end
 
 local function onEnemyAction(payload: any)
-	if type(payload) == "table" and type(payload.id) == "number" and payload.action == "windup" and type(payload.duration) == "number" then
-		CombatVisuals.windup(payload.id, payload.duration)
+	if type(payload) ~= "table" or type(payload.id) ~= "number" or type(payload.duration) ~= "number" then
+		return
 	end
+	if payload.action == "windup" then
+		CombatVisuals.windup(payload.id, payload.duration)
+	elseif payload.action == "slam" and typeof(payload.center) == "Vector3" and type(payload.radius) == "number" then
+		CombatVisuals.slam(payload.id, payload.center, payload.radius, payload.duration)
+	end
+end
+
+local function onBossSpawned(payload: any)
+	local enemy = if type(payload) == "table" then payload.enemy else nil
+	if
+		type(enemy) ~= "table"
+		or type(enemy.id) ~= "number"
+		or typeof(enemy.position) ~= "Vector3"
+		or not isBigNum(enemy.health)
+		or not isBigNum(enemy.maxHealth)
+	then
+		return
+	end
+	bossId, bossMax = enemy.id, enemy.maxHealth
+	CombatVisuals.add(enemy)
+	CombatHud.setBoss(enemy.health, enemy.maxHealth)
 end
 
 local function onProjectileFired(payload: any)
@@ -188,6 +230,7 @@ function Fighting.init()
 	Net.on("EnemiesHit", onEnemiesHit)
 	Net.on("EnemiesMoved", onEnemiesMoved)
 	Net.on("EnemyAction", onEnemyAction)
+	Net.on("BossSpawned", onBossSpawned)
 	Net.on("ProjectileFired", onProjectileFired)
 	Net.on("PlayerHit", onPlayerHit)
 	Net.on("HealthState", onHealthState)

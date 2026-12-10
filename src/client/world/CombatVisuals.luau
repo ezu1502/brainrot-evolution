@@ -12,6 +12,9 @@
 	    can step away;
 	  * shots: purple orbs flying straight (the server decides the hit);
 	  * the player hit: a red number over the character;
+	  * the boss: a much bigger provisional shape (its health is on the HUD's
+	    boss bar, not over it); before a slam, a red circle on the floor shows
+	    where it lands;
 	  * a hit: the enemy flashes, its bar drops and the damage floats up
 	    (white for a light strike, orange and bigger for a heavy one);
 	  * a defeated enemy shrinks away;
@@ -24,6 +27,8 @@
 	  CombatVisuals.ring(kind)
 	  CombatVisuals.move({ { id, position } })
 	  CombatVisuals.windup(id, duration)
+	  CombatVisuals.add(enemy)            one more enemy (the boss)
+	  CombatVisuals.slam(id, center, radius, duration)
 	  CombatVisuals.projectile(id, from, velocity, lifetime)
 	  CombatVisuals.removeProjectile(id)
 	  CombatVisuals.playerHit(damage)
@@ -155,17 +160,18 @@ end
 
 -- Where an enemy is drawn: the server's position is the spawn height above
 -- the floor, the shape stands on the floor.
-local function drawnAt(position: Vector3): Vector3
-	return position - Vector3.new(0, LOOK.spawnHeight - LOOK.enemySize / 2, 0)
+local function drawnAt(position: Vector3, size: number?): Vector3
+	return position - Vector3.new(0, LOOK.spawnHeight - (size or LOOK.enemySize) / 2, 0)
 end
 
 local function build(enemy: EnemyInfo): Shown
-	local size = LOOK.enemySize
+	local boss = enemy.kind == "boss"
+	local size = if boss then LOOK.enemySize * LOOK.bossScale else LOOK.enemySize
 	local shooter = enemy.kind == "shooter"
-	local color = if shooter then LOOK.shooterColor else LOOK.meleeColor
+	local color = if boss then LOOK.bossColor elseif shooter then LOOK.shooterColor else LOOK.meleeColor
 	local model = Instance.new("Model")
 	model.Name = `Enemy{enemy.id}`
-	local center = drawnAt(enemy.position)
+	local center = drawnAt(enemy.position, size)
 	local look = CFrame.lookAt(center, facing(center))
 	local body = part("Body", Vector3.new(size, size, size), color, model)
 	if shooter then
@@ -179,6 +185,10 @@ local function build(enemy: EnemyInfo): Shown
 	model.PrimaryPart = body
 	local fill = healthBar(body)
 	fill.Size = UDim2.fromScale(fractionOf(enemy.health, enemy.maxHealth), 1)
+	if boss then
+		-- Its health is the HUD's boss bar.
+		(body:FindFirstChild("HealthBar") :: BillboardGui).Enabled = false
+	end
 	model.Parent = container()
 	return {
 		model = model,
@@ -207,7 +217,7 @@ function CombatVisuals.move(list: { { id: number, position: Vector3 } })
 	for _, entry in list do
 		local enemy = shown[entry.id]
 		if enemy then
-			enemy.target = drawnAt(entry.position)
+			enemy.target = drawnAt(entry.position, enemy.size.Y)
 		end
 	end
 end
@@ -266,6 +276,34 @@ function CombatVisuals.show(enemies: { EnemyInfo })
 	for _, enemy in enemies do
 		shown[enemy.id] = build(enemy)
 	end
+end
+
+function CombatVisuals.add(enemy: EnemyInfo)
+	if not shown[enemy.id] then
+		shown[enemy.id] = build(enemy)
+	end
+end
+
+-- The boss is about to slam: the circle where it lands, for `duration`.
+function CombatVisuals.slam(id: number, center: Vector3, radius: number, duration: number)
+	CombatVisuals.windup(id, duration)
+	local floor = center - Vector3.new(0, LOOK.spawnHeight - 0.08, 0)
+	local circle = part("SlamArea", Vector3.new(0.15, radius * 2, radius * 2), LOOK.slamColor, container())
+	circle.Shape = Enum.PartType.Cylinder
+	circle.Material = Enum.Material.Neon
+	circle.CastShadow = false
+	circle.Transparency = LOOK.slamTransparency
+	circle.CFrame = CFrame.new(floor) * CFrame.Angles(0, 0, math.rad(90))
+	-- It pulses a little while it waits, then flashes as the slam lands.
+	local pulse = TweenInfo.new(0.25, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true)
+	TweenService:Create(circle, pulse, { Transparency = math.min(1, LOOK.slamTransparency + 0.2) }):Play()
+	task.delay(duration, function()
+		if circle.Parent then
+			circle.Transparency = 0.2
+			TweenService:Create(circle, TweenInfo.new(0.25), { Transparency = 1 }):Play()
+			Debris:AddItem(circle, 0.3)
+		end
+	end)
 end
 
 local function damageNumber(at: Vector3, damage: BigNum, kind: Kind, color: Color3?)

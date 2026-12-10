@@ -6,6 +6,11 @@
 	      "STAGE 3 CLEAR!"  /  "Stage 4 unlocked  -  Return Pad: +26 Trophies"
 	  Banner.trophies(amount, stage, multiplier)
 	      "+26"  /  "TROPHIES"  /  "Stage 3  -  Return Pad x1"
+	  Banner.bossDefeated(amount, stage, padReward)
+	      "BOSS DEFEATED!"  /  "+343 Trophies now"
+	      /  "Stage 10 clear  -  Return Pad: +687 Trophies"
+	  Banner.showsBoss(stage) -> boolean   a boss banner of that Stage is up
+	      (its Stage clear needs no banner of its own)
 	A new banner replaces the one on screen. It never takes clicks.
 
 	  Banner.build() -> ScreenGui   (exposed for tests; init builds it)
@@ -31,6 +36,7 @@ type Parts = { gui: ScreenGui, pop: UIScale, title: TextLabel, subtitle: TextLab
 
 local parts: Parts? = nil
 local token = 0
+local bossStage: number? = nil -- the Stage of the boss banner on screen
 
 function Banner.build(): ScreenGui
 	local gui = Instance.new("ScreenGui")
@@ -90,6 +96,7 @@ local function show(title: string, titleSize: number, subtitle: string, chip: st
 	p.chip.Text = chip or ""
 	p.chip.Visible = chip ~= nil
 	p.gui.Enabled = true
+	bossStage = nil
 	p.pop.Scale = 0.7
 	TweenService:Create(p.pop, TweenInfo.new(LOOK.bannerPop, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
 	token += 1
@@ -97,6 +104,7 @@ local function show(title: string, titleSize: number, subtitle: string, chip: st
 	task.delay(duration, function()
 		if token == mine and parts then
 			parts.gui.Enabled = false
+			bossStage = nil
 		end
 	end)
 end
@@ -117,6 +125,21 @@ function Banner.trophies(amount: BigNum.BigNum, stage: number, multiplier: numbe
 		string.format(TEXT.source, stage, NumberFormat.short(BigNum.fromNumber(multiplier))),
 		LOOK.trophiesDuration
 	)
+end
+
+function Banner.bossDefeated(amount: BigNum.BigNum, stage: number, padReward: BigNum.BigNum)
+	show(
+		TEXT.bossDefeated,
+		LOOK.clearTitleSize,
+		string.format(TEXT.bossReward, NumberFormat.short(amount)),
+		string.format(TEXT.bossPad, stage, NumberFormat.short(padReward)),
+		LOOK.clearDuration
+	)
+	bossStage = stage
+end
+
+function Banner.showsBoss(stage: number): boolean
+	return bossStage == stage and parts ~= nil and parts.gui.Enabled
 end
 
 -- The texts on screen now (for tests).

@@ -38,6 +38,14 @@
 	fly straight and can be dodged. Damage: Stages.enemyDamage(stage) times
 	the kind's damageFactor. Outside the room nothing hurts.
 
+	Bosses (decided 2026-12-10; behaviour in EnemyBrain, numbers in
+	Balance.enemies.boss): in a boss Stage with a horde, the boss appears at
+	the room's BossSpawn once the horde is down (alone: from the start). It
+	has healthFactor x a common enemy's health, slams an area (shown first)
+	and fires fans of shots. The Stage is cleared only with the boss down;
+	defeating it pays Stages.bossReward at once (no trip back). Clear this
+	Stage after dying clears the Stage but pays no boss reward.
+
 	Health (Shared.rules.Health): max = 0.7 x Power, at least 50; recovers
 	15%/s from 1.5 s after the last strike. At zero the player dies: the
 	character is held in place and the client shows "You Died!". The choice
@@ -55,9 +63,12 @@
 	  JourneyState    { active, cleared = { stage } }   when the run changes
 	  StageCleared    { stage, trophies, nextStage? }
 	  TrophiesCollected { stage, amount, multiplier }
+	  BossSpawned     { enemy = Enemy }
+	  BossDefeated    { stage, amount }   the boss reward, already paid
 	  EnemiesHit      { kind, auto, damage, hits = { { id, health } } }
 	  EnemiesMoved    { { id, position } }   at MOVE_SEND_RATE while moving
 	  EnemyAction     { id, action = "windup", duration }
+	                  { id, action = "slam", duration, center, radius }
 	  ProjectileFired { id, from, velocity, lifetime }
 	  PlayerHit       { damage, projectile = number? }
 	  HealthState     { health, max, regenerating, dead }
@@ -77,6 +88,7 @@
 	  respawn       (player)         a new character at the spawn
 	  toSpawn       (player)         the same character, moved to the spawn
 	  brain         EnemyBrain (optional: EnemyBrain.default; tests pass others)
+	  stages        Stages rules (optional: Stages.default; tests pass others)
 	  onHeartbeat   (callback(dt))
 	  onPlayerLeft  (callback(player))
 	  log           (message)  reports a player's failure (optional: warn)
@@ -129,6 +141,7 @@ export type Dependencies = {
 	read respawn: (player: Player) -> (),
 	read toSpawn: (player: Player) -> (),
 	read brain: EnemyBrain.Brain?,
+	read stages: Stages.Rules?,
 	read onHeartbeat: (callback: (dt: number) -> ()) -> (),
 	read onPlayerLeft: (callback: (player: Player) -> ()) -> (),
 	read log: ((message: string) -> ())?,
@@ -143,7 +156,7 @@ type Foe = {
 	body: EnemyBrain.Body,
 }
 
-type Shot = { position: Vector3, velocity: Vector3, expires: number }
+type Shot = { position: Vector3, velocity: Vector3, expires: number, radius: number, damageFactor: number }
 
 type State = {
 	journey: Journey.Journey,
@@ -159,6 +172,7 @@ type State = {
 	moved: boolean,
 	healthSentAt: number,
 	healthChanged: boolean,
+	bossPending: boolean, -- a boss comes once the horde is down
 }
 
 local ROOM_CHECKS_PER_SECOND = 10
@@ -179,7 +193,7 @@ Fighting.REVIVE_GRACE = REVIVE_GRACE
 function Fighting.new(dependencies: Dependencies)
 	local combat = Combat.default
 	local health = Health.default
-	local stages = Stages.default
+	local stages = dependencies.stages or Stages.default
 	local brain = dependencies.brain or EnemyBrain.default
 	local enemyConfig = brain.config
 	local clock = dependencies.clock
@@ -216,6 +230,7 @@ function Fighting.new(dependencies: Dependencies)
 			moved = false,
 			healthSentAt = -math.huge,
 			healthChanged = false,
+			bossPending = false,
 		}
 		states[player] = created
 		return created
@@ -272,9 +287,16 @@ function Fighting.new(dependencies: Dependencies)
 
 	-- The horde of the player's Stage is gone: the Stage is cleared for this
 	-- run, the next one opens and the record is saved.
+	-- Set below, once the boss can be built.
+	local summonBoss: (player: Player, state: State) -> ()
+
 	local function clearIfDone(player: Player, state: State)
 		local stage = state.stage
 		if stage == nil or next(state.foes) ~= nil or state.journey.isCleared(stage) then
+			return
+		end
+		if state.bossPending then
+			summonBoss(player, state) -- the horde is down: now the boss
 			return
 		end
 		state.journey.clear(stage)
@@ -346,9 +368,39 @@ function Fighting.new(dependencies: Dependencies)
 	end
 
 	-- A new horde at the room's spawns, in a random order.
+	local function bossBody(room: WorldStages.Room): Foe
+		local health = BigNum.mul(stages.enemyHealth(room.index), BigNum.fromNumber(enemyConfig.boss.healthFactor))
+		local at = room.bossSpawn or room.volume.Position
+		local id = newId()
+		return {
+			id = id,
+			health = health,
+			maxHealth = health,
+			body = brain.newEnemy("boss", Vector3.new(at.X, room.spawns[1] and room.spawns[1].Y or at.Y, at.Z), clock(), dependencies.random),
+		}
+	end
+
+	summonBoss = function(player: Player, state: State)
+		local room = state.room
+		state.bossPending = false
+		if room == nil then
+			return
+		end
+		local foe = bossBody(room)
+		state.foes[foe.id] = foe
+		dependencies.net.send("BossSpawned", player, { enemy = asEnemy(foe) })
+	end
+
 	local function spawnHorde(state: State, room: WorldStages.Room)
 		table.clear(state.foes)
 		table.clear(state.shots)
+		local boss = stages.bossOf(room.index)
+		state.bossPending = boss ~= nil and boss.horde
+		if boss and not boss.horde then
+			local foe = bossBody(room)
+			state.foes[foe.id] = foe
+			return
+		end
 		local random = dependencies.random
 		local spawns = table.clone(room.spawns)
 		for index = #spawns, 2, -1 do
@@ -501,13 +553,28 @@ function Fighting.new(dependencies: Dependencies)
 		end
 		local damage = combat.damageOf(power, kind)
 		local hits: { Hit } = {}
+		local bossDown = false
 		for id, foe in state.foes do
 			if combat.reaches(center, foe.body.position) then
 				foe.health = BigNum.subOrZero(foe.health, damage)
 				table.insert(hits, { id = id, health = foe.health })
 				if BigNum.isZero(foe.health) then
 					state.foes[id] = nil
+					if foe.body.kind == "boss" then
+						bossDown = true
+					end
 				end
+			end
+		end
+		if bossDown then
+			local stage = state.stage :: number
+			local amount = stages.bossReward(stage)
+			-- Refused (data not ready): lost, like a click; it is shown anyway
+			-- only when paid.
+			if dependencies.playerData.update(player, function(draft: any)
+				Stats.addTrophies(draft, amount)
+			end) then
+				dependencies.net.send("BossDefeated", player, { stage = stage, amount = amount })
 			end
 		end
 		if #hits > 0 then
@@ -608,12 +675,33 @@ function Fighting.new(dependencies: Dependencies)
 				return false
 			end
 			table.clear(state.foes)
+			state.bossPending = false -- the boss goes too, with no reward
 			sendStage(player, state)
 			revive(player, state)
 			clearIfDone(player, state)
 			return true
 		end
 		return false
+	end
+
+	-- A shot flying straight from `from`; `kind` gives its speed, size and
+	-- lifetime.
+	local function fire(player: Player, state: State, from: Vector3, direction: Vector3, kind: any, damageFactor: number, now: number)
+		local shotId = newId()
+		local velocity = direction * kind.projectileSpeed
+		state.shots[shotId] = {
+			position = from,
+			velocity = velocity,
+			expires = now + kind.projectileLifetime,
+			radius = kind.projectileRadius,
+			damageFactor = damageFactor,
+		}
+		dependencies.net.send("ProjectileFired", player, {
+			id = shotId,
+			from = from,
+			velocity = velocity,
+			lifetime = kind.projectileLifetime,
+		})
 	end
 
 	-- One AI tick of a player's fight.
@@ -648,7 +736,15 @@ function Fighting.new(dependencies: Dependencies)
 				end
 			end
 			local from = foe.body.position
-			local action = brain.step(foe.body, { now = now, dt = dt, target = target, others = others, bounds = bounds })
+			local fraction = BigNum.toNumber(BigNum.div(foe.health, foe.maxHealth))
+			local action = brain.step(foe.body, {
+				now = now,
+				dt = dt,
+				target = target,
+				others = others,
+				bounds = bounds,
+				healthFraction = fraction,
+			})
 			positions[id] = foe.body.position
 			if foe.body.position ~= from then
 				state.moved = true
@@ -662,19 +758,26 @@ function Fighting.new(dependencies: Dependencies)
 						hurt(player, state, enemyConfig.melee.damageFactor, nil)
 					end
 				elseif action.kind == "fire" and action.direction then
-					local shotId = newId()
-					local velocity = action.direction * enemyConfig.shooter.projectileSpeed
-					state.shots[shotId] = {
-						position = foe.body.position,
-						velocity = velocity,
-						expires = now + enemyConfig.shooter.projectileLifetime,
-					}
-					dependencies.net.send("ProjectileFired", player, {
-						id = shotId,
-						from = foe.body.position,
-						velocity = velocity,
-						lifetime = enemyConfig.shooter.projectileLifetime,
+					local shooter = enemyConfig.shooter
+					fire(player, state, foe.body.position, action.direction, shooter, shooter.damageFactor, now)
+				elseif action.kind == "volley" and action.directions then
+					local volley = enemyConfig.boss.volley
+					for _, direction in action.directions do
+						fire(player, state, foe.body.position, direction, volley, enemyConfig.boss.damageFactor * volley.damageFactor, now)
+					end
+				elseif action.kind == "slamWindup" then
+					dependencies.net.send("EnemyAction", player, {
+						id = id,
+						action = "slam",
+						duration = action.duration,
+						center = action.center,
+						radius = action.radius,
 					})
+				elseif action.kind == "slam" and action.center and action.radius then
+					local gap = Vector3.new(target.X - action.center.X, 0, target.Z - action.center.Z).Magnitude
+					if gap <= action.radius then
+						hurt(player, state, enemyConfig.boss.damageFactor * enemyConfig.boss.slam.damageFactor, nil)
+					end
 				end
 			end
 			if state.dead then
@@ -690,9 +793,9 @@ function Fighting.new(dependencies: Dependencies)
 			local length = path.Magnitude
 			local along = if length > 0 then math.clamp((target - from):Dot(path) / (length * length), 0, 1) else 0
 			local closest = from + path * along
-			if (target - closest).Magnitude <= enemyConfig.shooter.projectileRadius then
+			if (target - closest).Magnitude <= shot.radius then
 				state.shots[shotId] = nil
-				hurt(player, state, enemyConfig.shooter.damageFactor, shotId)
+				hurt(player, state, shot.damageFactor, shotId)
 				if state.dead then
 					return
 				end

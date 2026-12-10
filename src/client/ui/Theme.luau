@@ -177,6 +177,14 @@ return table.freeze({
 		windupGrow = 1.25,
 		projectileColor = hex("C79BFF"),
 		projectileSize = 1.4,
+		-- The boss: its shape, the slam's circle and the HUD's boss bar.
+		bossScale = 3,
+		bossColor = hex("B0263F"),
+		slamColor = hex("E0472E"),
+		slamTransparency = 0.45,
+		bossBarSize = Vector2.new(560, 40),
+		bossBarFill = hex("FF4D4D"),
+		bossBarOutline = hex("FFC21C"),
 		-- The "You Died!" card (pixels).
 		deathWidth = 520,
 		deathBackdrop = 0.45,

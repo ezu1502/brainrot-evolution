@@ -66,6 +66,10 @@ return table.freeze({
 		padReward = "+%s",
 		padLocked = "🔒",
 		locked = "🔒",
+		bossBar = "BOSS",
+		bossDefeated = "BOSS DEFEATED!",
+		bossReward = "+%s Trophies now",
+		bossPad = "Stage %d clear  -  Return Pad: +%s Trophies",
 	}),
 	-- The "You Died!" screen.
 	death = table.freeze({
