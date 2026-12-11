@@ -25,14 +25,25 @@ return function(t)
 		ROWS[row.id] = row
 	end
 
-	local function rounded(value)
-		return math.round(value * 1e6) / 1e6
+	-- What Stage `stage`'s Return Pad pays (may be fractional), whole.
+	local function reward(stage, trophies)
+		local config = trophies or Balance.stages.trophies
+		local exact = config.first * config.growth ^ (stage - 1)
+		return N(math.max(1, math.floor(exact + 0.5 + 1e-9 * exact)))
+	end
+
+	local function row(id, levels, kind, from, to, points)
+		local price = {}
+		for _, point in points do
+			table.insert(price, { at = point[1], stage = point[2] })
+		end
+		return { id = id, levels = levels, effect = { kind = kind, from = from, to = to }, price = price }
 	end
 
 	t.test("the list follows Balance, in its order, and is valid", function()
 		local expected = {}
-		for _, row in Balance.upgrades do
-			table.insert(expected, row.id)
+		for _, entry in Balance.upgrades do
+			table.insert(expected, entry.id)
 		end
 		expect.equal(table.concat(rules.ids(), ","), table.concat(expected, ","))
 		expect.equal(Upgrades.validate(Balance.upgrades), nil)
@@ -42,44 +53,88 @@ return function(t)
 		end
 	end)
 
-	t.test("every level's value follows its kind of effect", function()
-		for id, row in ROWS do
-			local effect = row.effect
-			for _, level in { 0, 1, 3, row.maxLevel } do
+	t.test("every Upgrade goes from `from` to `to` in its levels, evenly", function()
+		for id, entry in ROWS do
+			local effect = entry.effect
+			expect.equal(rules.maxLevel(id), entry.levels)
+			expect.equal(rules.valueAt(id, 0), effect.from)
+			expect.near(rules.valueAt(id, entry.levels), effect.to, 1e-9 * math.abs(effect.to))
+			local previous = rules.valueAt(id, 0)
+			for level = 1, entry.levels do
 				local value = rules.valueAt(id, level)
-				if effect.kind == "add" then
-					expect.equal(value, rounded(effect.base + effect.step * level))
-				elseif effect.kind == "subtract" then
-					expect.equal(value, math.max(effect.floor, rounded(effect.base - effect.step * level)))
-				else
-					expect.near(value, effect.base * effect.factor ^ level, 1e-9 * value)
-				end
+				local share = level / entry.levels
+				local exact = if effect.kind == "multiply"
+					then effect.from * (effect.to / effect.from) ^ share
+					else effect.from + (effect.to - effect.from) * share
+				expect.near(value, exact, 1e-9 * math.abs(exact))
+				-- Always moving the same way.
+				expect.truthy((value - previous) * (effect.to - effect.from) > 0)
+				previous = value
 			end
-			expect.equal(rules.valueAt(id, 0), effect.base)
 		end
 	end)
 
-	t.test("added values read clean (1.3, not 1.3000000000000003)", function()
+	t.test("values read clean (1.3, not 1.3000000000000003; 2, not 1.9999)", function()
 		local custom = Upgrades.new({
-			{ id = "x", effect = { kind = "add", base = 1, step = 0.1 }, maxLevel = 5, cost = { first = 10, growth = 1.5 } },
+			row("x", 10, "add", 1, 2, { { 1, 1 }, { 2, 5 } }),
+			row("y", 40, "multiply", 1, 2 ^ 40, { { 1, 1 }, { 2 ^ 40, 5 } }),
 		})
 		expect.equal(custom.valueAt("x", 3), 1.3)
+		expect.equal(custom.valueAt("y", 1), 2)
+		expect.equal(custom.valueAt("y", 10), 1024)
+		expect.equal(custom.valueAt("y", 40), 2 ^ 40)
 	end)
 
-	t.test("each level costs more, in whole Trophies; the last has no price", function()
-		for id, row in ROWS do
+	t.test("prices: whole Trophies, never cheaper, the top costs its last Stage", function()
+		for id, entry in ROWS do
 			local previous = nil
-			for level = 0, math.min(row.maxLevel - 1, 8) do
+			for level = 0, entry.levels - 1 do
 				local cost = rules.costOf(id, level) :: any
-				local exact = row.cost.first * row.cost.growth ^ level
-				expect.truthy(BigNum.eq(cost, N(math.floor(exact + 0.5 + 1e-9 * exact))))
-				if previous and row.cost.growth > 1 then
+				local plain = BigNum.toNumber(cost)
+				if plain < 1e15 then
+					expect.equal(plain % 1, 0)
+				end
+				if previous then
 					expect.truthy(BigNum.gte(cost, previous))
 				end
 				previous = cost
 			end
-			expect.equal(rules.costOf(id, row.maxLevel), nil)
+			local last = entry.price[#entry.price]
+			expect.truthy(BigNum.eq(rules.costOf(id, entry.levels - 1) :: any, reward(last.stage)))
+			expect.equal(rules.costOf(id, entry.levels), nil)
+			-- Every point in between: the level reaching it costs its Stage.
+			for _, point in entry.price do
+				for level = 1, entry.levels do
+					if rules.valueAt(id, level) == point.at then
+						expect.truthy(BigNum.eq(rules.costOf(id, level - 1) :: any, reward(point.stage)))
+					end
+				end
+			end
 		end
+	end)
+
+	t.test("a middle price point bends the curve", function()
+		local trophies = { first = 10, growth = 2 }
+		local custom = Upgrades.new({ row("x", 10, "add", 0, 10, { { 0, 1 }, { 5, 2 }, { 10, 10 } }) }, trophies)
+		expect.truthy(BigNum.eq(custom.costOf("x", 4) :: any, reward(2, trophies))) -- reaching 5
+		expect.truthy(BigNum.eq(custom.costOf("x", 5) :: any, reward(2 + 8 / 5, trophies))) -- reaching 6
+		expect.truthy(BigNum.eq(custom.costOf("x", 9) :: any, reward(10, trophies))) -- reaching 10
+	end)
+
+	t.test("changing only the number of levels keeps the range and the top price", function()
+		local few = Upgrades.new({ row("x", 10, "add", 1, 11, { { 1, 2 }, { 11, 35 } }) })
+		local many = Upgrades.new({ row("x", 100, "add", 1, 11, { { 1, 2 }, { 11, 35 } }) })
+		expect.equal(few.valueAt("x", 10), many.valueAt("x", 100))
+		expect.truthy(BigNum.eq(few.costOf("x", 9) :: any, many.costOf("x", 99) :: any))
+		expect.equal(many.valueAt("x", 1), 1.1)
+		expect.equal(few.valueAt("x", 1), 2)
+	end)
+
+	t.test("a value that goes down (a wait) works the same", function()
+		local custom = Upgrades.new({ row("wait", 45, "add", 0.7, 0.25, { { 0.7, 3 }, { 0.25, 20 } }) })
+		expect.equal(custom.valueAt("wait", 5), 0.65)
+		expect.equal(custom.valueAt("wait", 45), 0.25)
+		expect.truthy(BigNum.eq(custom.costOf("wait", 44) :: any, reward(20)))
 	end)
 
 	t.test("an unknown Upgrade or a level out of range is a bug", function()
@@ -99,34 +154,36 @@ return function(t)
 	end)
 
 	t.test("adding or removing an Upgrade is just a row", function()
-		local rows = {
-			{ id = "jump", effect = { kind = "add", base = 50, step = 5 }, maxLevel = 4, cost = { first = 10, growth = 2 } },
-		}
-		local custom = Upgrades.new(rows)
+		local custom = Upgrades.new({ row("jump", 4, "add", 50, 70, { { 50, 1 }, { 70, 3 } }) })
 		expect.equal(table.concat(custom.ids(), ","), "jump")
 		expect.equal(custom.valueAt("jump", 4), 70)
-		expectBig(custom.costOf("jump", 3), N(80))
+		expect.truthy(BigNum.eq(custom.costOf("jump", 3) :: any, reward(3)))
 	end)
 
 	t.test("refuses rows with a typo", function()
-		local function row(change)
-			local r = { id = "x", effect = { kind = "add", base = 1, step = 0.1 }, maxLevel = 5, cost = { first = 10, growth = 1.5 } }
+		local function broken(change)
+			local r = row("x", 5, "add", 1, 2, { { 1, 1 }, { 2, 5 } })
 			change(r)
 			return { r }
 		end
 		for _, change in {
 			function(r) r.id = "" end,
+			function(r) r.levels = 0 end,
+			function(r) r.levels = 2.5 end,
 			function(r) r.effect.kind = "teleport" end,
-			function(r) r.effect.step = 0 end,
-			function(r) r.effect = { kind = "subtract", base = 1, step = 0.1, floor = 2 } end,
-			function(r) r.effect = { kind = "multiply", base = 1, factor = 1 } end,
-			function(r) r.maxLevel = 0 end,
-			function(r) r.cost.first = 0 end,
-			function(r) r.cost.growth = 0.5 end,
+			function(r) r.effect.to = 1 end,
+			function(r) r.effect = { kind = "multiply", from = 0, to = 4 } end,
+			function(r) r.price = { { at = 1, stage = 1 } } end,
+			function(r) r.price[1].at = 1.5 end, -- does not start at `from`
+			function(r) r.price[2].at = 3 end, -- does not end at `to`
+			function(r) r.price[1].stage = 0 end,
+			function(r) r.price[2].stage = 0.5 end,
+			function(r) table.insert(r.price, 2, { at = 0.5, stage = 2 }) end, -- out of order
+			function(r) table.insert(r.price, 2, { at = 1.5, stage = 9 }) end, -- a later Stage cheaper
 		} do
-			expect.truthy(Upgrades.validate(row(change)) ~= nil)
+			expect.truthy(Upgrades.validate(broken(change)) ~= nil)
 		end
-		local twice = row(function() end)
+		local twice = broken(function() end)
 		table.insert(twice, twice[1])
 		expect.truthy(Upgrades.validate(twice) ~= nil)
 	end)

@@ -35,11 +35,25 @@ um commit, também autorizado. Os números são provisórios e ficam em
 Trails (compradas com troféus) entram junto com as coleções (pets e
 títulos).
 
-Pendência (11/12/2026), sem urgência: o usuário quer mudar a **quantidade de
-níveis** dos Upgrades. Entra no balanceamento (etapa 5). É só mudar
-`maxLevel` (e, se quiser o mesmo teto, o passo) em `Balance.upgrades`: os
-dados salvam só o nível, e um nível acima de um máximo novo conta como o
-máximo.
+### Etapa 5: números provisórios (decidido em 11/12/2026)
+- **Os números definitivos ficam para uma fase final de números**, depois que
+  todos os mecanismos do jogo existirem. Até lá, tudo é provisório e fácil de
+  mudar em `Balance.upgrades`.
+- **Cada Upgrade é uma faixa:** `levels`, o efeito `from → to` e os **pontos
+  de preço** (`at` = valor, `stage` = Stage): o nível que leva o valor até
+  `at` custa o que o Return Pad daquele Stage paga. Mudar só a quantidade de
+  níveis mantém o começo, o fim e os preços das pontas; um ponto no meio
+  entorta a curva.
+- **Muitos níveis**, para acompanhar o jogador a progressão inteira:
+
+| Upgrade | Níveis | Efeito | Preço (Stage cujo pad paga) |
+|---|---|---|---|
+| Movement Speed | 44 (+1) | 16 → 60 | Stage 2 → 15 até o 50; mais íngreme de 50 a 60 (Stage 25) |
+| Attack Speed | 45 (−0,01 s) | 0,70 s → 0,25 s | Stage 3 → 20 |
+| Damage | 100 (+0,1x) | 1.0x → 11.0x | Stage 2 → 35 |
+| Max Health | 100 (+0,1x) | 1.0x → 11.0x | Stage 1 → 33 |
+| Trophy Bonus | 100 (+0,1x) | 1.0x → 11.0x | Stage 4 → 37 |
+| Global Multiplier | 40 (x2) | x1 → x2⁴⁰ | Stage 12 → 60 (meta para mundos futuros) |
 
 ## 2. Etapas
 

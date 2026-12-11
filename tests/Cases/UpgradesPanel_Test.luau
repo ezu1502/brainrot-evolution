@@ -88,7 +88,7 @@ return function(t)
 
 	t.test("a new Upgrade row shows with no texts of its own", function()
 		local custom = Upgrades.new({
-			{ id = "jump", effect = { kind = "add", base = 50, step = 5 }, maxLevel = 2, cost = { first = 10, growth = 2 } },
+			{ id = "jump", levels = 2, effect = { kind = "add", from = 50, to = 60 }, price = { { at = 50, stage = 1 }, { at = 60, stage = 2 } } },
 		})
 		local data = Schema.default(1)
 		local view = UpgradesView.of(data, "ready", custom)

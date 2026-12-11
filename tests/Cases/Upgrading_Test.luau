@@ -15,9 +15,10 @@ return function(t)
 
 	-- Real Upgrade ids (the data reads levels by id), prices of our own.
 	local RULES = Upgrades.new({
-		{ id = "damage", effect = { kind = "add", base = 1, step = 0.1 }, maxLevel = 3, cost = { first = 10, growth = 2 } },
-		{ id = "moveSpeed", effect = { kind = "add", base = 16, step = 1 }, maxLevel = 1, cost = { first = 5, growth = 1 } },
-	})
+		-- Stage rewards 10 x 2^(N-1): damage costs 10, 20, 40; moveSpeed 10.
+		{ id = "damage", levels = 3, effect = { kind = "add", from = 1, to = 1.3 }, price = { { at = 1, stage = 1 }, { at = 1.1, stage = 1 }, { at = 1.3, stage = 3 } } },
+		{ id = "moveSpeed", levels = 1, effect = { kind = "add", from = 16, to = 17 }, price = { { at = 16, stage = 1 }, { at = 17, stage = 1 } } },
+	}, { first = 10, growth = 2 })
 
 	local function setup(trophies)
 		local env = { data = Schema.default(1), ready = true }
@@ -82,7 +83,7 @@ return function(t)
 		expect.truthy(env.feature.buy(PLAYER :: any, "moveSpeed"))
 		expect.falsy(env.feature.buy(PLAYER :: any, "moveSpeed"))
 		expect.equal(Stats.upgradeLevelOf(env.data, "moveSpeed"), 1)
-		expect.equal(trophies(env), 995)
+		expect.equal(trophies(env), 990)
 	end)
 
 	t.test("an unknown Upgrade is refused", function()

@@ -126,15 +126,20 @@
 	upgrades      (Phase 5, decided 2026-12-10) bought with Trophies, one level
 	              at a time, kept after a Rebirth. One row per Upgrade, in the
 	              order the panel lists them; removing or adding one is a row
-	              (plus, for a new one, the place its value is used). Rows:
+	              (plus, for a new one, the place its value is used). A row is
+	              a RANGE (decided 2026-12-11): change `levels` alone and the
+	              rest stays coherent. Rows:
 	  id         the name the code and the saved data use
-	  effect     how a level changes the value:
-	               add       base + step x level        (1.0x -> 1.1x)
-	               subtract  base - step x level, never below `floor`
-	               multiply  base x factor ^ level      (x1 -> x2)
-	  maxLevel   the last level that can be bought
-	  cost       Trophies for the next level: first x growth ^ level, whole
-	PROVISIONAL numbers, balanced in step 5.
+	  levels     how many levels can be bought
+	  effect     { kind, from, to }: the value at level 0 and at the top
+	               add       even steps (from 1 to 11 in 100 levels: +0.1)
+	               multiply  the same factor each level (x2, x4, x8...)
+	  price      points { at = value, stage = N }: the level that brings the
+	             value to `at` costs what Stage N's Return Pad pays (see
+	             stages.trophies; N may be fractional). First point at
+	             `from`, last at `to`; a point in between bends the curve.
+	PROVISIONAL numbers: the real ones come in a final numbers phase, once
+	every mechanism of the game exists (decided 2026-12-11).
 ]]
 
 return table.freeze({
@@ -211,45 +216,50 @@ return table.freeze({
 	upgrades = table.freeze({
 		table.freeze({
 			id = "damage",
-			effect = table.freeze({ kind = "add", base = 1, step = 0.1 }),
-			maxLevel = 50,
-			cost = table.freeze({ first = 50, growth = 1.5 }),
+			levels = 100,
+			effect = table.freeze({ kind = "add", from = 1, to = 11 }),
+			price = table.freeze({ table.freeze({ at = 1, stage = 2 }), table.freeze({ at = 11, stage = 35 }) }),
 		}),
 		table.freeze({
 			id = "attackSpeed",
 			-- The light strike's wait, in seconds (the heavy one is 3x it).
-			-- Level 0 is the game's wait: keep `base` equal to
+			-- Level 0 is the game's wait: keep `from` equal to
 			-- combat.lightCooldown (a test checks it).
-			effect = table.freeze({ kind = "subtract", base = 0.7, step = 0.03, floor = 0.25 }),
-			maxLevel = 15,
-			cost = table.freeze({ first = 80, growth = 1.6 }),
+			levels = 45,
+			effect = table.freeze({ kind = "add", from = 0.7, to = 0.25 }),
+			price = table.freeze({ table.freeze({ at = 0.7, stage = 3 }), table.freeze({ at = 0.25, stage = 20 }) }),
 		}),
 		table.freeze({
 			id = "maxHealth",
-			effect = table.freeze({ kind = "add", base = 1, step = 0.1 }),
-			maxLevel = 50,
-			cost = table.freeze({ first = 40, growth = 1.5 }),
+			levels = 100,
+			effect = table.freeze({ kind = "add", from = 1, to = 11 }),
+			price = table.freeze({ table.freeze({ at = 1, stage = 1 }), table.freeze({ at = 11, stage = 33 }) }),
 		}),
 		table.freeze({
 			id = "moveSpeed",
 			-- Walking speed in studs per second (Roblox's default is 16).
-			-- Decided 2026-12-11: the top must be much faster (getting around
-			-- slowly is no fun): 16 -> 50 in 17 levels of +2.
-			effect = table.freeze({ kind = "add", base = 16, step = 2 }),
-			maxLevel = 17,
-			cost = table.freeze({ first = 60, growth = 1.6 }),
+			-- Decided 2026-12-11: really fast at the top (60), with prices
+			-- steeper from 50 to 60 (the middle point).
+			levels = 44,
+			effect = table.freeze({ kind = "add", from = 16, to = 60 }),
+			price = table.freeze({
+				table.freeze({ at = 16, stage = 2 }),
+				table.freeze({ at = 50, stage = 15 }),
+				table.freeze({ at = 60, stage = 25 }),
+			}),
 		}),
 		table.freeze({
 			id = "trophyBonus",
-			effect = table.freeze({ kind = "add", base = 1, step = 0.1 }),
-			maxLevel = 50,
-			cost = table.freeze({ first = 150, growth = 1.7 }),
+			levels = 100,
+			effect = table.freeze({ kind = "add", from = 1, to = 11 }),
+			price = table.freeze({ table.freeze({ at = 1, stage = 4 }), table.freeze({ at = 11, stage = 37 }) }),
 		}),
 		table.freeze({
 			id = "globalMultiplier",
-			effect = table.freeze({ kind = "multiply", base = 1, factor = 2 }),
-			maxLevel = 20,
-			cost = table.freeze({ first = 25000, growth = 4 }),
+			-- Doubles every level; very expensive: a goal for later worlds.
+			levels = 40,
+			effect = table.freeze({ kind = "multiply", from = 1, to = 2 ^ 40 }),
+			price = table.freeze({ table.freeze({ at = 1, stage = 12 }), table.freeze({ at = 2 ^ 40, stage = 60 }) }),
 		}),
 	}),
 	enemies = table.freeze({

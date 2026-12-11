@@ -177,6 +177,7 @@ REGRAS GERAIS
 - Os efeitos e fórmulas de todos os atributos ainda precisam ser especificados.
 - Decisão (08/12/2026): entre os Upgrades haverá a redução do tempo de espera entre golpes e o Max Health.
 - Decisão (10/12/2026), Phase 5: os Upgrades desta fase são Damage, Attack Speed, Max Health, Movement Speed, Trophy Bonus e Global Multiplier, comprados com troféus por níveis (preço crescente). A lista deve ser fácil de mudar. Todos sobrevivem ao Rebirth. Damage, Max Health e Trophy Bonus somam 0,1 por nível e aparecem como multiplicador ("1.0x → 1.1x"); o Global Multiplier é multiplicativo e caríssimo. Pet Slots, Title Luck e Pet Luck ficam para as fases de pets e títulos; Trails entram junto com as coleções.
+- Decisão (11/12/2026), Phase 5: cada Upgrade tem muitos níveis, para acompanhar o jogador a progressão inteira, e é descrito como uma faixa: quantidade de níveis, efeito inicial e final, e pontos de preço ligados ao que os Return Pads dos Stages pagam. Movement Speed vai de 16 a 60, com preços mais íngremes de 50 a 60. Todos os números são provisórios: os definitivos serão decididos numa fase final de números, quando todos os mecanismos do jogo estiverem prontos.
 
 ======================================================================
 5. PETS
