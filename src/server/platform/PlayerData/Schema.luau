@@ -6,7 +6,7 @@
 	turns data of that version into the next one. Never edit a migration that
 	has already run against real players.
 
-	Version 4 (phase 4):
+	Version 5 (phase 5):
 	  meta.createdAt     Unix time the profile was created
 	  meta.sessionCount  sessions opened so far
 	  stats.power        the player's Power, a BigNum in its serialized text
@@ -16,6 +16,9 @@
 	  stats.trophies     Trophies owned, a BigNum in text form (version 4).
 	  stats.highestStageCleared  the highest Stage ever cleared, 0 for none
 	                     (version 4).
+	  stats.upgrades     the level of each Upgrade bought, by id (version 5);
+	                     an Upgrade never bought is missing (level 0). Kept
+	                     after a Rebirth.
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -24,7 +27,7 @@ local BigNum = require(ReplicatedStorage.Shared.core.BigNum)
 
 local Schema = {}
 
-Schema.VERSION = 4
+Schema.VERSION = 5
 
 local ZERO_TEXT = BigNum.serialize(BigNum.ZERO)
 
@@ -54,6 +57,13 @@ Schema.migrations = {
 		data.stats.highestStageCleared = 0
 		return data
 	end,
+	-- 4 -> 5: adds the Upgrades, none bought yet.
+	[4] = function(data: any): any
+		assert(type(data.stats) == "table", "version 4 data has no stats")
+		assert(data.stats.upgrades == nil, "version 4 data already has upgrades")
+		data.stats.upgrades = {}
+		return data
+	end,
 } :: { [number]: (data: any) -> any }
 
 -- Only for a player confirmed to have no save.
@@ -68,6 +78,7 @@ function Schema.default(now: number): any
 			rebirths = 0,
 			trophies = ZERO_TEXT,
 			highestStageCleared = 0,
+			upgrades = {},
 		},
 	}
 end
@@ -150,6 +161,16 @@ function Schema.validate(data: unknown): string?
 	end
 	if not isCount(stats.highestStageCleared) then
 		return "stats.highestStageCleared is invalid"
+	end
+	if type(stats.upgrades) ~= "table" then
+		return "stats.upgrades is missing"
+	end
+	-- Ids are texts and levels whole numbers; an id no longer in Balance is
+	-- kept as it is (harmless), so removing an Upgrade needs no migration.
+	for id, level in stats.upgrades do
+		if type(id) ~= "string" or not isCount(level) then
+			return "stats.upgrades is invalid"
+		end
 	end
 	return findUnstorable(data, "data", 0)
 end

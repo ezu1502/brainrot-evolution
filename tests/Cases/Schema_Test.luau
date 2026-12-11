@@ -19,7 +19,7 @@ return function(t)
 	end
 
 	t.test("every older version has a migration to the next", function()
-		expect.equal(Schema.VERSION, 4)
+		expect.equal(Schema.VERSION, 5)
 		for from = 1, Schema.VERSION - 1 do
 			expect.equal(type(Schema.migrations[from]), "function")
 		end
@@ -98,6 +98,44 @@ return function(t)
 		expect.throws(function()
 			Schema.migrations[3]({ meta = { createdAt = 5, sessionCount = 1 } })
 		end)
+	end)
+
+	t.test("version 4 data migrates to version 5 keeping everything, with no Upgrades", function()
+		local v4 = {
+			meta = { createdAt = 5, sessionCount = 10 },
+			stats = { power = "3.13e2", rebirths = 4, trophies = "2.6e1", highestStageCleared = 3 },
+		}
+		local data = migrateFrom(4, v4)
+		expect.equal(Schema.validate(data), nil)
+		expect.equal(data.stats.trophies, "2.6e1")
+		expect.equal(data.stats.highestStageCleared, 3)
+		expect.equal(next(data.stats.upgrades), nil)
+	end)
+
+	t.test("migration 4 refuses data that already has Upgrades or no stats", function()
+		expect.throws(function()
+			Schema.migrations[4]({ meta = { createdAt = 5, sessionCount = 1 }, stats = { upgrades = {} } })
+		end)
+		expect.throws(function()
+			Schema.migrations[4]({ meta = { createdAt = 5, sessionCount = 1 } })
+		end)
+	end)
+
+	t.test("refuses malformed Upgrades", function()
+		for _, upgrades in { "none", { damage = -1 }, { damage = 1.5 }, { [1] = 2 } } do
+			local data = Schema.default(1)
+			data.stats.upgrades = upgrades
+			if Schema.validate(data) == nil then
+				error("malformed upgrades were accepted")
+			end
+		end
+		local missing = Schema.default(1)
+		missing.stats.upgrades = nil
+		expect.equal(Schema.validate(missing), "stats.upgrades is missing")
+		-- An id Balance no longer has is kept (harmless).
+		local old = Schema.default(1)
+		old.stats.upgrades = { removedOne = 3 }
+		expect.equal(Schema.validate(old), nil)
 	end)
 
 	t.test("refuses malformed Trophies or Stage progress", function()

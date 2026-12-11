@@ -122,6 +122,19 @@
 	                damageFactor.
 	                volley: a fan of `shots` (`shotsFast` when fast) spread
 	                over `spread` degrees, every `every` s.
+
+	upgrades      (Phase 5, decided 2026-12-10) bought with Trophies, one level
+	              at a time, kept after a Rebirth. One row per Upgrade, in the
+	              order the panel lists them; removing or adding one is a row
+	              (plus, for a new one, the place its value is used). Rows:
+	  id         the name the code and the saved data use
+	  effect     how a level changes the value:
+	               add       base + step x level        (1.0x -> 1.1x)
+	               subtract  base - step x level, never below `floor`
+	               multiply  base x factor ^ level      (x1 -> x2)
+	  maxLevel   the last level that can be bought
+	  cost       Trophies for the next level: first x growth ^ level, whole
+	PROVISIONAL numbers, balanced in step 5.
 ]]
 
 return table.freeze({
@@ -193,6 +206,46 @@ return table.freeze({
 			table.freeze({ stage = 20, horde = true }),
 			table.freeze({ stage = 30, horde = true }),
 			table.freeze({ stage = 35, horde = false }),
+		}),
+	}),
+	upgrades = table.freeze({
+		table.freeze({
+			id = "damage",
+			effect = table.freeze({ kind = "add", base = 1, step = 0.1 }),
+			maxLevel = 50,
+			cost = table.freeze({ first = 50, growth = 1.5 }),
+		}),
+		table.freeze({
+			id = "attackSpeed",
+			-- The light strike's wait, in seconds (the heavy one is 3x it).
+			effect = table.freeze({ kind = "subtract", base = 0.7, step = 0.03, floor = 0.25 }),
+			maxLevel = 15,
+			cost = table.freeze({ first = 80, growth = 1.6 }),
+		}),
+		table.freeze({
+			id = "maxHealth",
+			effect = table.freeze({ kind = "add", base = 1, step = 0.1 }),
+			maxLevel = 50,
+			cost = table.freeze({ first = 40, growth = 1.5 }),
+		}),
+		table.freeze({
+			id = "moveSpeed",
+			-- Walking speed in studs per second (Roblox's default is 16).
+			effect = table.freeze({ kind = "add", base = 16, step = 1 }),
+			maxLevel = 12,
+			cost = table.freeze({ first = 60, growth = 1.6 }),
+		}),
+		table.freeze({
+			id = "trophyBonus",
+			effect = table.freeze({ kind = "add", base = 1, step = 0.1 }),
+			maxLevel = 50,
+			cost = table.freeze({ first = 150, growth = 1.7 }),
+		}),
+		table.freeze({
+			id = "globalMultiplier",
+			effect = table.freeze({ kind = "multiply", base = 1, factor = 2 }),
+			maxLevel = 20,
+			cost = table.freeze({ first = 25000, growth = 4 }),
 		}),
 	}),
 	enemies = table.freeze({

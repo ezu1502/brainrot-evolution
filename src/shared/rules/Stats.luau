@@ -24,6 +24,9 @@
 	  Stats.addTrophies(data, amount)  adds a BigNum of Trophies
 	  Stats.highestStageClearedOf(data)  the highest Stage ever cleared (0: none)
 	  Stats.setHighestStageCleared(data, stage)
+	  Stats.upgradeLevelOf(data, id)   the level bought (0: none)
+	  Stats.setUpgradeLevel(data, id, level)
+	  Stats.upgradeValue(data, id)     that Upgrade's value now (Upgrades rules)
 
 	The pad is not part of the data (it is where the player is standing), so it
 	is passed in. Multipliers of later phases (pets...) join clickMultiplier.
@@ -35,6 +38,7 @@ local BigNum = require(ReplicatedStorage.Shared.core.BigNum)
 local Balance = require(ReplicatedStorage.Shared.config.Balance)
 local Rebirth = require(script.Parent.Rebirth)
 local Pads = require(script.Parent.Pads)
+local Upgrades = require(script.Parent.Upgrades)
 
 type BigNum = BigNum.BigNum
 
@@ -111,6 +115,26 @@ end
 
 function Stats.setHighestStageCleared(data: any, stage: number)
 	data.stats.highestStageCleared = stage
+end
+
+function Stats.upgradeLevelOf(data: any, id: string): number
+	local upgrades = data.stats.upgrades
+	local level = if type(upgrades) == "table" then upgrades[id] else nil
+	-- A level above the Upgrade's current maximum (Balance lowered it) counts
+	-- as the maximum.
+	local rules = Upgrades.default
+	if type(level) ~= "number" then
+		return 0
+	end
+	return if rules.has(id) then math.min(level, rules.maxLevel(id)) else level
+end
+
+function Stats.setUpgradeLevel(data: any, id: string, level: number)
+	data.stats.upgrades[id] = level
+end
+
+function Stats.upgradeValue(data: any, id: string): number
+	return Upgrades.default.valueAt(id, Stats.upgradeLevelOf(data, id))
 end
 
 return table.freeze(Stats)

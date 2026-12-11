@@ -15,6 +15,7 @@ para um commit local, autorizado um a um; push só com autorização explícita.
 | 2: ciclo do clique, Stats, feedback, HUD | Concluída (tag `phase-2-completed`, enviada ao GitHub) |
 | 3: Rebirth, auto-clickers, Training Pads, bolhas | Concluída em 08/12/2026 (tag `phase-3-completed`, enviada ao GitHub; 311 de 311) |
 | 4: estágios e combate | Concluída em 10/12/2026 (tag `phase-4-completed`; 452 de 452). Plano e decisões em [PLANO_FASE_4.md](PLANO_FASE_4.md) |
+| 5: economia de troféus (Upgrades) | Em andamento: plano em [PLANO_FASE_5.md](PLANO_FASE_5.md). Etapa 0 (desenho, quadro 18) aprovada; etapa 1 (regras e dados v5) concluída (465 de 465). **Números dos Upgrades:** só em `Balance.upgrades`; os dados salvam apenas o nível, então mudar valores, preços ou limites não exige migração, e os testes leem os números do próprio `Balance` |
 
 Phase 4, etapa por etapa:
 
