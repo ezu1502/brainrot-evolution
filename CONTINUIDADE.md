@@ -26,22 +26,20 @@ acompanha o arquivo: se o mapa mudar, é preciso publicar de novo.
 
 Atualizado em 11/12/2026.
 
-- **Fases 0 a 4 concluídas.** A Phase 4 (estágios e combate) fechou com a tag
-  `phase-4-completed` (`d3b1447`), no GitHub.
-- **Phase 5** (economia de troféus, Upgrades) **em andamento**: plano e
-  decisões em [PLANO_FASE_5.md](PLANO_FASE_5.md).
-  - Etapa 0 (desenho do painel, quadro 18 do canvas) aprovada.
-  - Etapas 1 (regras e dados v5), 2 (compra no servidor) e 3 (efeitos no
-    jogo) concluídas e commitadas: `b0e0b50`, `3eef6c5`, `37ac724`.
-  - **Esses commits são só locais: push pendente** (precisa de autorização).
-  - **Próxima: etapa 4, o painel de Upgrades na tela**. Não começar sem
-    autorização.
-- Suíte: **488 de 488** em 11/12.
+- **Fases 0 a 5 concluídas.** A Phase 5 (economia de troféus: Upgrades
+  comprados com troféus, painel, efeitos no jogo) fechou com a tag
+  `phase-5-completed`, no GitHub. Plano e decisões em
+  [PLANO_FASE_5.md](PLANO_FASE_5.md).
+- **Números:** todos provisórios. O usuário decidiu que os definitivos ficam
+  para uma **fase final de números**, quando todos os mecanismos existirem.
+  Agora o foco é construir os mecanismos.
+- Suíte: **499 de 499** em 11/12.
+- **Próxima fase:** ainda não escolhida. Não começar sem autorização.
 - Ferramentas de teste (só na Dev Test, nada é salvo): `TestPower`,
   `TestRebirths`, `TestHighestStage`, `TestTrophies` e `TestUpgrade`
   (`"id=nível, id=nível"`). Como usar: README.
-- Pendências de polimento visual: seção 8 deste arquivo e o
-  README (só depois da lógica inteira).
+- Pendências de polimento visual: seção 8 deste arquivo e o README (só
+  depois da lógica inteira).
 
 ## 3. Como o usuário quer trabalhar
 
