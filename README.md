@@ -16,6 +16,8 @@ para um commit local, autorizado um a um; push só com autorização explícita.
 | 3: Rebirth, auto-clickers, Training Pads, bolhas | Concluída em 08/12/2026 (tag `phase-3-completed`, enviada ao GitHub; 311 de 311) |
 | 4: estágios e combate | Concluída em 10/12/2026 (tag `phase-4-completed`; 452 de 452). Plano e decisões em [PLANO_FASE_4.md](PLANO_FASE_4.md) |
 | 5: economia de troféus (Upgrades) | Concluída em 11/12/2026 (tag `phase-5-completed`; 499 de 499). Plano, decisões e números provisórios em [PLANO_FASE_5.md](PLANO_FASE_5.md); os definitivos ficam para a fase final de números |
+| 6: Brainrots (personagens, base do Power) | Plano aprovado em [PLANO_FASE_6.md](PLANO_FASE_6.md); nada implementado |
+| 7 a 10 e final | 7 coleções aleatórias, 8 retenção, 9 monetização, 10 rankings, social e polimento; por fim, a fase de números (plano de fases de 11/12/2026) |
 
 Phase 4, etapa por etapa:
 
@@ -81,7 +83,7 @@ Levantados na revisão de 07/12/2026; cada um tem a hora de ser resolvido.
 
 | Risco | Resolver |
 |---|---|
-| **O custo dos dados cresce com o inventário.** Cada alteração copia e valida todos os dados, e o cliente recebe tudo até 10×/s. Medido (30 jogadores, 30 alterações/s): hoje 7 ms de CPU por segundo e 0,8 KB/s por jogador; com 100 pets, 349 ms e 42 KB/s; com 500 pets, 1.571 ms (inviável) e 210 KB/s. Separar o que muda sempre (Power) das coleções grandes e enviar só o que mudou | **Etapa própria antes da fase 6 (pets)** |
+| **O custo dos dados cresce com o inventário.** Cada alteração copia e valida todos os dados, e o cliente recebe tudo até 10×/s. Medido (30 jogadores, 30 alterações/s): hoje 7 ms de CPU por segundo e 0,8 KB/s por jogador; com 100 pets, 349 ms e 42 KB/s; com 500 pets, 1.571 ms (inviável) e 210 KB/s. Separar o que muda sempre (Power) das coleções grandes e enviar só o que mudou | **Primeira etapa da Phase 6** (antes dos pets, Phase 7) |
 | O clique à mão aceita até 20/s, o mesmo ritmo do OP Auto: um script teria o OP de graça. Baixar o limite manual (o usuário clica a ~6,5/s) | Antes de vender o OP Auto |
 | Compras com Robux precisam confirmar que foram salvas antes de serem aceitas; ainda não há essa operação | Fase 8 |
 | A posição do personagem não é confiável (teletransporte): troféus e combate precisam de validação própria | Fase 4 |

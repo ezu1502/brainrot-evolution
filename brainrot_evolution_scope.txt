@@ -406,6 +406,7 @@ BRAINROTS COMO PERSONAGENS DE PROGRESSÃO
 - Brainrots poderão ser comprados com troféus do jogo.
 - Também haverá opção de comprar Brainrots com Robux caso o jogador não tenha troféus suficientes.
 - Ainda falta definir se cada Brainrot terá apenas um valor de Power base ou também atributos secundários, e como será exibida a opção de compra com Robux.
+- Decisão (11/12/2026), Phase 6: o Brainrot equipado substitui a base do clique (hoje +1): com base 2, cada clique vale +2 × os multiplicadores. Base 1 é estar sem Brainrot (o jogador começa sem nenhum); os Brainrots começam na base 2; os demais valores são provisórios (o 3 era exemplo). Pode-se pular um Brainrot, mas a progressão favorece não pular. Sobrevivem ao Rebirth. Comprar: segurar E por 1 s; equipar: E. Até os modelos 3D, o corpo do jogador ganha a cor do Brainrot equipado, e o nome do Brainrot só aparece em cima do pedestal dele. Sem atributos secundários por ora. Números provisórios, fáceis de mudar.
 
 MUNDOS NO LANÇAMENTO
 - Existe preferência por começar com um único mundo.
@@ -738,6 +739,7 @@ ESTADO DA UI
 - O nome do menu “Attributes” foi atualizado para “Upgrades” na interface.
 - O layout estrutural da HUD permanece aprovado como referência conceitual, sujeito a ajustes de acabamento durante a implementação.
 - A seção da Shop prevê uma pequena seleção de itens compráveis com Trophies e várias opções compráveis com Robux.
+- Decisão (11/12/2026), plano de fases: depois das fases 0 a 5 (concluídas), a Phase 6 são os Brainrots (seção 14: personagens comprados com troféus, base do Power), começando pela etapa técnica de dados que precede as coleções; depois 7 coleções aleatórias (pets, títulos, trails, poções), 8 retenção, 9 monetização, 10 rankings, social e polimento, e uma fase final de números. O documento de catálogos começa na Phase 6, só com o que cada fase precisa. O usuário fornecerá a lista de nomes dos Brainrots; os modelos 3D ficam para uma fase posterior.
 - A barra de Level/XP deve mostrar valores absolutos no formato ilustrativo “Lvl. 20   1M / 2.4M”. O ícone de Rebirth também deve indicar o percentual de progresso até o próximo Rebirth.
 - A arquitetura atual de BigNumber permanece com dois componentes (mantissa e expoente); não há requisito de suportar googolplex ou tiers adicionais.
 

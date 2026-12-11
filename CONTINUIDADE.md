@@ -34,7 +34,9 @@ Atualizado em 11/12/2026.
   para uma **fase final de números**, quando todos os mecanismos existirem.
   Agora o foco é construir os mecanismos.
 - Suíte: **499 de 499** em 11/12.
-- **Próxima fase:** ainda não escolhida. Não começar sem autorização.
+- **Próxima fase: 6, Brainrots** (plano de fases atualizado em 11/12/2026,
+  seção 11). O plano da Phase 6 está sendo apresentado ao usuário; não
+  implementar antes da aprovação.
 - Ferramentas de teste (só na Dev Test, nada é salvo): `TestPower`,
   `TestRebirths`, `TestHighestStage`, `TestTrophies` e `TestUpgrade`
   (`"id=nível, id=nível"`). Como usar: README.
@@ -214,7 +216,7 @@ ainda encobrir um pouco).
 
 | Risco | Quando resolver |
 |---|---|
-| Cada mudança copia, valida e reenvia **todos** os dados. Medido: com 100 pets, 349 ms de CPU por segundo (30 jogadores); com 500, inviável | **Etapa própria antes da Phase 6 (pets)** |
+| Cada mudança copia, valida e reenvia **todos** os dados. Medido: com 100 pets, 349 ms de CPU por segundo (30 jogadores); com 500, inviável | **Primeira etapa da Phase 6** (antes dos pets, Phase 7) |
 | O clique à mão aceita 20/s, o mesmo do OP: um script teria o OP de graça | Antes de vender o OP |
 | Compra com Robux precisa confirmar o salvamento antes de aceitar | Phase 8 |
 | A posição do personagem não é confiável (teletransporte) | **Phase 4** (troféus e combate) |
@@ -248,5 +250,13 @@ ainda encobrir um pouco).
 - `references/` (só no computador): imagens de inspiração da interface.
 - Especificação para a Phase 4: seções **3** (estágios, combate e resgate),
   **24** (troféus por estágio) e **25** (inimigos, bosses e mundos).
-- Plano de fases: 4 estágios e combate, 5 economia de troféus, 6 coleções
-  aleatórias, 7 retenção, 8 monetização, 9 rankings, social e polimento.
+- Plano de fases (atualizado e aprovado em 11/12/2026): 0–1 fundação, dados e
+  rede; 2 clique; 3 Rebirth, pads e bolhas; 4 estágios e combate; 5 economia de
+  troféus (Upgrades); **6 Brainrots** (personagens comprados com troféus, base
+  do Power; começa pela etapa de dados que precede as coleções); **7 coleções
+  aleatórias** (pets, títulos, trails, poções e os Upgrades Pet Slots, Pet Luck
+  e Title Luck); **8 retenção** (recompensas por tempo, AFK, missões, códigos);
+  **9 monetização**; **10 rankings, social e polimento**; e uma **fase final de
+  números**. Fora do plano: roleta, eventos, mundos extras. Super Rebirth a
+  decidir. O documento de catálogos começa na Phase 6, só com o que cada fase
+  precisa; os modelos 3D dos Brainrots ficam para uma fase posterior.
