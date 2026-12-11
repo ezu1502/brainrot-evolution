@@ -35,6 +35,12 @@ um commit, também autorizado. Os números são provisórios e ficam em
 Trails (compradas com troféus) entram junto com as coleções (pets e
 títulos).
 
+Pendência (11/12/2026), sem urgência: o usuário quer mudar a **quantidade de
+níveis** dos Upgrades. Entra no balanceamento (etapa 5). É só mudar
+`maxLevel` (e, se quiser o mesmo teto, o passo) em `Balance.upgrades`: os
+dados salvam só o nível, e um nível acima de um máximo novo conta como o
+máximo.
+
 ## 2. Etapas
 
 | Etapa | Entrega | O usuário confere |

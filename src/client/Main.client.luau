@@ -45,6 +45,9 @@ local modules = {
 	-- TELEPORT: the panel first, then the button's feature.
 	{ name = "TeleportPanel", module = require(root:WaitForChild("ui"):WaitForChild("TeleportPanel")) :: any },
 	{ name = "Teleporting", module = require(root:WaitForChild("features"):WaitForChild("Teleporting")) :: any },
+	-- Upgrades (Phase 5).
+	{ name = "UpgradesPanel", module = require(root:WaitForChild("ui"):WaitForChild("UpgradesPanel")) :: any },
+	{ name = "Upgrading", module = require(root:WaitForChild("features"):WaitForChild("Upgrading")) :: any },
 	-- Cosmetic only: no other module reads the day/night state.
 	{ name = "DayNight", module = require(root:WaitForChild("world"):WaitForChild("DayNight")) :: any },
 }

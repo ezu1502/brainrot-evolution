@@ -72,6 +72,26 @@ return table.freeze({
 		bossPad = "Stage %d clear  -  Return Pad: +%s Trophies",
 	}),
 	-- The TELEPORT panel. %d / %s are replaced by numbers.
+	-- The Upgrades panel (Phase 5). One entry per Upgrade id of
+	-- Balance.upgrades: its name, a short description and how its value
+	-- reads (`value` is a string.format pattern for the number; with
+	-- `short`, the number is written like the Power, e.g. "x1.04M"). An
+	-- Upgrade with no entry still shows, under its id.
+	upgrades = table.freeze({
+		title = "UPGRADES",
+		trophies = "%s Trophies",
+		note = "Upgrades stay after a Rebirth",
+		level = "Lv. %d",
+		max = "MAX",
+		items = table.freeze({
+			damage = table.freeze({ name = "Damage", description = "Strike damage", value = "%.1fx" }),
+			attackSpeed = table.freeze({ name = "Attack Speed", description = "Wait between strikes", value = "%.2fs" }),
+			maxHealth = table.freeze({ name = "Max Health", description = "Health in the Stages", value = "%.1fx" }),
+			moveSpeed = table.freeze({ name = "Movement Speed", description = "Walking speed", value = "%d" }),
+			trophyBonus = table.freeze({ name = "Trophy Bonus", description = "Trophies from Stages and bosses", value = "%.1fx" }),
+			globalMultiplier = table.freeze({ name = "Global Multiplier", description = "All the Power you gain", value = "x%s", short = true }),
+		}),
+	}),
 	teleport = table.freeze({
 		title = "TELEPORT",
 		stageCaption = "STAGE",

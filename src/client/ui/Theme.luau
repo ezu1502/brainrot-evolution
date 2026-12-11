@@ -208,6 +208,29 @@ return table.freeze({
 		trophiesDuration = 3,
 		bannerPop = 0.18,
 	}),
+	-- The Upgrades panel (canvas board 18; pixels). `items` gives each Upgrade
+	-- its round icon; one with no entry uses `defaultItem`.
+	upgrades = table.freeze({
+		width = 740,
+		header = hex("16A9E0"),
+		rowHeight = 62,
+		rowGap = 8,
+		visibleRows = 6, -- more rows scroll
+		buttonSize = Vector2.new(130, 46),
+		buy = hex("FFC21C"),
+		levelChip = hex("2A2430"),
+		levelText = hex("FFE9A8"),
+		nextValue = hex("2FBF71"),
+		defaultItem = table.freeze({ emoji = "⭐", color = hex("8A8494") }),
+		items = table.freeze({
+			damage = table.freeze({ emoji = "⚔️", color = hex("E0472E") }),
+			attackSpeed = table.freeze({ emoji = "⚡", color = hex("FF8A2A") }),
+			maxHealth = table.freeze({ emoji = "❤️", color = hex("2FBF71") }),
+			moveSpeed = table.freeze({ emoji = "👟", color = hex("16A9E0") }),
+			trophyBonus = table.freeze({ emoji = "🏆", color = hex("FFC21C") }),
+			globalMultiplier = table.freeze({ emoji = "🌐", color = hex("E5338C") }),
+		}),
+	}),
 	-- The TELEPORT panel (pixels): a first version, to be polished.
 	teleport = table.freeze({
 		width = 780,
