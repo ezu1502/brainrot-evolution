@@ -17,6 +17,7 @@ local WorldPads = require(script.Parent.platform.WorldPads)
 local Fighting = require(script.Parent.features.Fighting)
 local TestTools = require(script.Parent.features.TestTools)
 local Teleporting = require(script.Parent.features.Teleporting)
+local Upgrading = require(script.Parent.features.Upgrading)
 local WorldStages = require(script.Parent.platform.WorldStages)
 local Balance = require(ReplicatedStorage.Shared.config.Balance)
 local Pads = require(ReplicatedStorage.Shared.rules.Pads)
@@ -137,6 +138,7 @@ local modules: { Bootstrap.Entry } = {
 			log = print,
 		}) :: any,
 	},
+	{ name = "Upgrading", module = Upgrading.new({ net = Net, playerData = PlayerDataService }) :: any },
 	{
 		name = "Teleporting",
 		module = Teleporting.new({

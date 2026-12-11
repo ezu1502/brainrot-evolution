@@ -36,6 +36,15 @@ local function oneDestination(...: unknown): boolean
 	return type(id) == "string" and #id >= 1 and #id <= 64
 end
 
+-- One Upgrade id (Shared.rules.Upgrades decides if it exists).
+local function oneUpgradeId(...: unknown): boolean
+	if select("#", ...) ~= 1 then
+		return false
+	end
+	local id = ...
+	return type(id) == "string" and #id >= 1 and #id <= 32
+end
+
 local function oneStrikeKind(...: unknown): boolean
 	if select("#", ...) ~= 1 then
 		return false
@@ -97,6 +106,9 @@ local toServer: { [string]: Inbound } = {
 	-- The player picked a TELEPORT destination: its id. The server checks
 	-- it exists, is open to them and they are not on a run.
 	Teleport = { burst = 2, perSecond = 1, validate = oneDestination },
+	-- The player buys one level of an Upgrade: its id. The server checks it
+	-- exists, is below its last level and the Trophies are enough.
+	BuyUpgrade = { burst = 6, perSecond = 4, validate = oneUpgradeId },
 }
 
 for name, definition in toServer do
