@@ -14,7 +14,8 @@
 	  Stats.setRebirths(data, count) stores the Rebirth count
 	  Stats.clickMultiplier(data, pad?)  everything a click is multiplied by:
 	                                 Rebirth x the Training Pad the player is
-	                                 on (a locked pad counts as none)
+	                                 on (a locked pad counts as none) x the
+	                                 Global Multiplier Upgrade
 	  Stats.clickGain(data, pad?)    Power earned by one click:
 	                                 base x clickMultiplier
 	  Stats.addClicks(data, count, pad?)  adds that many clicks to the Power:
@@ -27,6 +28,16 @@
 	  Stats.upgradeLevelOf(data, id)   the level bought (0: none)
 	  Stats.setUpgradeLevel(data, id, level)
 	  Stats.upgradeValue(data, id)     that Upgrade's value now (Upgrades rules)
+
+	What the Upgrades change (Phase 5), the one place both sides read:
+	  Stats.damageFactorOf(data)       strike damage x this (Damage)
+	  Stats.healthFactorOf(data)       max health x this (Max Health)
+	  Stats.lightCooldownOf(data)      the light strike's wait (Attack Speed)
+	  Stats.walkSpeedOf(data)          studs per second (Movement Speed)
+	  Stats.trophyRewardOf(data, amount)  Trophies a reward really pays:
+	                                   amount x Trophy Bonus, whole below 1e15
+	  Stats.withTrophyBonus(amount, bonus)  the same from the bonus alone
+	                                   (screens that only know the bonus)
 
 	The pad is not part of the data (it is where the player is standing), so it
 	is passed in. Multipliers of later phases (pets...) join clickMultiplier.
@@ -75,7 +86,8 @@ end
 
 function Stats.clickMultiplier(data: any, pad: number?): BigNum
 	local rebirths = Stats.rebirthsOf(data)
-	return BigNum.mul(Rebirth.default.multiplierOf(rebirths), Pads.default.multiplierFor(pad, rebirths))
+	local multiplier = BigNum.mul(Rebirth.default.multiplierOf(rebirths), Pads.default.multiplierFor(pad, rebirths))
+	return BigNum.mul(multiplier, BigNum.fromNumber(Stats.upgradeValue(data, "globalMultiplier")))
 end
 
 function Stats.clickGain(data: any, pad: number?): BigNum
@@ -135,6 +147,38 @@ end
 
 function Stats.upgradeValue(data: any, id: string): number
 	return Upgrades.default.valueAt(id, Stats.upgradeLevelOf(data, id))
+end
+
+function Stats.damageFactorOf(data: any): number
+	return Stats.upgradeValue(data, "damage")
+end
+
+function Stats.healthFactorOf(data: any): number
+	return Stats.upgradeValue(data, "maxHealth")
+end
+
+function Stats.lightCooldownOf(data: any): number
+	return Stats.upgradeValue(data, "attackSpeed")
+end
+
+function Stats.walkSpeedOf(data: any): number
+	return Stats.upgradeValue(data, "moveSpeed")
+end
+
+-- Below this, a reward is rounded to whole Trophies.
+local WHOLE_TROPHIES = 1e15
+
+function Stats.withTrophyBonus(amount: BigNum, bonus: number): BigNum
+	local value = BigNum.mul(amount, BigNum.fromNumber(bonus))
+	local plain = BigNum.toNumber(value)
+	if plain < WHOLE_TROPHIES then
+		return BigNum.fromNumber(math.floor(plain + 0.5 + 1e-9 * plain))
+	end
+	return value
+end
+
+function Stats.trophyRewardOf(data: any, amount: BigNum): BigNum
+	return Stats.withTrophyBonus(amount, Stats.upgradeValue(data, "trophyBonus"))
 end
 
 return table.freeze(Stats)

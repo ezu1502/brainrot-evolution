@@ -13,7 +13,15 @@
 	  game.Players:GetPlayers()[1]:SetAttribute("TestPower", "4e5")
 	  game.Players:GetPlayers()[1]:SetAttribute("TestRebirths", 8)
 	  game.Players:GetPlayers()[1]:SetAttribute("TestHighestStage", 6)
-	A Power is a number or its text ("400000", "4e5", "1.5e30").
+	  game.Players:GetPlayers()[1]:SetAttribute("TestTrophies", "1e6")
+	  game.Players:GetPlayers()[1]:SetAttribute("TestUpgrade", "damage=5, moveSpeed=12")
+	A Power or a Trophy count is a number or its text ("400000", "4e5",
+	"1.5e30"). TestUpgrade is one or more "id=level" separated by commas (ids
+	in Balance.upgrades; each level kept within 0..its maximum).
+
+	Set each attribute ONCE per command: Roblox reports attribute changes
+	after the command ends, so setting the same one twice in a command only
+	applies the last value. That is why TestUpgrade takes a list.
 
 	Dependencies are injected so tests can drive it:
 	  playerData    { update(player, mutator) -> boolean, freeze(player) -> boolean }
@@ -26,6 +34,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local BigNum = require(ReplicatedStorage.Shared.core.BigNum)
 local Stats = require(ReplicatedStorage.Shared.rules.Stats)
+local Upgrades = require(ReplicatedStorage.Shared.rules.Upgrades)
 
 export type Dependencies = {
 	read playerData: {
@@ -44,6 +53,8 @@ local TestTools = {}
 TestTools.POWER = "TestPower"
 TestTools.REBIRTHS = "TestRebirths"
 TestTools.HIGHEST_STAGE = "TestHighestStage"
+TestTools.TROPHIES = "TestTrophies"
+TestTools.UPGRADE = "TestUpgrade"
 
 -- A Power from a number or its text; nil when it is not one.
 function TestTools.parsePower(value: unknown): BigNum.BigNum?
@@ -127,6 +138,46 @@ function TestTools.new(dependencies: Dependencies)
 		end)
 	end
 
+	function feature.setTrophies(player: Player, value: unknown): boolean
+		local trophies = TestTools.parsePower(value)
+		if trophies == nil then
+			dependencies.log(`[TestTools] not a Trophy count: {tostring(value)}`)
+			return false
+		end
+		return apply(player, `Trophies set to {BigNum.serialize(trophies)}`, function(draft: any)
+			Stats.setTrophies(draft, trophies)
+		end)
+	end
+
+	-- "id=level, id=level": all or nothing.
+	function feature.setUpgrade(player: Player, value: unknown): boolean
+		local rules = Upgrades.default
+		local levels: { { id: string, level: number } } = {}
+		local text = if type(value) == "string" then value else ""
+		for part in string.gmatch(text, "[^,;]+") do
+			local id, number = string.match(part, "^%s*([%w_]+)%s*=%s*(%d+)%s*$")
+			local level = tonumber(number)
+			if id == nil or level == nil or not rules.has(id) then
+				dependencies.log(`[TestTools] not "id=level" with a known Upgrade: {part}`)
+				return false
+			end
+			table.insert(levels, { id = id, level = math.min(level, rules.maxLevel(id)) })
+		end
+		if #levels == 0 then
+			dependencies.log(`[TestTools] not "id=level": {tostring(value)}`)
+			return false
+		end
+		local said = {}
+		for _, entry in levels do
+			table.insert(said, `{entry.id}={entry.level}`)
+		end
+		return apply(player, `Upgrades set ({table.concat(said, ", ")})`, function(draft: any)
+			for _, entry in levels do
+				Stats.setUpgradeLevel(draft, entry.id, entry.level)
+			end
+		end)
+	end
+
 	function feature.init()
 		dependencies.onPlayer(function(player: Player)
 			player:GetAttributeChangedSignal(TestTools.POWER):Connect(function()
@@ -145,6 +196,18 @@ function TestTools.new(dependencies: Dependencies)
 				local value = player:GetAttribute(TestTools.HIGHEST_STAGE)
 				if value ~= nil then
 					feature.setHighestStage(player, value)
+				end
+			end)
+			player:GetAttributeChangedSignal(TestTools.TROPHIES):Connect(function()
+				local value = player:GetAttribute(TestTools.TROPHIES)
+				if value ~= nil then
+					feature.setTrophies(player, value)
+				end
+			end)
+			player:GetAttributeChangedSignal(TestTools.UPGRADE):Connect(function()
+				local value = player:GetAttribute(TestTools.UPGRADE)
+				if value ~= nil then
+					feature.setUpgrade(player, value)
 				end
 			end)
 		end)

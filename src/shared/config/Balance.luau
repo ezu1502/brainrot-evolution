@@ -218,6 +218,8 @@ return table.freeze({
 		table.freeze({
 			id = "attackSpeed",
 			-- The light strike's wait, in seconds (the heavy one is 3x it).
+			-- Level 0 is the game's wait: keep `base` equal to
+			-- combat.lightCooldown (a test checks it).
 			effect = table.freeze({ kind = "subtract", base = 0.7, step = 0.03, floor = 0.25 }),
 			maxLevel = 15,
 			cost = table.freeze({ first = 80, growth = 1.6 }),
@@ -231,8 +233,10 @@ return table.freeze({
 		table.freeze({
 			id = "moveSpeed",
 			-- Walking speed in studs per second (Roblox's default is 16).
-			effect = table.freeze({ kind = "add", base = 16, step = 1 }),
-			maxLevel = 12,
+			-- Decided 2026-12-11: the top must be much faster (getting around
+			-- slowly is no fun): 16 -> 50 in 17 levels of +2.
+			effect = table.freeze({ kind = "add", base = 16, step = 2 }),
+			maxLevel = 17,
 			cost = table.freeze({ first = 60, growth = 1.6 }),
 		}),
 		table.freeze({

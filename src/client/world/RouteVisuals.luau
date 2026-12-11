@@ -14,6 +14,7 @@
 	itself is never changed.
 
 	  RouteVisuals.set(active, cleared)   cleared = { [stage]: true }
+	  RouteVisuals.setTrophyBonus(bonus)  pads show their reward x this
 	  RouteVisuals.start()                finds the rooms (Journeying calls it)
 	Looks in Theme.journey, texts in Labels.journey.
 ]]
@@ -24,6 +25,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local NumberFormat = require(ReplicatedStorage.Shared.core.NumberFormat)
 local Labels = require(ReplicatedStorage.Shared.content.Labels)
 local Stages = require(ReplicatedStorage.Shared.rules.Stages)
+local Stats = require(ReplicatedStorage.Shared.rules.Stats)
 local Theme = require(script.Parent.Parent.ui.Theme)
 
 type Pad = { label: TextLabel, multiplier: number }
@@ -87,6 +89,9 @@ local function padLabel(zone: BasePart): (BillboardGui, TextLabel)
 	return gui, label
 end
 
+-- The Trophy Bonus Upgrade the pads show (RouteVisuals.setTrophyBonus).
+local bonusNow = 1
+
 local function render(decoration: Decoration)
 	local open = clearedNow[decoration.stage] == true
 	local gate = decoration.gate
@@ -96,7 +101,7 @@ local function render(decoration: Decoration)
 	end
 	for _, pad in decoration.pads do
 		if open then
-			local reward = Stages.default.rewardOf(decoration.stage, pad.multiplier)
+			local reward = Stats.withTrophyBonus(Stages.default.rewardOf(decoration.stage, pad.multiplier), bonusNow)
 			pad.label.Text = string.format(TEXT.padReward, NumberFormat.short(reward))
 			pad.label.TextColor3 = LOOK.padReward
 		else
@@ -161,6 +166,17 @@ local function remove(room: Instance)
 	end
 end
 
+-- Redraws only when the bonus changes (it is called on every data change).
+function RouteVisuals.setTrophyBonus(bonus: number)
+	if bonus == bonusNow then
+		return
+	end
+	bonusNow = bonus
+	for _, decoration in decorations do
+		render(decoration)
+	end
+end
+
 function RouteVisuals.set(_active: boolean, cleared: { [number]: boolean })
 	table.clear(clearedNow)
 	for stage in cleared do
@@ -174,7 +190,7 @@ end
 -- What a pad of `stage` shows now (for tests).
 function RouteVisuals.padText(stage: number, multiplier: number): string
 	if clearedNow[stage] then
-		return string.format(TEXT.padReward, NumberFormat.short(Stages.default.rewardOf(stage, multiplier)))
+		return string.format(TEXT.padReward, NumberFormat.short(Stats.withTrophyBonus(Stages.default.rewardOf(stage, multiplier), bonusNow)))
 	end
 	return TEXT.padLocked
 end

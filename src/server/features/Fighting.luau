@@ -242,9 +242,25 @@ function Fighting.new(dependencies: Dependencies)
 		return created
 	end
 
-	local function powerOf(player: Player): BigNum?
+	-- Max health: from the Power, times the Max Health Upgrade.
+	local function maxHealthOf(player: Player): BigNum
 		local data = dependencies.playerData.get(player)
-		return if data then Stats.powerOf(data) else nil
+		if data == nil then
+			return health.maxOf(BigNum.ZERO)
+		end
+		return BigNum.mul(health.maxOf(Stats.powerOf(data)), BigNum.fromNumber(Stats.healthFactorOf(data)))
+	end
+
+	-- The light strike's wait (Attack Speed Upgrade); nil: the rule's own.
+	local function lightCooldownOf(player: Player): number?
+		local data = dependencies.playerData.get(player)
+		return if data then Stats.lightCooldownOf(data) else nil
+	end
+
+	-- A reward in Trophies times the Trophy Bonus Upgrade.
+	local function rewardFor(player: Player, amount: BigNum): BigNum
+		local data = dependencies.playerData.get(player)
+		return if data then Stats.trophyRewardOf(data, amount) else amount
 	end
 
 	local function asEnemy(foe: Foe): Enemy
@@ -315,7 +331,7 @@ function Fighting.new(dependencies: Dependencies)
 		local nextStage = if dependencies.rooms()[stage + 1] then stage + 1 else nil
 		dependencies.net.send("StageCleared", player, {
 			stage = stage,
-			trophies = stages.trophiesOf(stage),
+			trophies = rewardFor(player, stages.trophiesOf(stage)),
 			nextStage = nextStage,
 		})
 		sendJourney(player, state)
@@ -334,7 +350,7 @@ function Fighting.new(dependencies: Dependencies)
 			if pad.paid and not dependencies.entitlements.has(player, `returnPad{pad.multiplier}x`) then
 				return false
 			end
-			local amount = stages.rewardOf(room.index, pad.multiplier)
+			local amount = rewardFor(player, stages.rewardOf(room.index, pad.multiplier))
 			local paid = dependencies.playerData.update(player, function(draft: any)
 				Stats.addTrophies(draft, amount)
 			end)
@@ -488,7 +504,7 @@ function Fighting.new(dependencies: Dependencies)
 					else
 						spawnHorde(state, room)
 					end
-					state.maxHealth = health.maxOf(powerOf(player) or BigNum.ZERO)
+					state.maxHealth = maxHealthOf(player)
 					if starting then
 						state.health = state.maxHealth
 						state.lastStrike = nil
@@ -539,7 +555,7 @@ function Fighting.new(dependencies: Dependencies)
 			return false
 		end
 		state.journey.startAt(stage)
-		state.maxHealth = health.maxOf(powerOf(player) or BigNum.ZERO)
+		state.maxHealth = maxHealthOf(player)
 		state.health = state.maxHealth
 		state.lastStrike = nil
 		sendJourney(player, state)
@@ -568,11 +584,11 @@ function Fighting.new(dependencies: Dependencies)
 
 	-- Hits every enemy in reach; tells the owner if anything was hit.
 	local function land(player: Player, state: State, kind: Combat.Kind, center: Vector3, auto: boolean)
-		local power = powerOf(player)
-		if power == nil then
+		local data = dependencies.playerData.get(player)
+		if data == nil then
 			return
 		end
-		local damage = combat.damageOf(power, kind)
+		local damage = BigNum.mul(combat.damageOf(Stats.powerOf(data), kind), BigNum.fromNumber(Stats.damageFactorOf(data)))
 		local hits: { Hit } = {}
 		local bossDown = false
 		for id, foe in state.foes do
@@ -589,7 +605,7 @@ function Fighting.new(dependencies: Dependencies)
 		end
 		if bossDown then
 			local stage = state.stage :: number
-			local amount = stages.bossReward(stage)
+			local amount = rewardFor(player, stages.bossReward(stage))
 			-- Refused (data not ready): lost, like a click; it is shown anyway
 			-- only when paid.
 			if dependencies.playerData.update(player, function(draft: any)
@@ -618,11 +634,12 @@ function Fighting.new(dependencies: Dependencies)
 			return false
 		end
 		local now = clock()
+		local light = lightCooldownOf(player)
 		local at: number
-		if combat.canStrike(state.timer, kind, now) then
+		if combat.canStrike(state.timer, kind, now, light) then
 			at = now
-		elseif combat.canStrike(state.timer, kind, now + SLACK) then
-			at = combat.readyAt(state.timer, kind)
+		elseif combat.canStrike(state.timer, kind, now + SLACK, light) then
+			at = combat.readyAt(state.timer, kind, light)
 		else
 			return false
 		end
@@ -732,10 +749,9 @@ function Fighting.new(dependencies: Dependencies)
 		if room == nil or target == nil then
 			return
 		end
-		-- Max health follows the Power; recovery after the delay.
-		local power = powerOf(player)
-		if power then
-			state.maxHealth = health.maxOf(power)
+		-- Max health follows the Power and the Upgrade; recovery after the delay.
+		if dependencies.playerData.get(player) then
+			state.maxHealth = maxHealthOf(player)
 		end
 		local before = state.health
 		local last = state.lastStrike
@@ -868,7 +884,7 @@ function Fighting.new(dependencies: Dependencies)
 			tickGuard.run(player, function()
 				local center = dependencies.positionOf(player)
 				local now = clock()
-				if center and combat.canStrike(state.timer, "light", now) and anyInReach(state, center) then
+				if center and combat.canStrike(state.timer, "light", now, lightCooldownOf(player)) and anyInReach(state, center) then
 					state.timer = combat.afterStrike(state.timer, "light", now)
 					state.lastStrike = now
 					land(player, state, "light", center, true)

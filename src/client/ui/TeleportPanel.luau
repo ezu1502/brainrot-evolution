@@ -8,7 +8,8 @@
 	scrolls, so more Stages (or other kinds of places later) fit.
 
 	  TeleportPanel.setCatalog(catalog)    what the server says exists
-	  TeleportPanel.render(highestStageCleared)
+	  TeleportPanel.render(highestStageCleared, trophyBonus?)
+	      trophyBonus: the Trophy Bonus Upgrade (tiles show rewards x it)
 	  TeleportPanel.open() / close() / isOpen()
 	  TeleportPanel.onChoose(callback(id)) an open tile was picked
 	  TeleportPanel.build() -> Frame       (exposed for tests)
@@ -23,6 +24,7 @@ local NumberFormat = require(ReplicatedStorage.Shared.core.NumberFormat)
 local Labels = require(ReplicatedStorage.Shared.content.Labels)
 local Destinations = require(ReplicatedStorage.Shared.rules.Destinations)
 local Stages = require(ReplicatedStorage.Shared.rules.Stages)
+local Stats = require(ReplicatedStorage.Shared.rules.Stats)
 local Theme = require(script.Parent.Theme)
 local Widgets = require(script.Parent.Widgets)
 local PanelHost = require(script.Parent.PanelHost)
@@ -45,6 +47,7 @@ local catalog: Catalog = { worlds = {} }
 local selectedWorld: string? = nil
 local tiles: { Tile } = {}
 local highest = 0
+local bonusNow = 1
 local listeners: { (id: string) -> () } = {}
 
 local function text(name: string, value: string, size: number, color: Color3, order: number, parent: Instance): TextLabel
@@ -61,7 +64,7 @@ local TILES: { [string]: (button: TextButton, entry: Entry) -> () } = {
 		text("Caption", TEXT.stageCaption, 12, Theme.colors.ink, 1, button)
 		text("Number", tostring(entry.index), 30, Theme.colors.ink, 2, button)
 		text("Power", string.format(TEXT.power, NumberFormat.short(stages.recommendedPower(entry.index))), 12, Theme.colors.muted, 3, button)
-		text("Trophies", string.format(TEXT.trophies, NumberFormat.short(stages.rewardOf(entry.index, 1))), 12, LOOK.trophyText, 4, button)
+		text("Trophies", string.format(TEXT.trophies, NumberFormat.short(Stats.withTrophyBonus(stages.rewardOf(entry.index, 1), bonusNow))), 12, LOOK.trophyText, 4, button)
 		if stages.bossOf(entry.index) then
 			local badge = Widgets.text({ name = "Boss", text = TEXT.boss, size = 11 })
 			badge.BackgroundColor3 = LOOK.bossBadge
@@ -232,8 +235,14 @@ function TeleportPanel.setCatalog(newCatalog: Catalog)
 	rebuild()
 end
 
-function TeleportPanel.render(highestStageCleared: number)
+function TeleportPanel.render(highestStageCleared: number, trophyBonus: number?)
 	highest = highestStageCleared
+	local bonus = trophyBonus or bonusNow
+	if bonus ~= bonusNow then
+		bonusNow = bonus
+		rebuild() -- the tiles' Trophy texts change
+		return
+	end
 	paint()
 end
 

@@ -23,6 +23,12 @@ local function highestNow(): number
 	return if data then Stats.highestStageClearedOf(data) else 0
 end
 
+local function bonusNow(): number
+	local shown = ShownState.current()
+	local data = shown and shown.data
+	return if data then Stats.upgradeValue(data, "trophyBonus") else 1
+end
+
 local function onCatalog(payload: any)
 	if type(payload) ~= "table" or type(payload.worlds) ~= "table" then
 		return
@@ -45,13 +51,13 @@ local function onCatalog(payload: any)
 		end
 	end
 	TeleportPanel.setCatalog({ worlds = worlds })
-	TeleportPanel.render(highestNow())
+	TeleportPanel.render(highestNow(), bonusNow())
 end
 
 function Teleporting.init()
 	Net.on("TeleportCatalog", onCatalog)
 	ShownState.subscribe(function()
-		TeleportPanel.render(highestNow())
+		TeleportPanel.render(highestNow(), bonusNow())
 	end)
 	TeleportPanel.onChoose(function(id: string)
 		Net.send("Teleport", id)
@@ -63,7 +69,7 @@ function Teleporting.start()
 	local button = Hud.button("teleport")
 	assert(button, "the HUD has no TELEPORT button")
 	button.Activated:Connect(function()
-		TeleportPanel.render(highestNow())
+		TeleportPanel.render(highestNow(), bonusNow())
 		TeleportPanel.open()
 	end)
 end

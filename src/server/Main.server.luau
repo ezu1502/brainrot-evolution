@@ -18,6 +18,7 @@ local Fighting = require(script.Parent.features.Fighting)
 local TestTools = require(script.Parent.features.TestTools)
 local Teleporting = require(script.Parent.features.Teleporting)
 local Upgrading = require(script.Parent.features.Upgrading)
+local Walking = require(script.Parent.features.Walking)
 local WorldStages = require(script.Parent.platform.WorldStages)
 local Balance = require(ReplicatedStorage.Shared.config.Balance)
 local Pads = require(ReplicatedStorage.Shared.rules.Pads)
@@ -139,6 +140,23 @@ local modules: { Bootstrap.Entry } = {
 		}) :: any,
 	},
 	{ name = "Upgrading", module = Upgrading.new({ net = Net, playerData = PlayerDataService }) :: any },
+	{
+		name = "Walking",
+		module = Walking.new({
+			players = function()
+				return Players:GetPlayers()
+			end,
+			playerData = PlayerDataService,
+			setSpeed = function(player: Player, speed: number)
+				local character = player.Character
+				local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+				if humanoid and humanoid.WalkSpeed ~= speed then
+					humanoid.WalkSpeed = speed
+				end
+			end,
+			onHeartbeat = onHeartbeat,
+		}) :: any,
+	},
 	{
 		name = "Teleporting",
 		module = Teleporting.new({

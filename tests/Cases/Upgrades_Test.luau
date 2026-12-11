@@ -156,4 +156,38 @@ return function(t)
 		Stats.setRebirths(data, Stats.rebirthsOf(data) + 1)
 		expect.equal(Stats.upgradeLevelOf(data, "trophyBonus"), 2)
 	end)
+	-- What the Upgrades change --------------------------------------------------
+
+	t.test("Attack Speed at level 0 is the game's own wait", function()
+		expect.equal(rules.valueAt("attackSpeed", 0), Balance.combat.lightCooldown)
+	end)
+
+	t.test("the Global Multiplier multiplies every click", function()
+		local data = Schema.default(1)
+		local before = Stats.clickGain(data)
+		Stats.setUpgradeLevel(data, "globalMultiplier", 2)
+		local factor = rules.valueAt("globalMultiplier", 2)
+		expect.truthy(BigNum.eq(Stats.clickGain(data), BigNum.mul(before, N(factor))))
+		expect.truthy(BigNum.eq(Stats.clickGain(data, 1), BigNum.mul(Stats.clickGain(Schema.default(1), 1), N(factor))))
+	end)
+
+	t.test("each effect reads its Upgrade", function()
+		local data = Schema.default(1)
+		for id, level in { damage = 2, maxHealth = 4, attackSpeed = 3, moveSpeed = 5, trophyBonus = 1 } do
+			Stats.setUpgradeLevel(data, id, level)
+		end
+		expect.equal(Stats.damageFactorOf(data), rules.valueAt("damage", 2))
+		expect.equal(Stats.healthFactorOf(data), rules.valueAt("maxHealth", 4))
+		expect.equal(Stats.lightCooldownOf(data), rules.valueAt("attackSpeed", 3))
+		expect.equal(Stats.walkSpeedOf(data), rules.valueAt("moveSpeed", 5))
+		expectBig(Stats.trophyRewardOf(data, N(100)), Stats.withTrophyBonus(N(100), rules.valueAt("trophyBonus", 1)))
+	end)
+
+	t.test("a Trophy Bonus reward is whole below 1e15, exact above", function()
+		expectBig(Stats.withTrophyBonus(N(10), 1.3), N(13))
+		expectBig(Stats.withTrophyBonus(N(113), 1.1), N(124)) -- 124.3
+		expectBig(Stats.withTrophyBonus(N(5), 1.1), N(6)) -- 5.5 up
+		expectBig(Stats.withTrophyBonus(BigNum.new(2, 30), 1.5), BigNum.new(3, 30))
+		expectBig(Stats.withTrophyBonus(N(10), 1), N(10))
+	end)
 end

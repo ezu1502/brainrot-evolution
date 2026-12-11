@@ -31,7 +31,9 @@ local BigNum = require(ReplicatedStorage.Shared.core.BigNum)
 local Combat = require(ReplicatedStorage.Shared.rules.Combat)
 local Net = require(script.Parent.Parent.platform.Net)
 local StrikeInput = require(script.Parent.Parent.input.StrikeInput)
+local Stats = require(ReplicatedStorage.Shared.rules.Stats)
 local PlayerStats = require(script.Parent.Parent.state.PlayerStats)
+local ShownState = require(script.Parent.Parent.state.ShownState)
 local CombatHud = require(script.Parent.Parent.ui.CombatHud)
 local DeathScreen = require(script.Parent.Parent.ui.DeathScreen)
 local CombatVisuals = require(script.Parent.Parent.world.CombatVisuals)
@@ -53,12 +55,19 @@ local function isBigNum(value: unknown): boolean
 	return type(value) == "table" and type((value :: any).m) == "number" and type((value :: any).e) == "number"
 end
 
+-- The light strike's wait with the Attack Speed Upgrade (as the server uses).
+local function lightCooldown(): number?
+	local shown = ShownState.current()
+	local data = shown and shown.data
+	return if data then Stats.lightCooldownOf(data) else nil
+end
+
 local function strike(kind: Kind)
 	if stage == nil or dead or not PlayerStats.ready() then
 		return
 	end
 	local now = os.clock()
-	if not combat.canStrike(timer, kind, now) then
+	if not combat.canStrike(timer, kind, now, lightCooldown()) then
 		return
 	end
 	timer = combat.afterStrike(timer, kind, now)
@@ -219,7 +228,7 @@ local function updateCooldowns()
 	local now = os.clock()
 	for _, kind in { "light", "heavy" } :: { Kind } do
 		local last = if kind == "light" then timer.light else timer.heavy
-		local length = combat.cooldownOf(kind)
+		local length = combat.cooldownOf(kind, lightCooldown())
 		local left = if last then math.max(0, last + length - now) else 0
 		CombatHud.setCooldown(kind, left, length)
 	end

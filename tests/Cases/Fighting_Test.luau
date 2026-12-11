@@ -1071,4 +1071,75 @@ return function(t)
 			error(problem)
 		end
 	end)
+	-- Upgrades (Phase 5): values come from Balance, so they may change freely.
+	local upgradeRules = require(game:GetService("ReplicatedStorage").Shared.rules.Upgrades).default
+
+	t.test("the Damage Upgrade multiplies strike damage", function()
+		local env = setup()
+		Stats.setUpgradeLevel(env.data, "damage", 3)
+		enter(env, PLAYER)
+		env.feature.strike(PLAYER, "light")
+		expectBig(lastHit(env).damage, BigNum.mul(N(100), N(upgradeRules.valueAt("damage", 3))))
+	end)
+
+	t.test("the Max Health Upgrade multiplies max health", function()
+		local plain = setup()
+		enter(plain, PLAYER)
+		local _, baseMax = plain.feature.healthOf(PLAYER)
+		local env = setup()
+		Stats.setUpgradeLevel(env.data, "maxHealth", 2)
+		enter(env, PLAYER)
+		local health, max = env.feature.healthOf(PLAYER)
+		expectBig(max, BigNum.mul(baseMax :: any, N(upgradeRules.valueAt("maxHealth", 2))))
+		expectBig(health, max :: any)
+	end)
+
+	t.test("the Attack Speed Upgrade shortens the wait, by hand and automatic", function()
+		local top = upgradeRules.maxLevel("attackSpeed")
+		local wait = upgradeRules.valueAt("attackSpeed", top)
+		local base = upgradeRules.valueAt("attackSpeed", 0)
+		local env = setup()
+		Stats.setUpgradeLevel(env.data, "attackSpeed", top)
+		enter(env, PLAYER)
+		expect.truthy(env.feature.strike(PLAYER, "light"))
+		run(env, wait + 0.02)
+		expect.truthy(env.feature.strike(PLAYER, "light"))
+		if wait + 0.02 < base - Fighting.SLACK then
+			local plain = setup()
+			enter(plain, PLAYER)
+			plain.feature.strike(PLAYER, "light")
+			run(plain, wait + 0.02)
+			expect.falsy(plain.feature.strike(PLAYER, "light"))
+		end
+		-- The auto-clicker follows the same wait.
+		local auto = setup()
+		Stats.setUpgradeLevel(auto.data, "attackSpeed", top)
+		auto.auto[PLAYER] = "free"
+		Stats.setPower(auto.data, N(1)) -- nobody falls, so every strike has a target
+		enter(auto, PLAYER)
+		run(auto, 1)
+		local strikes = #sentOf(auto, "EnemiesHit", PLAYER)
+		expect.truthy(strikes >= math.floor(1 / wait))
+	end)
+
+	t.test("the Trophy Bonus Upgrade raises Return Pad pay", function()
+		local env = runEnv()
+		Stats.setUpgradeLevel(env.data, "trophyBonus", 3)
+		env.feature.strike(PLAYER, "light")
+		move(env, FREE_PAD)
+		local expected = Stats.withTrophyBonus(N(10), upgradeRules.valueAt("trophyBonus", 3))
+		expectBig(sentOf(env, "TrophiesCollected", PLAYER)[1].amount, expected)
+		expectBig(Stats.trophiesOf(env.data), expected)
+	end)
+
+	t.test("the Trophy Bonus Upgrade raises the boss reward too", function()
+		local env = bossEnv()
+		Stats.setUpgradeLevel(env.data, "trophyBonus", 5)
+		for _ = 1, 3 do
+			env.feature.strike(PLAYER, "light")
+			run(env, 0.75)
+		end
+		local expected = Stats.withTrophyBonus(N(5), upgradeRules.valueAt("trophyBonus", 5))
+		expectBig(sentOf(env, "BossDefeated", PLAYER)[1].amount, expected)
+	end)
 end

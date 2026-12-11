@@ -23,6 +23,15 @@ local RebirthPanel = require(script.Parent.Parent.ui.RebirthPanel)
 local TeleportPanel = require(script.Parent.Parent.ui.TeleportPanel)
 local RouteVisuals = require(script.Parent.Parent.world.RouteVisuals)
 local Stages = require(game:GetService("ReplicatedStorage").Shared.rules.Stages)
+local Stats = require(game:GetService("ReplicatedStorage").Shared.rules.Stats)
+local ShownState = require(script.Parent.Parent.state.ShownState)
+
+-- The Trophy Bonus Upgrade now (1 until the data arrives).
+local function trophyBonus(): number
+	local shown = ShownState.current()
+	local data = shown and shown.data
+	return if data then Stats.upgradeValue(data, "trophyBonus") else 1
+end
 
 local Journeying = {}
 
@@ -88,11 +97,15 @@ local function onBossDefeated(payload: any)
 	if type(payload) ~= "table" or type(payload.stage) ~= "number" or not isBigNum(payload.amount) then
 		return
 	end
-	Banner.bossDefeated(payload.amount, payload.stage, Stages.default.rewardOf(payload.stage, 1))
+	Banner.bossDefeated(payload.amount, payload.stage, Stats.withTrophyBonus(Stages.default.rewardOf(payload.stage, 1), trophyBonus()))
 end
 
 function Journeying.init()
 	Net.on("JourneyState", onJourneyState)
+	-- Return Pads show what they pay with the Trophy Bonus.
+	ShownState.subscribe(function()
+		RouteVisuals.setTrophyBonus(trophyBonus())
+	end)
 	Net.on("StageCleared", onStageCleared)
 	Net.on("TrophiesCollected", onTrophiesCollected)
 	Net.on("BossDefeated", onBossDefeated)

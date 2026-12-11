@@ -27,6 +27,9 @@ um commit, também autorizado. Os números são provisórios e ficam em
 - Attack Speed: a espera do golpe leve diminui por nível até um mínimo (o
   pesado continua 3× o leve). Movement Speed: um pouco mais rápido por nível,
   com teto.
+- Decisão (11/12/2026): o teto do Movement Speed é bem mais rápido, 50 (de
+  16, +2 por nível, 17 níveis): "é meio paia ficar demorando pra se
+  locomover". Testado e aprovado no jogo.
 
 ### Documentado para depois
 Trails (compradas com troféus) entram junto com as coleções (pets e

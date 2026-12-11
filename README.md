@@ -15,7 +15,7 @@ para um commit local, autorizado um a um; push só com autorização explícita.
 | 2: ciclo do clique, Stats, feedback, HUD | Concluída (tag `phase-2-completed`, enviada ao GitHub) |
 | 3: Rebirth, auto-clickers, Training Pads, bolhas | Concluída em 08/12/2026 (tag `phase-3-completed`, enviada ao GitHub; 311 de 311) |
 | 4: estágios e combate | Concluída em 10/12/2026 (tag `phase-4-completed`; 452 de 452). Plano e decisões em [PLANO_FASE_4.md](PLANO_FASE_4.md) |
-| 5: economia de troféus (Upgrades) | Em andamento: plano em [PLANO_FASE_5.md](PLANO_FASE_5.md). Etapa 0 (desenho, quadro 18) aprovada; etapa 1 (regras e dados v5) concluída (465 de 465); etapa 2 (compra no servidor, remote `BuyUpgrade`) pronta (474 de 474). **Números dos Upgrades:** só em `Balance.upgrades`; os dados salvam apenas o nível, então mudar valores, preços ou limites não exige migração, e os testes leem os números do próprio `Balance` |
+| 5: economia de troféus (Upgrades) | Em andamento: plano em [PLANO_FASE_5.md](PLANO_FASE_5.md). Etapa 0 (desenho, quadro 18) aprovada; etapa 1 (regras e dados v5) concluída (465 de 465); etapa 2 (compra no servidor, remote `BuyUpgrade`) concluída (474 de 474); etapa 3 (efeitos ligados ao jogo; ferramentas de teste `TestTrophies` e `TestUpgrade`) concluída e testada pelo usuário (488 de 488). Próxima: etapa 4, o painel (quadro 18). **Números dos Upgrades:** só em `Balance.upgrades`; os dados salvam apenas o nível, então mudar valores, preços ou limites não exige migração, e os testes leem os números do próprio `Balance` |
 
 Phase 4, etapa por etapa:
 
@@ -562,6 +562,10 @@ Durante o Play, na Command Bar do lado do **servidor**:
 game.Players:GetPlayers()[1]:SetAttribute("TestPower", "4e5")
 game.Players:GetPlayers()[1]:SetAttribute("TestRebirths", 8)
 game.Players:GetPlayers()[1]:SetAttribute("TestHighestStage", 6)
+game.Players:GetPlayers()[1]:SetAttribute("TestTrophies", "1e6")
+game.Players:GetPlayers()[1]:SetAttribute("TestUpgrade", "damage=5, moveSpeed=12")  -- "id=level", vários separados por vírgula
+-- Cada atributo UMA vez por comando: o Roblox avisa a mudança depois que o comando termina,
+-- então o mesmo atributo duas vezes no mesmo comando só aplica o último valor.
 ```
 
 ### Ciclo de dia e noite (`shared/world/DayCycle`, `client/world/DayNight`)
