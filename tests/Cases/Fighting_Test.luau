@@ -272,11 +272,27 @@ return function(t)
 		expect.falsy(env.feature.strike(PLAYER, "heavy"))
 	end)
 
+	t.test("strikes on the beat, arriving a little early or late, all count", function()
+		local env = setup()
+		enter(env, PLAYER)
+		-- The client sends every 0.7 s; the network shifts each arrival by up
+		-- to 0.08 s either way.
+		local shifts = { 0, -0.05, 0.03, -0.08, 0.08, -0.08, 0.02, -0.06, 0.05, -0.07 }
+		local accepted = 0
+		for i, shift in shifts do
+			env.time = 100 + (i - 1) * 0.7 + shift
+			if env.feature.strike(PLAYER, "light") then
+				accepted += 1
+			end
+		end
+		expect.equal(accepted, #shifts)
+	end)
+
 	t.test("a strike too early does not happen and is not queued", function()
 		local env = setup()
 		enter(env, PLAYER)
 		env.feature.strike(PLAYER, "light")
-		run(env, 0.5)
+		run(env, 0.7 - Fighting.SLACK - 0.1)
 		expect.falsy(env.feature.strike(PLAYER, "light"))
 		run(env, 1)
 		expect.equal(#sentOf(env, "EnemiesHit", PLAYER), 1) -- nothing came out later

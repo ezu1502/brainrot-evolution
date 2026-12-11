@@ -14,7 +14,7 @@ para um commit local, autorizado um a um; push só com autorização explícita.
 | 0 e 1: base, dados do jogador, rede | Concluídas (tag `phase-1-completed`) |
 | 2: ciclo do clique, Stats, feedback, HUD | Concluída (tag `phase-2-completed`, enviada ao GitHub) |
 | 3: Rebirth, auto-clickers, Training Pads, bolhas | Concluída em 08/12/2026 (tag `phase-3-completed`, enviada ao GitHub; 311 de 311) |
-| 4: estágios e combate | Em andamento: plano em [PLANO_FASE_4.md](PLANO_FASE_4.md) |
+| 4: estágios e combate | Concluída em 10/12/2026 (tag `phase-4-completed`; 452 de 452). Plano e decisões em [PLANO_FASE_4.md](PLANO_FASE_4.md) |
 
 Phase 4, etapa por etapa:
 
@@ -29,7 +29,8 @@ Phase 4, etapa por etapa:
 | 5b. Comando de teste de Power e Rebirths (só na Dev Test, nunca salvo) | Testado e aprovado pelo usuário (424 de 424) |
 | 5c/5d. Boss no servidor e na tela (Stage 10 com horda) | Commit `4e4ef38` (437 de 437) |
 | 6. TELEPORT (o antigo STAGES): painel por mundo, teleporte a Stages | Commit `c1258ac` (450 de 450) |
-| 7. Mapa com os 35 Stages (bosses em 10, 20, 30 e 35; cópia publicada na Dev Test) | Concluída, testada e aprovada pelo usuário (450 de 450) |
+| 7. Mapa com os 35 Stages (bosses em 10, 20, 30 e 35; cópia publicada na Dev Test) | Commit `161d3dc` (450 de 450) |
+| 8. Validação com atraso de rede simulado (limpa, 4G, 3G) | Concluída, testada e aprovada pelo usuário (452 de 452) |
 
 **Decidido em 10/12/2026:** não usar o modo de autoridade do servidor do
 Roblox (Workspace.AuthorityMode); trapaças são prevenidas do nosso jeito
@@ -438,6 +439,15 @@ liga a entrada ao envio; as peças não se conhecem.
   chegado na hora (o ritmo nunca passa da regra).
 - **Auto-clicker:** ligado, dá golpes leves sozinho quando há inimigo ao
   alcance; nunca golpeia o vazio.
+- **Atraso de rede (etapa 8, 10/12/2026):** um golpe que chega adiantado em
+  até 0,2 s conta e é registrado no **primeiro instante em que era
+  permitido** (`Combat.readyAt`), nunca depois (antes, era registrado 0,1 s
+  tarde, e quem clicava no ritmo máximo perdia perto de 1 golpe em cada 4) e
+  nunca antes (o ritmo nunca passa da regra). Medido no simulador de rede do
+  Studio, com 40 golpes no ritmo máximo: conexão limpa (ping 1–7 ms), 4G
+  (~127 ms) e 3G (~396 ms), **40 de 40 aceitos** nos três. O usuário jogou
+  no 3G e conseguiu desviar dos golpes de perto, dos tiros e da pancada do
+  boss: nenhuma compensação extra foi necessária.
 - **Entrada:** clique esquerdo (ou toque, ou R2) é golpe leve **e** continua
   dando Power; clique direito curto, sem arrastar, é golpe pesado (arrastar
   gira a câmera); no controle, L2. O clique direito **não** dá Power

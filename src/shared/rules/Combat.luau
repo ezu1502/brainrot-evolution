@@ -23,6 +23,8 @@
 	  rules.newTimer()                   a timer with no strike yet
 	  rules.canStrike(timer, kind, now, lightCooldown?) -> boolean
 	  rules.afterStrike(timer, kind, now) -> Timer   the timer after a strike
+	  rules.readyAt(timer, kind, lightCooldown?) -> number
+	                                     the first moment that kind may strike
 	  rules.radius                       studs a strike reaches
 	  rules.reaches(center, point, radius?) -> boolean   is a point inside the
 	                                     strike's sphere around center
@@ -52,6 +54,7 @@ export type Rules = {
 	read newTimer: () -> Timer,
 	read canStrike: (timer: Timer, kind: Kind, now: number, lightCooldown: number?) -> boolean,
 	read afterStrike: (timer: Timer, kind: Kind, now: number) -> Timer,
+	read readyAt: (timer: Timer, kind: Kind, lightCooldown: number?) -> number,
 	read reaches: (center: Vector3, point: Vector3, radius: number?) -> boolean,
 }
 
@@ -149,6 +152,19 @@ function Combat.new(config: any): Rules
 		return true
 	end
 
+	local function readyAt(timer: Timer, kind: Kind, lightCooldown: number?): number
+		local own = if kind == "light" then timer.light else timer.heavy
+		local other = if kind == "light" then timer.heavy else timer.light
+		local at = -math.huge
+		if own then
+			at = math.max(at, own + cooldownOf(kind, lightCooldown))
+		end
+		if other then
+			at = math.max(at, other + minGap)
+		end
+		return at
+	end
+
 	local function afterStrike(timer: Timer, kind: Kind, now: number): Timer
 		checkKind(kind)
 		if kind == "light" then
@@ -168,6 +184,7 @@ function Combat.new(config: any): Rules
 		newTimer = newTimer,
 		canStrike = canStrike,
 		afterStrike = afterStrike,
+		readyAt = readyAt,
 		reaches = reaches,
 	})
 end

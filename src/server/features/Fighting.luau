@@ -25,7 +25,10 @@
 	server checks the same timer (Shared.rules.Combat) and hits every enemy
 	within reach of the character, for Combat.damageOf(Power, kind). A strike
 	into the void still counts. Too early: it does not happen and is not
-	queued. Network jitter: up to SLACK early is taken, timed as if on time.
+	queued. Network jitter: up to SLACK early is taken, timed at the first
+	moment it was allowed (never later: on-time strikes that arrive a little
+	early are never refused because of an earlier one; never sooner: the pace
+	never goes above the rule).
 	Every strike made (void included) restarts the health recovery delay.
 
 	Auto-clicker: while it is on, a light strike happens by itself whenever an
@@ -177,7 +180,10 @@ type State = {
 
 local ROOM_CHECKS_PER_SECOND = 10
 -- How early a strike may arrive (network jitter) and still count.
-local SLACK = 0.1
+-- 0.2 s covers a bad mobile connection's jitter (two strikes arriving up to
+-- 0.2 s closer than sent); timing them at their first allowed moment keeps
+-- the pace within the rule anyway (measured 2026-12-10).
+local SLACK = 0.2
 -- Enemy positions are sent at most this many times a second.
 local MOVE_SEND_RATE = 10
 -- Health changes from recovery are sent at most this often (hits: at once).
@@ -616,7 +622,7 @@ function Fighting.new(dependencies: Dependencies)
 		if combat.canStrike(state.timer, kind, now) then
 			at = now
 		elseif combat.canStrike(state.timer, kind, now + SLACK) then
-			at = now + SLACK
+			at = combat.readyAt(state.timer, kind)
 		else
 			return false
 		end
