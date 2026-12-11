@@ -42,7 +42,11 @@ local P = {
 	expansionDepth = 92,
 	expansionHeight = 18,
 	portalF = 140,
-	stageCount = 10,
+	-- World 1 has 35 Stages (decided 2026-12-08). Boss rooms are the bigger
+	-- ones; only the last one ends the route (no exit). Keep bossStages equal
+	-- to Balance.stages.bosses: the server warns at start if they differ.
+	stageCount = 35,
+	bossStages = { [10] = true, [20] = true, [30] = true, [35] = true },
 	room = {
 		half = 36, -- 72 x 72 interior
 		bossHalf = 52, -- 104 x 104 interior
@@ -885,11 +889,21 @@ local TRECHOS = {
 	{ id = "MainStage", floor = hex("1A0A24"), wall = hex("4A0F2A"), accent = C.red, text = C.red },
 }
 
+local function isBoss(k)
+	return P.bossStages[k] == true
+end
+
+-- Position of a room within its block of ten (1..10): the themes and props
+-- repeat every ten rooms (decided 2026-12-10; new themes in the polish).
+local function inBlock(k)
+	return (k - 1) % 10 + 1
+end
+
 local function trechoFor(k)
-	if k == P.stageCount then
+	if isBoss(k) then
 		return TRECHOS[4]
 	end
-	return TRECHOS[math.min(3, math.ceil(k / 3))]
+	return TRECHOS[math.min(3, math.ceil(inBlock(k) / 3))]
 end
 
 -- Horde planning positions for a 72 x 72 room, (lateral, forward from centre).
@@ -899,7 +913,8 @@ local ENEMY_LAYOUT = {
 }
 
 local function buildStage(k, centerF)
-	local boss = k == P.stageCount
+	local boss = isBoss(k)
+	local last = k == P.stageCount
 	local H = boss and R.bossHalf or R.half
 	local tr = trechoFor(k)
 	local cf = CFrame.new(W(0, centerF, 0))
@@ -912,7 +927,7 @@ local function buildStage(k, centerF)
 		StageIndex = k,
 		Trecho = tr.id,
 		IsBossRoom = boss,
-		EndOfRoute = boss,
+		EndOfRoute = last,
 		InteriorSize = 2 * H,
 	}, { "StageRoom" })
 	m.model.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
@@ -939,7 +954,7 @@ local function buildStage(k, centerF)
 		end
 	end
 	doorWall("BackWall", -(H + R.wall / 2), true)
-	doorWall("FrontWall", H + R.wall / 2, not boss)
+	doorWall("FrontWall", H + R.wall / 2, not last)
 	for _, s in { -1, 1 } do
 		solid(m, "SideWall", at(s * (H + R.wall / 2), R.height / 2, 0), Vector3.new(R.wall, R.height, 2 * outer), tr.wall)
 	end
@@ -970,7 +985,8 @@ local function buildStage(k, centerF)
 		-- gold (Neon turned it lemon); a weak, short light above the pad keeps it
 		-- from going mustard in a wall's shadow without tinting the walls.
 		local topColor = not paid and C.gold or (multiplier == 2 and C.pink or C.cyan)
-		local top = visual(rp, "Top", pcf * CFrame.new(0, 0.32, 0), Vector3.new(size - 1, 0.64, size - 1), topColor)
+		-- Turned a quarter like the saved map (square, so it looks the same).
+		local top = visual(rp, "Top", pcf * CFrame.new(0, 0.32, 0) * CFrame.Angles(0, -math.pi / 2, 0), Vector3.new(size - 1, 0.64, size - 1), topColor)
 		-- The text floats above the pad as a 2D label instead of lying on it: a flat
 		-- label is seen at a low angle from afar (about 11 degrees from the spawn
 		-- side of the room), which squashes the letters to a few pixels. A
@@ -1053,7 +1069,7 @@ local function buildStage(k, centerF)
 	-- Anchors for future systems.
 	anchor(m, "Arrival", at(0, 3, -(H - 4)))
 	anchor(m, "RoomVolume", at(0, 12, 0), Vector3.new(2 * H, 24, 2 * H))
-	if not boss then
+	if not last then
 		anchor(m, "ExitGate", at(0, R.height / 2, H + R.wall / 2), Vector3.new(R.door, R.height, R.wall))
 	end
 	local markers = folder(m.model, "BlockoutMarkers")
@@ -1073,7 +1089,7 @@ local function buildStage(k, centerF)
 	-- The StreetFestival stalls and the Backstage scaffolds were removed
 	-- (they took useful floor space).
 	if tr.id == "BossRehearsal" then
-		local h = 8 + 3 * (k - 7)
+		local h = 8 + 3 * (inBlock(k) - 7)
 		for _, s in { -1, 1 } do
 			for _, f in { -14, 4 } do
 				visual(m, "Banner", at(s * (H - 0.3), R.height - h / 2, f), Vector3.new(0.4, h, 7), tr.accent)
@@ -1081,24 +1097,26 @@ local function buildStage(k, centerF)
 		end
 	end
 	-- At most one oversized prop per stretch of three rooms.
-	if k == 2 then
+	if inBlock(k) == 2 then
 		local p = at(-26, 0, -24)
 		solid(m, "GiantCup", upright(p * CFrame.new(0, 8, 0)), Vector3.new(16, 10, 10), C.white, { Shape = CYL })
 		visual(m, "GiantCupStripe", upright(p * CFrame.new(0, 10, 0)), Vector3.new(3, 10.2, 10.2), C.red, { Shape = CYL })
 		visual(m, "GiantCupLid", upright(p * CFrame.new(0, 16.5, 0)), Vector3.new(1, 11, 11), C.red, { Shape = CYL })
 		visual(m, "GiantCupStraw", p * CFrame.new(1.5, 20, 0) * CFrame.Angles(0, 0, math.rad(-15)), Vector3.new(0.8, 10, 0.8), C.orange)
-	elseif k == 5 then
+	elseif inBlock(k) == 5 then
 		local p = at(26, 0, -24)
 		solid(m, "GiantSpotlightBase", upright(p * CFrame.new(0, 1, 0)), Vector3.new(2, 7, 7), C.dark, { Shape = CYL })
 		visual(m, "GiantSpotlightPole", p * CFrame.new(0, 7, 0), Vector3.new(1.4, 10, 1.4), C.dark)
 		visual(m, "GiantSpotlightLamp", p * CFrame.new(0, 13, 0) * CFrame.Angles(0, math.rad(-130), math.rad(35)), Vector3.new(9, 7, 7), C.dark, { Shape = CYL })
-	elseif k == 8 then
+	elseif inBlock(k) == 8 then
 		local p = at(-26, 0, -24)
 		solid(m, "GiantDrum", upright(p * CFrame.new(0, 3, 0)), Vector3.new(6, 12, 12), C.red, { Shape = CYL })
 		visual(m, "GiantDrumSkin", upright(p * CFrame.new(0, 6.1, 0)), Vector3.new(0.4, 12, 12), C.white, { Shape = CYL })
 	end
 
-	if boss then
+	-- The curtains, the boss figure and the beacon belong to the end of the
+	-- route; the other boss rooms keep their exit clear.
+	if boss and last then
 		for i = 0, 5 do
 			visual(m, "Curtain", at(-25 + i * 10, 10, H - 0.4 - (i % 2) * 0.5), Vector3.new(10.2, 20, 0.6), C.red)
 		end
@@ -1125,7 +1143,7 @@ do
 	local frontOuter = P.portalF + 6 -- back face of the portal
 	local centers = {}
 	for k = 1, P.stageCount do
-		local H = k == P.stageCount and R.bossHalf or R.half
+		local H = isBoss(k) and R.bossHalf or R.half
 		local entry = k == 1 and R.vestibule or R.connector
 		centers[k] = frontOuter + entry + R.wall + H
 		frontOuter = centers[k] + H + R.wall

@@ -49,7 +49,9 @@ local brainrots, dupB = ids("BrainrotPodium")
 check("12 training pads with unique IDs", #training == 12 and dupT == 0, #training .. " pads, " .. dupT .. " duplicates")
 check("15 Brainrot pads with unique IDs", #brainrots == 15 and dupB == 0, #brainrots .. " pads, " .. dupB .. " duplicates")
 local rooms = ids("StageRoom")
-check("10 stage rooms", #rooms == 10, #rooms)
+-- World 1: 35 Stages (decided 2026-12-08).
+local STAGE_COUNT = 35
+check(STAGE_COUNT .. " stage rooms", #rooms == STAGE_COUNT, #rooms)
 
 -- 2. Module structure and the Collision / Visual split
 local badModules, modules = {}, 0
@@ -165,7 +167,7 @@ check("farthest pad within ~11 s on foot", farthest / WALK_SPEED <= 11.5,
 local portal = map.Plaza.Landmarks.StagePortal.Root.Position
 check("spawn to portal within 9 s", portal.Magnitude / WALK_SPEED <= 9, string.format("%.0f studs = %.1f s", portal.Magnitude, portal.Magnitude / WALK_SPEED))
 local routeEnd = map:GetAttribute("RouteEndF")
-check("route to the end of Stage 10 (reference)", true, string.format("%.0f studs = %.0f s without combat", routeEnd, routeEnd / WALK_SPEED))
+check("route to the end of the last Stage (reference)", true, string.format("%.0f studs = %.0f s without combat", routeEnd, routeEnd / WALK_SPEED))
 
 -- 5. Stage rooms: route, pads, centre and horde
 local roomProblems = {}
@@ -219,7 +221,7 @@ for _, room in rooms do
 	end
 end
 check("rooms: doors >= 20, pads clear of the route, centre free, horde >= 24 from arrival", #roomProblems == 0,
-	#roomProblems == 0 and "all 10 rooms" or table.concat(roomProblems, "; "))
+	#roomProblems == 0 and ("all " .. STAGE_COUNT .. " rooms") or table.concat(roomProblems, "; "))
 
 -- 6. Enclosure: rays from walkable spots must always hit a collider.
 local leaks = {}
@@ -233,10 +235,12 @@ local probes = {
 for _, room in rooms do
 	table.insert(probes, { room.Name, room.Root.Position + Vector3.new(0, 3, 0) })
 end
+-- Long enough to cross the whole route through its own doors.
+local reach = math.max(1300, (map:GetAttribute("RouteEndF") or 0) + 300)
 for _, probe in probes do
 	for i = 0, 71 do
 		local a = math.rad(i * 5)
-		local dir = Vector3.new(math.cos(a), 0, math.sin(a)) * 1300
+		local dir = Vector3.new(math.cos(a), 0, math.sin(a)) * reach
 		if not workspace:Raycast(probe[2], dir, rayParams) then
 			table.insert(leaks, string.format("%s at %d deg", probe[1], i * 5))
 		end
@@ -279,34 +283,49 @@ for _, d in map:GetDescendants() do
 	end
 end
 local eye = Vector3.new(0, 8, 0)
-local function seen(name, part)
+local function seen(name, part, from: Vector3?, fromName: string?)
 	local module = part.Parent.Parent
+	local origin = from or eye
 	local blockers = {}
 	for _, p in opaque do
-		if not p:IsDescendantOf(module) and segmentHitsBox(eye, part.Position, p) then
+		if not p:IsDescendantOf(module) and segmentHitsBox(origin, part.Position, p) then
 			table.insert(blockers, p:GetFullName())
 		end
 	end
-	check("visible from the spawn: " .. name, #blockers == 0, #blockers == 0 and "clear line" or table.concat(blockers, ", "))
+	check("visible from " .. (fromName or "the spawn") .. ": " .. name, #blockers == 0, #blockers == 0 and "clear line" or table.concat(blockers, ", "))
 end
 seen("portal screen", map.Plaza.Landmarks.StagePortal.Visual.TvScreen)
 seen("blender lid", map.Plaza.Landmarks.Blender.Visual.Lid)
 seen("smartphone screen", map.Plaza.Landmarks.Smartphone.Visual.Screen)
 seen("TRAINING sign", map.Zones.Training.Wayfinding.Visual.SignBoard)
 seen("BRAINROTS sign", map.Zones.Brainrots.Wayfinding.Visual.SignBoard)
-seen("boss beacon bar", map.Stages.BossBeacon_01.Visual.Bar)
+-- The beacon marks the end of the route (Stage 35). Walls and door signs
+-- hide the horizon from inside the rooms, so it is checked from the room
+-- before the last, where it announces the boss.
+local lastStretch = map.Stages:FindFirstChild(string.format("Stage_%02d", STAGE_COUNT - 1))
+if lastStretch then
+	seen("boss beacon bar", map.Stages.BossBeacon_01.Visual.Bar, lastStretch.Anchors.Arrival.Position + Vector3.new(0, 5, 0), "the room before the last")
+else
+	seen("boss beacon bar", map.Stages.BossBeacon_01.Visual.Bar)
+end
 
 -- Lights: cosmetic only, kept within a small budget and without shadows.
-local lights, shadowed = 0, 0
+-- The plaza has a budget of its own; each room has its three pad lights.
+local lights, shadowed, roomLights = 0, 0, 0
 for _, d in map:GetDescendants() do
 	if d:IsA("Light") then
-		lights += 1
+		if d:IsDescendantOf(map.Stages) then
+			roomLights += 1
+		else
+			lights += 1
+		end
 		if d.Shadows then
 			shadowed += 1
 		end
 	end
 end
-check("lights <= 30 and none casting shadows", lights <= 30 and shadowed == 0, string.format("%d lights, %d with shadows", lights, shadowed))
+check("plaza lights <= 30 and none casting shadows", lights <= 30 and shadowed == 0, string.format("%d lights, %d with shadows", lights, shadowed))
+check("room lights <= 3 per room", roomLights <= 3 * #rooms, string.format("%d lights in %d rooms", roomLights, #rooms))
 
 -- 8. Size
 local parts, bySection = 0, {}

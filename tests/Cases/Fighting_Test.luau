@@ -1045,6 +1045,10 @@ return function(t)
 			assert(#WorldStages.problems(8, folder) == 0, "unexpected problems")
 			local problems = WorldStages.problems(9, folder)
 			assert(#problems == 1 and string.find(problems[1], "8 enemy spawns"), "missing spawn problem")
+			-- Room 7 is not a boss room in the map: Balance saying so is reported.
+			assert(#WorldStages.problems(8, folder, { [3] = true }) == 0, "a boss elsewhere is not a problem")
+			local bossProblems = WorldStages.problems(8, folder, { [7] = true })
+			assert(#bossProblems == 2, "a boss mismatch must report the flag and the missing BossSpawn")
 		end)
 		folder:Destroy()
 		if not ok then

@@ -28,7 +28,8 @@ Phase 4, etapa por etapa:
 | 5a. Desenho do boss no canvas (quadros 14 e 15) | Aprovado pelo usuário |
 | 5b. Comando de teste de Power e Rebirths (só na Dev Test, nunca salvo) | Testado e aprovado pelo usuário (424 de 424) |
 | 5c/5d. Boss no servidor e na tela (Stage 10 com horda) | Commit `4e4ef38` (437 de 437) |
-| 6. TELEPORT (o antigo STAGES): painel por mundo, teleporte a Stages | Concluída, testada e aprovada pelo usuário (450 de 450) |
+| 6. TELEPORT (o antigo STAGES): painel por mundo, teleporte a Stages | Commit `c1258ac` (450 de 450) |
+| 7. Mapa com os 35 Stages (bosses em 10, 20, 30 e 35; cópia publicada na Dev Test) | Concluída, testada e aprovada pelo usuário (450 de 450) |
 
 **Decidido em 10/12/2026:** não usar o modo de autoridade do servidor do
 Roblox (Workspace.AuthorityMode); trapaças são prevenidas do nosso jeito
@@ -512,6 +513,10 @@ liga a entrada ao envio; as peças não se conhecem.
   paga. Remotes: `BossSpawned { enemy }`, `BossDefeated { stage, amount }`.
 - **PENDENTE para o polimento (pedido em 10/12/2026):** melhorar o visual da
   faixa "STAGE N CLEAR!" e tocar um som quando o Stage é concluído.
+- **PENDENTE para o polimento (pedido em 10/12/2026):** a barreira vermelha da
+  saída, durante a luta, deve ficar um pouco mais visível; e as placas físicas
+  "STAGE N" sobre as portas devem virar texto 2D na tela, do tipo
+  "STAGE X - Recommended Power: Y".
 - Remotes novos: `JourneyState { active, cleared }`, `StageCleared { stage,
   trophies, nextStage }`, `TrophiesCollected { stage, amount, multiplier }`.
 

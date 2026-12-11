@@ -20,7 +20,9 @@
 	  WorldStages.inRoute(rooms, position)      inside a room or a corridor
 	                                            (with a margin): not the plaza
 	  WorldStages.spawnPoints(root?) -> { Vector3 }  the plaza's SpawnPoint_N
-	  WorldStages.problems(largestHorde, root?)
+	  WorldStages.problems(largestHorde, root?, bossStages?)
+	      bossStages = { [stage]: true } from Balance: a room whose
+	      IsBossRoom disagrees, or a boss room without BossSpawn, is reported
 ]]
 
 local CollectionService = game:GetService("CollectionService")
@@ -190,7 +192,7 @@ end
 -- What is wrong with the rooms, for a warning at start: an index that is not
 -- a whole number >= 1 or is used twice, no RoomVolume, or fewer spawns than
 -- the largest horde.
-function WorldStages.problems(largestHorde: number, root: Instance?): { string }
+function WorldStages.problems(largestHorde: number, root: Instance?, bossStages: { [number]: boolean }?): { string }
 	local inside = root or workspace
 	local used: { [number]: string } = {}
 	local problems = {}
@@ -214,6 +216,16 @@ function WorldStages.problems(largestHorde: number, root: Instance?): { string }
 		local spawns = #spawnsOf(model)
 		if spawns < largestHorde then
 			table.insert(problems, `{name}: {spawns} enemy spawns, a horde can have {largestHorde}`)
+		end
+		if bossStages and type(index) == "number" then
+			local mapSays = model:GetAttribute("IsBossRoom") == true
+			local gameSays = bossStages[index] == true
+			if mapSays ~= gameSays then
+				table.insert(problems, `{name}: IsBossRoom is {mapSays}, but Balance says {gameSays}`)
+			end
+			if gameSays and model:FindFirstChild("BossSpawn", true) == nil then
+				table.insert(problems, `{name}: a boss Stage with no BossSpawn`)
+			end
 		end
 	end
 	return problems

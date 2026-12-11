@@ -160,7 +160,11 @@ Bootstrap.run(modules)
 for _, problem in WorldPads.problems(Pads.default.count) do
 	warn(`[Pads] {problem}`)
 end
-for _, problem in WorldStages.problems(Balance.stages.enemies.max) do
+local bossStages: { [number]: boolean } = {}
+for _, boss in Balance.stages.bosses do
+	bossStages[boss.stage] = true
+end
+for _, problem in WorldStages.problems(Balance.stages.enemies.max, nil, bossStages) do
 	warn(`[Stages] {problem}`)
 end
 print(`[Server] started ({#modules} modules)`)
