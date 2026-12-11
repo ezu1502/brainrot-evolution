@@ -24,16 +24,24 @@ acompanha o arquivo: se o mapa mudar, é preciso publicar de novo.
 
 ## 2. Onde paramos
 
-- **Fases 0, 1, 2 e 3 concluídas.** Último estado de código: tag
-  `phase-3-completed` (`ea6519f`), no GitHub.
-- **Três commits só locais:** `b5e1059` (README), a correção dos botões de
-  auto-clicker e a documentação da Phase 4. Push pendente.
-- Suíte: **316 de 316** em 08/12, com a correção dos botões.
-- **Phase 4** (estágios e combate) **planejada, nada implementado**: plano,
-  decisões e pontos a confirmar em [PLANO_FASE_4.md](PLANO_FASE_4.md). O usuário
-  pretende conduzi-la com o Opus. Não começar sem autorização.
-- **Correção dos botões de auto-clicker** (`client/input/LatestSender`): testada
-  na suíte e em Play (rajadas de 15 toques, servidor e botão iguais).
+Atualizado em 11/12/2026.
+
+- **Fases 0 a 4 concluídas.** A Phase 4 (estágios e combate) fechou com a tag
+  `phase-4-completed` (`d3b1447`), no GitHub.
+- **Phase 5** (economia de troféus, Upgrades) **em andamento**: plano e
+  decisões em [PLANO_FASE_5.md](PLANO_FASE_5.md).
+  - Etapa 0 (desenho do painel, quadro 18 do canvas) aprovada.
+  - Etapas 1 (regras e dados v5), 2 (compra no servidor) e 3 (efeitos no
+    jogo) concluídas e commitadas: `b0e0b50`, `3eef6c5`, `37ac724`.
+  - **Esses commits são só locais: push pendente** (precisa de autorização).
+  - **Próxima: etapa 4, o painel de Upgrades na tela**. Não começar sem
+    autorização.
+- Suíte: **488 de 488** em 11/12.
+- Ferramentas de teste (só na Dev Test, nada é salvo): `TestPower`,
+  `TestRebirths`, `TestHighestStage`, `TestTrophies` e `TestUpgrade`
+  (`"id=nível, id=nível"`). Como usar: README.
+- Pendências de polimento visual: seção 8 deste arquivo e o
+  README (só depois da lógica inteira).
 
 ## 3. Como o usuário quer trabalhar
 
