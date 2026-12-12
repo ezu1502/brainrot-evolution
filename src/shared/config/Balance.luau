@@ -143,6 +143,21 @@
 	  for a Requiem and x25 for a Galaxy (what it was made of).
 	PROVISIONAL numbers.
 
+	titles        (Phase 7, decided 2026-12-11) rolled with Trophies; each
+	              title can be owned once (rolling one already owned only
+	              spends the roll) and one is equipped at a time; it
+	              multiplies the click and shows above the head.
+	  price       what one roll costs: what Stage `price`'s Return Pad pays
+	              (fixed and cheap: the cost is rolling many times)
+	  autoRollEvery  seconds between rolls with Auto Roll (free, run by the
+	              server, off on every join)
+	  chances     base chance in % of each rarity (adding up to 100), shared
+	              equally by that rarity's titles; Title Luck multiplies all
+	              but Common and Secret (shared/rules/Draw)
+	  list        one row per title: id (saved: never change it), rarity and
+	              multiplier; its shown name is in Labels
+	PROVISIONAL numbers: 30 titles until the user's list.
+
 	rarities      (Phase 7, decided 2026-12-11) the rarities of pets, titles
 	              and trails, from the most common to the rarest. Rows:
 	  id          the name the code and the saved data use
@@ -323,6 +338,50 @@ return table.freeze({
 					table.freeze({ pet = "pet18", chance = 0.01 }),
 				}),
 			}),
+		}),
+	}),
+	titles = table.freeze({
+		price = 2,
+		autoRollEvery = 0.8,
+		chances = table.freeze({
+			common = 70,
+			rare = 20,
+			epic = 7,
+			legendary = 2.5,
+			mythic = 0.49,
+			secret = 0.01,
+		}),
+		list = table.freeze({
+			table.freeze({ id = "title01", rarity = "common", multiplier = 1.05 }),
+			table.freeze({ id = "title02", rarity = "common", multiplier = 1.1 }),
+			table.freeze({ id = "title03", rarity = "common", multiplier = 1.15 }),
+			table.freeze({ id = "title04", rarity = "common", multiplier = 1.2 }),
+			table.freeze({ id = "title05", rarity = "common", multiplier = 1.25 }),
+			table.freeze({ id = "title06", rarity = "common", multiplier = 1.3 }),
+			table.freeze({ id = "title07", rarity = "common", multiplier = 1.35 }),
+			table.freeze({ id = "title08", rarity = "common", multiplier = 1.4 }),
+			table.freeze({ id = "title09", rarity = "common", multiplier = 1.45 }),
+			table.freeze({ id = "title10", rarity = "common", multiplier = 1.5 }),
+			table.freeze({ id = "title11", rarity = "rare", multiplier = 1.6 }),
+			table.freeze({ id = "title12", rarity = "rare", multiplier = 1.7 }),
+			table.freeze({ id = "title13", rarity = "rare", multiplier = 1.8 }),
+			table.freeze({ id = "title14", rarity = "rare", multiplier = 1.9 }),
+			table.freeze({ id = "title15", rarity = "rare", multiplier = 2 }),
+			table.freeze({ id = "title16", rarity = "rare", multiplier = 2.1 }),
+			table.freeze({ id = "title17", rarity = "rare", multiplier = 2.2 }),
+			table.freeze({ id = "title18", rarity = "rare", multiplier = 2.3 }),
+			table.freeze({ id = "title19", rarity = "epic", multiplier = 2.5 }),
+			table.freeze({ id = "title20", rarity = "epic", multiplier = 3 }),
+			table.freeze({ id = "title21", rarity = "epic", multiplier = 3.5 }),
+			table.freeze({ id = "title22", rarity = "epic", multiplier = 4 }),
+			table.freeze({ id = "title23", rarity = "epic", multiplier = 4.5 }),
+			table.freeze({ id = "title24", rarity = "epic", multiplier = 5 }),
+			table.freeze({ id = "title25", rarity = "legendary", multiplier = 6 }),
+			table.freeze({ id = "title26", rarity = "legendary", multiplier = 8 }),
+			table.freeze({ id = "title27", rarity = "legendary", multiplier = 10 }),
+			table.freeze({ id = "title28", rarity = "mythic", multiplier = 15 }),
+			table.freeze({ id = "title29", rarity = "mythic", multiplier = 20 }),
+			table.freeze({ id = "title30", rarity = "secret", multiplier = 50 }),
 		}),
 	}),
 	rarities = table.freeze({

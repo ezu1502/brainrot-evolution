@@ -98,6 +98,24 @@ local function oneFusion(...: unknown): boolean
 		and tier % 1 == 0
 end
 
+-- One title id (Shared.rules.Titles decides if it exists; the server checks
+-- it is the player's).
+local function oneTitleId(...: unknown): boolean
+	if select("#", ...) ~= 1 then
+		return false
+	end
+	local id = ...
+	return type(id) == "string" and #id >= 1 and #id <= 32
+end
+
+local function oneSwitch(...: unknown): boolean
+	if select("#", ...) ~= 1 then
+		return false
+	end
+	local on = ...
+	return type(on) == "boolean"
+end
+
 local toServer: { [string]: Inbound } = {
 	-- The client is listening and wants the current state.
 	RequestSync = { burst = 3, perSecond = 0.5, validate = noArguments },
@@ -156,6 +174,12 @@ local toServer: { [string]: Inbound } = {
 		local index = ...
 		return type(index) == "number" and index >= 0 and index <= 50 and index % 1 == 0
 	end },
+	-- Titles (Phase 7). One roll per press: the server takes the price.
+	RollTitle = { burst = 4, perSecond = 3, validate = noArguments },
+	-- Auto Roll on (true) or off (false); the server answers AutoRollState.
+	SetAutoRoll = { burst = 4, perSecond = 2, validate = oneSwitch },
+	TitleEquip = { burst = 6, perSecond = 4, validate = oneTitleId },
+	TitleUnequip = { burst = 4, perSecond = 2, validate = noArguments },
 }
 
 for name, definition in toServer do
@@ -228,7 +252,13 @@ return table.freeze({
 		-- { uid, species, tier } the pet the receiving player's fusion made.
 		"PetFused",
 		-- { name, kind, rarity, item? } someone in the server got a Mythic or
-		-- Secret (item nil for a Secret: it stays secret).
+		-- Secret pet or title (kind "pet" or "title"; item nil for a Secret:
+		-- it stays secret).
 		"LuckyRoll",
+		-- { id, rarity, new } the title the receiving player rolled (new:
+		-- it was not theirs yet).
+		"TitleRolled",
+		-- { on } whether the receiving player's Auto Roll is running.
+		"AutoRollState",
 	}),
 })

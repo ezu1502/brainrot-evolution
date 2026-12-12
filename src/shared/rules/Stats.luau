@@ -15,7 +15,8 @@
 	  Stats.clickMultiplier(data, pad?)  everything a click is multiplied by:
 	                                 Rebirth x the Training Pad the player is
 	                                 on (a locked pad counts as none) x the
-	                                 Global Multiplier Upgrade
+	                                 Global Multiplier Upgrade x the pets x
+	                                 the title
 	  Stats.clickGain(data, pad?)    Power earned by one click:
 	                                 base x clickMultiplier; the base is the
 	                                 equipped Brainrot's (none: click.power)
@@ -48,6 +49,14 @@
 	  Stats.petLuckOf(data)            Luck for eggs (1 without the Upgrade)
 	  Stats.announcementsOn(data)      sees other players' big rolls
 
+	Titles (Phase 7; the `titles` section):
+	  Stats.titlesOf(data) -> { [id]: true }   owned titles
+	  Stats.ownsTitle(data, id) / Stats.addTitle(data, id)
+	  Stats.equippedTitleOf(data) -> id?
+	  Stats.equipTitle(data, id?)      equips one owned (nil: none)
+	  Stats.titleMultiplierOf(data)    the equipped title's (1 with none)
+	  Stats.titleLuckOf(data)          Luck for rolls (1 without the Upgrade)
+
 	What the Upgrades change (Phase 5), the one place both sides read:
 	  Stats.damageFactorOf(data)       strike damage x this (Damage)
 	  Stats.healthFactorOf(data)       max health x this (Max Health)
@@ -71,6 +80,7 @@ local Pads = require(script.Parent.Pads)
 local Upgrades = require(script.Parent.Upgrades)
 local Brainrots = require(script.Parent.Brainrots)
 local Pets = require(script.Parent.Pets)
+local Titles = require(script.Parent.Titles)
 
 type BigNum = BigNum.BigNum
 
@@ -82,6 +92,9 @@ Stats.SECTIONS = table.freeze({ "stats" })
 -- For changes to the pets alone, and to the pets with the Trophies.
 Stats.PET_SECTIONS = table.freeze({ "pets" })
 Stats.PET_AND_STATS_SECTIONS = table.freeze({ "pets", "stats" })
+-- For changes to the titles alone, and to the titles with the Trophies.
+Stats.TITLE_SECTIONS = table.freeze({ "titles" })
+Stats.TITLE_AND_STATS_SECTIONS = table.freeze({ "titles", "stats" })
 
 local CLICK_POWER = Balance.click.power
 assert(
@@ -116,7 +129,8 @@ function Stats.clickMultiplier(data: any, pad: number?): BigNum
 	local rebirths = Stats.rebirthsOf(data)
 	local multiplier = BigNum.mul(Rebirth.default.multiplierOf(rebirths), Pads.default.multiplierFor(pad, rebirths))
 	multiplier = BigNum.mul(multiplier, BigNum.fromNumber(Stats.upgradeValue(data, "globalMultiplier")))
-	return BigNum.mul(multiplier, BigNum.fromNumber(Stats.petsMultiplierOf(data)))
+	multiplier = BigNum.mul(multiplier, BigNum.fromNumber(Stats.petsMultiplierOf(data)))
+	return BigNum.mul(multiplier, BigNum.fromNumber(Stats.titleMultiplierOf(data)))
 end
 
 function Stats.ownsBrainrot(data: any, id: string): boolean
@@ -242,6 +256,52 @@ function Stats.unequipPet(data: any, uid: string)
 	if at then
 		table.remove(data.pets.equipped, at)
 	end
+end
+
+-- Titles ----------------------------------------------------------------------
+
+local function titlesSection(data: any): any
+	local titles = data.titles
+	return if type(titles) == "table" then titles else nil
+end
+
+function Stats.titlesOf(data: any): { [string]: boolean }
+	local titles = titlesSection(data)
+	return if titles then titles.owned else {}
+end
+
+function Stats.ownsTitle(data: any, id: string): boolean
+	return Stats.titlesOf(data)[id] == true
+end
+
+function Stats.addTitle(data: any, id: string)
+	data.titles.owned[id] = true
+end
+
+function Stats.equippedTitleOf(data: any): string?
+	local titles = titlesSection(data)
+	local equipped = if titles then titles.equipped else nil
+	return if type(equipped) == "string" then equipped else nil
+end
+
+-- Equips one the player owns (nil: none). Equipping one not owned is a bug.
+function Stats.equipTitle(data: any, id: string?)
+	assert(id == nil or Stats.ownsTitle(data, id), "Stats.equipTitle: not owned")
+	data.titles.equipped = id
+end
+
+-- The equipped title's multiplier: 1 with none or with one no longer in
+-- Balance (it gives nothing).
+function Stats.titleMultiplierOf(data: any): number
+	local equipped = Stats.equippedTitleOf(data)
+	if equipped and Titles.default.has(equipped) then
+		return Titles.default.multiplierOf(equipped)
+	end
+	return 1
+end
+
+function Stats.titleLuckOf(data: any): number
+	return if Upgrades.default.has("titleLuck") then Stats.upgradeValue(data, "titleLuck") else 1
 end
 
 function Stats.announcementsOn(data: any): boolean

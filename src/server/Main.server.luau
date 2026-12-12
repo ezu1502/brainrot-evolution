@@ -21,6 +21,7 @@ local Upgrading = require(script.Parent.features.Upgrading)
 local Walking = require(script.Parent.features.Walking)
 local Brainrotting = require(script.Parent.features.Brainrotting)
 local Petting = require(script.Parent.features.Petting)
+local Titling = require(script.Parent.features.Titling)
 local WorldEggs = require(script.Parent.platform.WorldEggs)
 local Pets = require(ReplicatedStorage.Shared.rules.Pets)
 local WorldBrainrots = require(script.Parent.platform.WorldBrainrots)
@@ -275,4 +276,29 @@ end
 if WorldEggs.fuser() == nil then
 	warn("[Eggs] the map has no Pet Fuser (tag PetFuser with a Prompt part): fusing is off")
 end
+
+-- Titles: rolled from the TITLES panel; the equipped one shows above the head
+-- (attribute "Title", drawn by every client).
+local titleRandom = Random.new()
+local titling = Titling.new({
+	net = Net,
+	playerData = PlayerDataService,
+	random = function(): number
+		return titleRandom:NextNumber()
+	end,
+	players = function()
+		return Players:GetPlayers()
+	end,
+	nameOf = function(player: Player): string
+		return player.DisplayName
+	end,
+	onHeartbeat = onHeartbeat,
+	onPlayerLeft = onPlayerLeft,
+	setTitle = function(player: Player, id: string)
+		if player:GetAttribute("Title") ~= id then
+			player:SetAttribute("Title", id)
+		end
+	end,
+})
+titling.init()
 print(`[Server] started ({#modules} modules)`)

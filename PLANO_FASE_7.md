@@ -186,6 +186,25 @@ Cada etapa só começa com autorização. Números provisórios em `Balance`.
 - ~~Testar no jogo o resto da 4b.~~ **Feito (12/12/2026):** o usuário testou
   inventário, Equip Best, vender, Fuser e bolinhas; tudo funcionou.
 
+### Etapa 5a pronta (12/12/2026): títulos no servidor
+- `Balance.titles` (provisório): rolagem a preço fixo, o que o Return Pad do
+  Stage 2 paga; Auto Roll a cada 0,8 s; chance por raridade 70 / 20 / 7 / 2,5
+  / 0,49 / 0,01 %, dividida igualmente entre os títulos daquela raridade; 30
+  títulos (10 Common, 8 Rare, 6 Epic, 3 Legendary, 2 Mythic, 1 Secret),
+  multiplicadores de ×1,05 a ×50. `shared/rules/Titles` com as regras.
+- Dados v9: seção `titles` (`owned`, `equipped`); fica depois do Rebirth.
+- `server/features/Titling`: rolar (troféus, sorteio com a Title Luck),
+  equipar, desequipar, Auto Roll (o servidor roda, para sozinho sem troféus,
+  desligado a cada entrada), avisos de Mythic e Secret (o Secret censurado).
+  O título equipado multiplica o clique e é publicado no atributo `Title` de
+  cada jogador, para todos desenharem acima da cabeça (etapa 5b).
+- **Equipa sozinho (decisão do usuário, 12/12/2026):** um título novo melhor
+  que o melhor que o jogador já tinha é equipado na hora (o primeiro também).
+  Um título mais fraco escolhido à mão continua até sair um melhor que todos.
+- Escolha minha, fácil de trocar: **só um título novo gera aviso**, para o
+  Auto Roll não repetir a mesma notícia.
+- Title Luck: ×1 até o Upgrade da etapa 7.
+
 ## 2. Etapas (proposta)
 
 | Etapa | Entrega | O usuário confere |

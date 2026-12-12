@@ -19,7 +19,7 @@ return function(t)
 	end
 
 	t.test("every older version has a migration to the next", function()
-		expect.equal(Schema.VERSION, 8)
+		expect.equal(Schema.VERSION, 9)
 		for from = 1, Schema.VERSION - 1 do
 			expect.equal(type(Schema.migrations[from]), "function")
 		end
@@ -161,6 +161,40 @@ return function(t)
 		expect.throws(function()
 			Schema.migrations[7](Schema.default(1))
 		end)
+	end)
+
+	t.test("version 8 data migrates to version 9: no titles yet", function()
+		local v8 = Schema.default(1)
+		v8.titles = nil
+		local data = Schema.migrations[8](v8)
+		expect.equal(Schema.validate(data), nil)
+		expect.equal(next(data.titles.owned), nil)
+		expect.equal(data.titles.equipped, nil)
+		expect.throws(function()
+			Schema.migrations[8](Schema.default(1))
+		end)
+	end)
+
+	t.test("refuses malformed titles", function()
+		local function with(change)
+			local data = Schema.default(1)
+			change(data)
+			return Schema.validate(data)
+		end
+		expect.equal(with(function(d) d.titles = nil end), "titles is missing")
+		expect.equal(with(function(d) d.titles.owned = nil end), "titles is malformed")
+		expect.equal(with(function(d) d.titles.owned.title01 = 1 end), "titles.owned is invalid")
+		expect.equal(with(function(d) d.titles.owned[1] = true end), "titles.owned is invalid")
+		expect.equal(with(function(d) d.titles.equipped = "title01" end), "titles.equipped is not owned")
+		expect.equal(with(function(d)
+			d.titles.owned.title01 = true
+			d.titles.equipped = "title01"
+		end), nil)
+		-- One no longer in Balance is kept.
+		expect.equal(with(function(d)
+			d.titles.owned.gone = true
+			d.titles.equipped = "gone"
+		end), nil)
 	end)
 
 	t.test("refuses malformed pets and settings", function()

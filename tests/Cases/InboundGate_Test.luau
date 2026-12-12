@@ -72,7 +72,7 @@ return function(t)
 		local names = {}
 		for name, definition in Contract.toServer do
 			table.insert(names, name)
-			if name == "SetAutoClick" or name == "CollectBubble" or name == "Strike" or name == "DeathChoice" or name == "Teleport" or name == "BuyUpgrade" or name == "PetEquip" or name == "PetUnequip" or name == "PetSell" or name == "PetFuse" or name == "OpenEgg" or name == "SetAutoHatch" then
+			if name == "SetAutoClick" or name == "CollectBubble" or name == "Strike" or name == "DeathChoice" or name == "Teleport" or name == "BuyUpgrade" or name == "PetEquip" or name == "PetUnequip" or name == "PetSell" or name == "PetFuse" or name == "OpenEgg" or name == "SetAutoHatch" or name == "SetAutoRoll" or name == "TitleEquip" then
 				continue -- checked below
 			end
 			expect.truthy(definition.validate())
@@ -80,7 +80,7 @@ return function(t)
 			expect.falsy(definition.validate({ status = "ready" }))
 		end
 		table.sort(names)
-		expect.equal(table.concat(names, ","), "BuyUpgrade,Click,CollectBubble,DeathChoice,OpenEgg,PetEquip,PetEquipBest,PetFuse,PetSell,PetUnequip,Rebirth,RequestSync,RetryLoad,SetAutoClick,SetAutoHatch,Strike,Teleport")
+		expect.equal(table.concat(names, ","), "BuyUpgrade,Click,CollectBubble,DeathChoice,OpenEgg,PetEquip,PetEquipBest,PetFuse,PetSell,PetUnequip,Rebirth,RequestSync,RetryLoad,RollTitle,SetAutoClick,SetAutoHatch,SetAutoRoll,Strike,Teleport,TitleEquip,TitleUnequip")
 	end)
 
 	t.test("DeathChoice takes exactly one known choice", function()
@@ -93,6 +93,24 @@ return function(t)
 			expect.falsy(validate(bad))
 		end
 		expect.falsy(validate("revive", "clear"))
+	end)
+
+	t.test("title remotes take a short id, or a true or false", function()
+		local equip = Contract.toServer.TitleEquip.validate
+		expect.truthy(equip("title01"))
+		for _, bad in { "", string.rep("a", 33), 1, true, { id = "title01" } } do
+			expect.falsy(equip(bad))
+		end
+		expect.falsy(equip())
+		expect.falsy(equip("title01", "title02"))
+		local switch = Contract.toServer.SetAutoRoll.validate
+		expect.truthy(switch(true))
+		expect.truthy(switch(false))
+		for _, bad in { "true", 1, { on = true } } do
+			expect.falsy(switch(bad))
+		end
+		expect.falsy(switch())
+		expect.falsy(switch(true, false))
 	end)
 
 	t.test("pet remotes take a uid of digits, or a species and a tier", function()
