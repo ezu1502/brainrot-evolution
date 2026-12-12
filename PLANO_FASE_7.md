@@ -1,0 +1,117 @@
+# Phase 7 — coleções aleatórias (pets, títulos, trails)
+
+Plano de 11/12/2026, em discussão com o usuário: **nada implementado**. Ler
+antes: [CONTINUIDADE.md](CONTINUIDADE.md), a
+[especificação](brainrot_evolution_scope.txt) (seções 4, 5, 6, 18 e a adição
+sobre Pet Requiem e Galaxy no fim) e o [catálogo](CATALOGO.md).
+
+Cada etapa só começa com autorização. Números provisórios em `Balance`.
+
+## 1. Decidido (11/12/2026)
+
+### Geral
+- **Ovos, rolagens de título e trails custam troféus.**
+- **Clique = base do Brainrot × Rebirth × Pad × Global × Pets × Título ×
+  Trail**: cada sistema multiplica os outros.
+- **Nomes:** o usuário manda as listas de pets, títulos e trails; até lá,
+  nomes provisórios ("Pet 1", "Title 1"...).
+- **Poções ficam para outra fase:** não são guardáveis; são mini recompensas
+  que o jogo dá de vez em quando.
+
+### Pets
+- **Pets equipados: de 1 a 5.** Começa com 1; o Upgrade **Pet Slots** (aba
+  Upgrades, troféus) sobe até 5; 6 e 7 por Robux (Phase 9). Substitui o "2 a
+  5 / 6 a 8" anterior da especificação.
+- **Duplicatas existem** (cada ovo dá um pet novo); inventário com limite
+  provisório; botão **Equip Best**. Fusão aleatória e troca entre jogadores:
+  depois.
+- **Vender em vez de excluir:** um pet vendido devolve **o preço do ovo de
+  onde veio × um fator da raridade** (de 0 a 1).
+- **Pet Requiem e Galaxy** (especificação): 5 pets iguais viram 1 **Requiem**
+  (ocupa 1 slot, 3× o pet comum); 5 Requiems iguais viram 1 **Galaxy** (12×).
+- **Ovos por mundo:** 3 ovos pagos com troféus, com 6 pets cada (um por
+  raridade), nos 3 expositores do mapa; e 1 ou 2 ovos pagos com Robux, com pets
+  ou chances melhores (Phase 9, com as regras do Roblox para itens aleatórios
+  pagos: chances em % e PolicyService).
+- **Aparência provisória:** bolinha colorida pela raridade seguindo o
+  jogador; só os equipados aparecem. Modelos 3D numa fase posterior.
+- **Sem atributos secundários** por ora.
+
+### Títulos
+- **Rolagem com preço fixo e barato**; muitos títulos, e a chance de um bom é
+  baixa: o custo é rolar muitas vezes.
+- **Sem duplicatas:** rolar um título que já é seu não muda nada.
+
+### Sorteio e Luck (pets e títulos)
+- A Luck multiplica as chances das raridades acima de Common.
+- **A raridade mais alta tem prioridade:** se as chances, depois da Luck,
+  passarem de 100%, quem perde é a raridade mais baixa primeiro (por exemplo,
+  se Legendary + Epic já passam de 100%, Epic é cortada; Common fica com o que
+  sobrar, possivelmente 0%).
+- **A Luck não afeta Secret** (nem Title Luck nem Pet Luck): Secret fica
+  sempre com a chance base.
+
+### Trails
+- Compradas com troféus, uma vez cada; uma equipada por vez.
+
+### Respostas de 11/12/2026 (segunda rodada)
+- **Os pets equipados somam:** o bônus dos pets é a soma dos multiplicadores
+  deles, e esse total multiplica o resto. O jeito de combinar fica numa linha
+  do `Balance` (`sum` ou `product`), para trocar por multiplicação depois sem
+  mexer no resto do código.
+- **Requiem e Galaxy num totem do mundo, o "Pet Fuser"** (não um botão no
+  inventário): 5 pets iguais (a mesma espécie) viram 1 Requiem; 5 Requiems
+  iguais viram 1 Galaxy. Pets equipados também podem entrar.
+- **Venda do Requiem e do Galaxy:** 5× e 25× a venda do pet normal.
+- **Fator de venda por raridade (provisório):** Common 0,1; Rare 0,2; Epic
+  0,35; Legendary 0,5; Mythic 0,75; Secret 1.
+- **30 títulos e 6 trails provisórios** (mais títulos nas raridades comuns;
+  uma trail por raridade), até as listas do usuário.
+
+### Etapa 0 aprovada (11/12/2026)
+- Desenhados no canvas só os quadros 20 (inventário de pets), 21 (ovo no
+  expositor) e 22 (painel de títulos); abertura do ovo, Pet Fuser, título acima
+  da cabeça e painel de trails ficaram descritos em texto (nota n13).
+- **A raridade Secret é secreta:** não aparece no cartão do ovo (nem o pet nem
+  a chance) nem no painel de títulos (sem chance, sem "???", fora da contagem
+  da coleção) até o jogador ter um. **Atenção para a Phase 9:** ovos pagos com
+  Robux precisam mostrar todas as chances (regra do Roblox para itens
+  aleatórios pagos); isso vale só para eles, não para os ovos de troféus.
+
+### Aviso de sorte grande (pedido em 11/12/2026)
+- Quem tirar um pet ou um título **Mythic** ou **Secret** gera um aviso para
+  **todos do servidor**, por exemplo "Ezu rolled a MYTHIC pet: Pet 5!" (nome de
+  exibição do Roblox, sem filtro de texto). Uma faixa discreta no topo, na cor
+  da raridade (mais chamativa no Secret); não usa o chat.
+- **Cada jogador pode desligar** o aviso nas Settings: a escolha fica salva nos
+  dados (começa ligada). O menu Settings ainda não existe: a opção é guardada
+  agora e o interruptor entra quando o Settings for construído.
+- **O aviso de um Secret é censurado** (decisão do usuário): mostra a
+  raridade, mas não o nome ("Ezu rolled a SECRET pet: ?????!").
+- Até existir o menu Settings, o aviso fica ligado para todos (confirmado).
+
+### Auto Roll de títulos (pedido em 11/12/2026)
+- O painel de títulos ganha a opção **Auto Roll**: rola 1 título a cada
+  **0,8 s** (número no `Balance`) enquanto estiver ligada, pagando cada rolagem.
+- Confirmado: quem roda é o servidor, como os auto-clickers (o cliente só liga
+  e desliga); para sozinho quando faltam troféus; continua com o painel
+  fechado; volta desligado a cada entrada no jogo.
+
+### Etapa 1 concluída (11/12/2026)
+- `Balance.rarities` (Common, Rare, Epic, Legendary, Mythic, Secret: fator de
+  venda e se a Luck vale) e `shared/rules/Draw`: chances com Luck, a mais rara
+  primeiro, Common com o resto, Secret fora da Luck; `pick` pelo número
+  sorteado; `visible` esconde o Secret das telas.
+
+## 2. Etapas (proposta)
+
+| Etapa | Entrega | O usuário confere |
+|---|---|---|
+| 0 | Canvas: ovo com chances, abertura do ovo, inventário de pets (equipar, Equip Best, vender), Pet Fuser, painel de títulos (rolar, coleção, chances), título acima da cabeça, painel de trails | o desenho |
+| 1 | Regras compartilhadas de sorteio: raridades, chances, Luck com prioridade da mais alta, Secret fora da Luck | testes |
+| 2 | Pets no servidor: seção `pets` nos dados, comprar ovo (segurar E no expositor), sortear, equipar, Equip Best, vender, fundir (Requiem e Galaxy), bônus somado | testes |
+| 3 | Mapa: o totem Pet Fuser (gerador do mapa; o usuário salva e publica na Dev Test) | o mapa |
+| 4 | Pets na tela: ovos, abertura, inventário, Pet Fuser, bolinhas seguindo o jogador | jogar |
+| 5 | Títulos: dados, rolagem, coleção, equipar, título acima da cabeça, painel | jogar |
+| 6 | Trails: dados, compra, equipar, rastro provisório, painel | jogar |
+| 7 | Upgrades Pet Slots, Pet Luck e Title Luck; catálogo de pets, títulos e trails | revisar |

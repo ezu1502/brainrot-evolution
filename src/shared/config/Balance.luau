@@ -123,6 +123,15 @@
 	                volley: a fan of `shots` (`shotsFast` when fast) spread
 	                over `spread` degrees, every `every` s.
 
+	rarities      (Phase 7, decided 2026-12-11) the rarities of pets, titles
+	              and trails, from the most common to the rarest. Rows:
+	  id          the name the code and the saved data use
+	  sellFactor  a sold pet gives back its egg's price x this (0 to 1)
+	  lucky       whether Luck (Pet Luck, Title Luck) multiplies its chance;
+	              Secret is never lucky
+	The rarest rarities come first when chances are shared out, and the
+	first rarity (Common) takes what is left (shared/rules/Draw).
+
 	brainrots     (Phase 6, decided 2026-12-11) the characters bought with
 	              Trophies; the one equipped is the click's base (no
 	              Brainrot: click.power). One row per Brainrot, in the order
@@ -225,6 +234,14 @@ return table.freeze({
 			table.freeze({ stage = 30, horde = true }),
 			table.freeze({ stage = 35, horde = false }),
 		}),
+	}),
+	rarities = table.freeze({
+		table.freeze({ id = "common", sellFactor = 0.1, lucky = false }),
+		table.freeze({ id = "rare", sellFactor = 0.2, lucky = true }),
+		table.freeze({ id = "epic", sellFactor = 0.35, lucky = true }),
+		table.freeze({ id = "legendary", sellFactor = 0.5, lucky = true }),
+		table.freeze({ id = "mythic", sellFactor = 0.75, lucky = true }),
+		table.freeze({ id = "secret", sellFactor = 1, lucky = false }),
 	}),
 	brainrots = table.freeze({
 		table.freeze({ id = "brainrot01", base = 2, price = 2 }),
