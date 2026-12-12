@@ -124,6 +124,7 @@ return table.freeze({
 	-- Pets (Phase 7). `names`: provisional until the user's list.
 	pets = table.freeze({
 		open = "Hold to Open",
+		fuse = "Fuse Pets",
 		names = table.freeze({
 			pet01 = "Pet 1",
 			pet02 = "Pet 2",

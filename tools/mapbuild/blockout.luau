@@ -65,6 +65,9 @@ local P = {
 	eggs = { L = 62, F = -32 },
 	leaderboards = { L = 0, F = -74 },
 	feedback = { L = -64, F = -74 },
+	-- Phase 7: the Pet Fuser totem, mirroring the Feedback niche, on the
+	-- eggs' side of the plaza.
+	fuser = { L = 64, F = -74 },
 	-- Approved L3: 1.5x model; facades near it lowered so its base shows.
 	blender = { L = -100, F = 192, scale = 1.5, facadeRadius = 45, facadeHeight = 10 },
 	-- Brainrots landmark (replaced the vanity mirror): same facade rule as L3.
@@ -878,6 +881,18 @@ do -- Feedback: a giant megaphone in a small niche.
 	local sign = visual(fb, "Sign", cf * CFrame.new(0, 10.9, 4), Vector3.new(16, 2.5, 0.3), C.dark)
 	label(sign, FRONT, "FEEDBACK", C.white)
 	anchor(fb, "Prompt", cf * CFrame.new(0, 3, -7))
+end
+
+do -- Pet Fuser (Phase 7): a totem where 5 equal pets become a Requiem.
+	local cf = facing(P.fuser.L, P.fuser.F, 0, 0, 0)
+	local fz = makeModule(services, "PetFuser", cf, { ModuleType = "PetFuser", Placeholder = true }, { "PetFuser" })
+	solid(fz, "Base", upright(cf * CFrame.new(0, 0.75, 0)), Vector3.new(1.5, 12, 12), C.dark, { Shape = CYL })
+	solid(fz, "Column", upright(cf * CFrame.new(0, 5, 0)), Vector3.new(7, 3.5, 3.5), C.violet, { Shape = CYL })
+	visual(fz, "Ring", upright(cf * CFrame.new(0, 8.6, 0)), Vector3.new(0.8, 7, 7), C.pink, { Shape = CYL })
+	visual(fz, "Core", cf * CFrame.new(0, 11, 0), Vector3.new(5, 5, 5), C.cyan, { Shape = BALL, Material = Enum.Material.Neon })
+	local sign = visual(fz, "Sign", cf * CFrame.new(0, 2.2, -6.2), Vector3.new(10, 2, 0.3), C.dark)
+	label(sign, FRONT, "PET FUSER", C.white)
+	anchor(fz, "Prompt", cf * CFrame.new(0, 3, -8))
 end
 
 -- Stages -----------------------------------------------------------------------

@@ -294,6 +294,25 @@ return function(t)
 		expect.falsy(near.feature.fuse(PLAYER :: any, commonOf1, 0))
 	end)
 
+	t.test("the map's Pet Fuser is found and gets a Fuse Pets button", function()
+		local WorldEggs = require(server.platform.WorldEggs)
+		local root = Instance.new("Folder")
+		root.Parent = game:GetService("ServerStorage")
+		expect.equal(WorldEggs.fuser(root), nil)
+		local model = Instance.new("Model")
+		model:AddTag("PetFuser")
+		local part = Instance.new("Part")
+		part.Name = "Prompt"
+		part.Parent = model
+		model.Parent = root
+		expect.equal(WorldEggs.fuser(root), part)
+		WorldEggs.attachFuser(root)
+		local prompt = part:FindFirstChild("FusePrompt") :: ProximityPrompt
+		expect.truthy(prompt ~= nil)
+		expect.equal(prompt.ActionText, "Fuse Pets")
+		root:Destroy()
+	end)
+
 	t.test("the remotes go to the feature", function()
 		local env = setup()
 		local uid = Stats.addPet(env.data, commonOf1, 0)

@@ -247,7 +247,8 @@ local petting = Petting.new({
 		return eggSpots[index]
 	end,
 	fuserAt = function(): Vector3?
-		return nil -- the Pet Fuser totem comes with the map (Phase 7, step 3)
+		local part = WorldEggs.fuser()
+		return if part then part.Position else nil
 	end,
 	random = function(): number
 		return petRandom:NextNumber()
@@ -265,5 +266,9 @@ WorldEggs.attach(function(player: Player, index: number)
 end)
 for _, problem in WorldEggs.problems(Pets.default.eggCount()) do
 	warn(`[Eggs] {problem}`)
+end
+WorldEggs.attachFuser()
+if WorldEggs.fuser() == nil then
+	warn("[Eggs] the map has no Pet Fuser (tag PetFuser with a Prompt part): fusing is off")
 end
 print(`[Server] started ({#modules} modules)`)

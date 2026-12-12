@@ -118,6 +118,16 @@ Cada etapa só começa com autorização. Números provisórios em `Balance`.
   respeita a escolha de cada um).
 - Slots e Pet Luck: 1 e ×1 até os Upgrades da etapa 7.
 
+### Etapa 3 concluída (11/12/2026)
+- Totem **Pet Fuser** no gerador do mapa (`tools/mapbuild/blockout.luau`,
+  `P.fuser`, tag `PetFuser`, peça `Prompt`), espelhando o totem de Feedback, no
+  lado dos ovos. Validador 25/26 (a falha antiga e aceita do pedestal mais
+  distante). Backup do mapa anterior em
+  `brainrot-backups/mapa/2026-12-11_pre-pet-fuser`. Mapa salvo pelo usuário e
+  publicado na Dev Test.
+- Servidor: `WorldEggs.fuser` e o botão E "Fuse Pets" (o painel abre no
+  cliente, na etapa 4); a fusão passa a valer perto do totem.
+
 ## 2. Etapas (proposta)
 
 | Etapa | Entrega | O usuário confere |

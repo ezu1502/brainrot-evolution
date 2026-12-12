@@ -8,6 +8,14 @@
 	  WorldEggs.stands(root?) -> { { index, prompt } }   in Index order
 	  WorldEggs.problems(count, root?) -> { string }
 	  WorldEggs.attach(onOpen(player, index), root?)
+
+	The Pet Fuser (Phase 7): a model tagged "PetFuser" with a "Prompt" part.
+	It gets an E button "Fuse Pets"; using it opens the Fuser panel on that
+	player's screen (the client listens to the button itself), and the
+	server only checks the player is near when they fuse.
+
+	  WorldEggs.fuser(root?) -> BasePart?   the Fuser's Prompt part
+	  WorldEggs.attachFuser(root?)          puts its E button
 ]]
 
 local CollectionService = game:GetService("CollectionService")
@@ -79,6 +87,32 @@ function WorldEggs.attach(onOpen: (player: Player, index: number) -> (), root: I
 			onOpen(player, index)
 		end)
 	end
+end
+
+function WorldEggs.fuser(root: Instance?): BasePart?
+	local inside = root or workspace
+	for _, model in CollectionService:GetTagged("PetFuser") do
+		local prompt = model:FindFirstChild("Prompt", true)
+		if model:IsDescendantOf(inside) and prompt and prompt:IsA("BasePart") then
+			return prompt
+		end
+	end
+	return nil
+end
+
+function WorldEggs.attachFuser(root: Instance?)
+	local part = WorldEggs.fuser(root)
+	if part == nil then
+		return
+	end
+	local prompt = Instance.new("ProximityPrompt")
+	prompt.Name = "FusePrompt"
+	prompt.ActionText = Labels.pets.fuse
+	prompt.HoldDuration = 0
+	prompt.KeyboardKeyCode = Enum.KeyCode.E
+	prompt.MaxActivationDistance = WorldEggs.REACH
+	prompt.RequiresLineOfSight = false
+	prompt.Parent = part
 end
 
 return table.freeze(WorldEggs)
