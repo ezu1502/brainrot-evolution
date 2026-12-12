@@ -29,7 +29,33 @@ um commit, também autorizado. Os números são provisórios e ficam em
 - **Números provisórios** (bases e preços ligados ao que os Stages pagam, no
   mesmo formato dos Upgrades), fáceis de mudar.
 - **Sem atributos secundários** por ora; a tabela permite acrescentar depois.
+- **Etapa 0 aprovada (11/12/2026), quadro 19 do canvas.** Sobre cada pedestal,
+  só para o jogador: nome (único lugar onde aparece), base (`+N / click`) e
+  estado: EQUIPPED, OWNED (toque E), preço dourado (segure E) ou cinza (faltam
+  troféus); todos mostram o preço, já que se pode pular. Botão E nativo do
+  Roblox (ProximityPrompt): "Hold to Buy" (1 s) e "Equip". **Comprar já
+  equipa.** Faixa ao comprar: **"Unlocked <nome>!"** (ex.: "Unlocked Tung Tung
+  Sahur!") com `+N / click` embaixo.
 - Compra com Robux: Phase 9. Nomes: lista do usuário. Modelos 3D: fase posterior.
+
+### Etapa 1 concluída (11/12/2026)
+- Os dados são **seções** (`meta`, `stats`, e uma por coleção no futuro). Uma
+  mudança declara as seções que altera (`Stats.SECTIONS` = `{ "stats" }`, usado
+  por todos os recursos): só elas são copiadas e conferidas; escrever, trocar,
+  apagar ou criar outra seção **recusa a mudança inteira**. Sem declaração,
+  tudo é copiado e conferido, como antes (o jeito seguro para mudanças raras).
+- O cliente recebe os dados inteiros na primeira mensagem e a cada
+  sincronização, e depois **só as seções que mudaram** (`Shared/net/StateDelta`),
+  numeradas: uma fora de ordem não é aplicada e o cliente pede tudo de novo. O
+  servidor continua a única fonte dos dados.
+- O salvamento no DataStore não mudou; o formato salvo também não.
+- Medido no Studio (30 jogadores × 30 mudanças/s, `tests/Support/DataCostBench`):
+
+| Pets | Antes (CPU, envio por jogador) | Depois |
+|---|---|---|
+| 0 | 52 ms/s, 2,0 KB/s | 24 ms/s, 1,4 KB/s |
+| 100 | 1.929 ms/s, 70 KB/s | 32 ms/s, 1,4 KB/s |
+| 500 | não rodado (travaria o Studio) | 19 ms/s, 1,4 KB/s |
 
 ## 2. Etapas
 

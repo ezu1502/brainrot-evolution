@@ -324,6 +324,93 @@ return function(t)
 		expect.truthy(env.sessions.update(USER, addMarker("still works")))
 	end)
 
+	-- Sections (Phase 6): an update may declare the only sections it changes.
+
+	t.test("an update with sections copies only those; the others stay the same tables", function()
+		local env = setup()
+		env.sessions.open(USER)
+		local before = env.sessions.get(USER)
+		expect.truthy(env.sessions.update(USER, function(draft)
+			draft.stats.rebirths = 7
+		end, { "stats" }))
+		local after = env.sessions.get(USER)
+		expect.equal(after.stats.rebirths, 7)
+		expect.equal(before.stats.rebirths, 0)
+		expect.truthy(rawequal(after.meta, before.meta))
+		expect.falsy(rawequal(after.stats, before.stats))
+		expect.throws(function()
+			after.stats.rebirths = 100
+		end)
+		expect.throws(function()
+			after.newSection = {}
+		end)
+	end)
+
+	t.test("touching a section it did not declare refuses the whole update", function()
+		local env = setup()
+		env.sessions.open(USER)
+		local before = env.sessions.get(USER)
+		local mutators = {
+			function(draft) -- write inside it
+				draft.stats.rebirths = 5
+				draft.meta.sessionCount = 99
+			end,
+			function(draft) -- replace it
+				draft.stats.rebirths = 5
+				draft.meta = { createdAt = 1, sessionCount = 1 }
+			end,
+			function(draft) -- remove it
+				draft.stats.rebirths = 5
+				draft.meta = nil
+			end,
+			function(draft) -- add one
+				draft.stats.rebirths = 5
+				draft.pets = {}
+			end,
+		}
+		for _, mutator in mutators do
+			expect.throws(function()
+				env.sessions.update(USER, mutator, { "stats" })
+			end)
+			expect.truthy(rawequal(env.sessions.get(USER), before))
+		end
+		settle()
+		expect.equal(env.sessions.get(USER).stats.rebirths, 0)
+	end)
+
+	t.test("a declared section is still checked, and may be new", function()
+		local env = setup()
+		env.sessions.open(USER)
+		local before = env.sessions.get(USER)
+		expect.throws(function()
+			env.sessions.update(USER, function(draft)
+				draft.stats.power = "not a number"
+			end, { "stats" })
+		end)
+		expect.truthy(rawequal(env.sessions.get(USER), before))
+		expect.throws(function()
+			env.sessions.update(USER, function() end, { 1 } :: any)
+		end)
+		expect.truthy(env.sessions.update(USER, function(draft)
+			draft.pets = { first = 1 }
+		end, { "pets" }))
+		expect.equal(env.sessions.get(USER).pets.first, 1)
+	end)
+
+	t.test("outside references cannot reach a declared section", function()
+		local env = setup()
+		env.sessions.open(USER)
+		local mine = { 1 }
+		local kept = nil
+		env.sessions.update(USER, function(draft)
+			draft.stats.list = mine
+			kept = draft
+		end, { "stats" })
+		mine[1] = 2
+		kept.stats.list = { 3 }
+		expect.equal(env.sessions.get(USER).stats.list[1], 1)
+	end)
+
 	t.test("references kept by a caller cannot change stored data", function()
 		local env = setup()
 		env.sessions.open(USER)

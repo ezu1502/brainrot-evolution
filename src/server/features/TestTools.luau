@@ -38,7 +38,7 @@ local Upgrades = require(ReplicatedStorage.Shared.rules.Upgrades)
 
 export type Dependencies = {
 	read playerData: {
-		read update: (player: Player, mutator: (draft: any) -> ()) -> boolean,
+		read update: (player: Player, mutator: (draft: any) -> (), sections: { string }?) -> boolean,
 		read freeze: (player: Player) -> boolean,
 	},
 	read entitlements: {
@@ -97,7 +97,7 @@ function TestTools.new(dependencies: Dependencies)
 			dependencies.log(`[TestTools] {player.Name} has no data session yet`)
 			return false
 		end
-		if not dependencies.playerData.update(player, mutator) then
+		if not dependencies.playerData.update(player, mutator, Stats.SECTIONS) then
 			dependencies.log(`[TestTools] {player.Name}'s data cannot change right now`)
 			return false
 		end

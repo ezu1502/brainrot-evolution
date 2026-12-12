@@ -27,7 +27,7 @@ export type Dependencies = {
 	},
 	read playerData: {
 		read get: (player: Player) -> any,
-		read update: (player: Player, mutator: (draft: any) -> ()) -> boolean,
+		read update: (player: Player, mutator: (draft: any) -> (), sections: { string }?) -> boolean,
 	},
 	read blocked: ((player: Player) -> boolean)?,
 }
@@ -62,7 +62,7 @@ function Rebirth.new(dependencies: Dependencies)
 		if data == nil or not allowed(data) then
 			return false
 		end
-		return playerData.update(player, apply)
+		return playerData.update(player, apply, Stats.SECTIONS)
 	end
 
 	function feature.init()

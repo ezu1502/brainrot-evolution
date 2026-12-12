@@ -26,7 +26,7 @@ export type Dependencies = {
 		read on: (name: string, handler: (player: Player, ...any) -> ()) -> (),
 	},
 	read playerData: {
-		read update: (player: Player, mutator: (draft: any) -> ()) -> boolean,
+		read update: (player: Player, mutator: (draft: any) -> (), sections: { string }?) -> boolean,
 	},
 	read activePad: ((player: Player) -> number?)?,
 }
@@ -47,7 +47,7 @@ function Click.new(dependencies: Dependencies)
 		local pad = activePad(player)
 		return playerData.update(player, function(draft: any)
 			Stats.addClicks(draft, 1, pad)
-		end)
+		end, Stats.SECTIONS)
 	end
 
 	function feature.init()

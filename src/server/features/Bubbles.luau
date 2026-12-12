@@ -40,7 +40,7 @@ export type Dependencies = {
 		read send: (name: string, player: Player, payload: unknown) -> (),
 	},
 	read playerData: {
-		read update: (player: Player, mutator: (draft: any) -> ()) -> boolean,
+		read update: (player: Player, mutator: (draft: any) -> (), sections: { string }?) -> boolean,
 	},
 	read activePad: (player: Player) -> number?,
 	read players: () -> { Player },
@@ -133,7 +133,7 @@ function Bubbles.new(dependencies: Dependencies)
 		state.bubbles[id] = nil
 		return dependencies.playerData.update(player, function(draft: any)
 			Stats.addClicks(draft, bubble.multiplier, pad)
-		end)
+		end, Stats.SECTIONS)
 	end
 
 	function feature.init()

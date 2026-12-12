@@ -44,7 +44,7 @@ export type Dependencies = {
 	},
 	read playerData: {
 		read get: (player: Player) -> any,
-		read update: (player: Player, mutator: (draft: any) -> ()) -> boolean,
+		read update: (player: Player, mutator: (draft: any) -> (), sections: { string }?) -> boolean,
 	},
 	read pads: () -> { PadZone },
 	read players: () -> { Player },
@@ -123,7 +123,7 @@ function TrainingPads.new(dependencies: Dependencies)
 					-- Refused (not ready): lost, like any click.
 					dependencies.playerData.update(player, function(draft: any)
 						Stats.addClicks(draft, due, pad)
-					end)
+					end, Stats.SECTIONS)
 				end)
 			end
 		end

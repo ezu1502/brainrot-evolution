@@ -24,7 +24,7 @@ export type Schema = {
 	read VERSION: number,
 	read migrations: { [number]: (data: any) -> any },
 	read default: (now: number) -> any,
-	read validate: (data: unknown) -> string?,
+	read validate: (data: unknown, only: { string }?) -> string?,
 }
 
 export type Dependencies = {

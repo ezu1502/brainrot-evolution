@@ -5,7 +5,15 @@
 	in-memory store. PlayerDataService supplies the real Roblox services.
 
 	This module must not reference DataStoreService.
+
+	The client gets its state through StateDelta (Phase 6): the first message
+	and every requested sync carry the whole data; the others only the
+	sections that changed. The server's data stays the only truth.
 ]]
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local StateDelta = require(ReplicatedStorage.Shared.net.StateDelta)
 
 local Config = require(script.Parent.Config)
 local PlayerSessions = require(script.Parent.PlayerSessions)
@@ -94,6 +102,10 @@ function PlayerDataRuntime.new(environment: Environment)
 		log = environment.log,
 	})
 
+	-- One encoder per player; `fullNext` makes their next message whole.
+	local encoders: { [Player]: StateDelta.Encoder } = {}
+	local fullNext: { [Player]: boolean } = {}
+
 	-- Paces the PlayerState remote: status changes and explicit requests go out
 	-- at once, data-only changes are grouped (see StateSender).
 	stateSender = StateSender.new({
@@ -104,7 +116,14 @@ function PlayerDataRuntime.new(environment: Environment)
 			return sessions.view(player.UserId)
 		end,
 		send = function(player: Player, view: any)
-			environment.net.send("PlayerState", player, view)
+			local encoder = encoders[player]
+			if encoder == nil then
+				encoder = StateDelta.encoder()
+				encoders[player] = encoder
+			end
+			local full = fullNext[player] == true
+			fullNext[player] = nil
+			environment.net.send("PlayerState", player, encoder.encode(view, full))
 		end,
 	})
 
@@ -114,13 +133,17 @@ function PlayerDataRuntime.new(environment: Environment)
 		local problem = Config.validate(Config)
 		assert(problem == nil, `PlayerData config: {problem}`)
 
-		environment.net.on("RequestSync", function(player: Player)
+		-- A sync is always the whole state: the client may have missed or
+		-- doubted something, and this puts it back on the server's copy.
+		local function syncWhole(player: Player)
+			fullNext[player] = true
 			stateSender.sync(player)
-		end)
+		end
+		environment.net.on("RequestSync", syncWhole)
 		environment.net.on("RetryLoad", function(player: Player)
 			if not sessions.retry(player.UserId) then
 				-- Refused: make sure the client shows the real state.
-				stateSender.sync(player)
+				syncWhole(player)
 			end
 		end)
 	end
@@ -140,6 +163,8 @@ function PlayerDataRuntime.new(environment: Environment)
 		players.PlayerRemoving:Connect(function(player: Player)
 			-- First: nothing scheduled may reach a player who is gone.
 			stateSender.forget(player)
+			encoders[player] = nil
+			fullNext[player] = nil
 			sessions.close(player.UserId)
 		end)
 
@@ -161,9 +186,11 @@ function PlayerDataRuntime.new(environment: Environment)
 		return sessions.get(player.UserId)
 	end
 
-	-- The only way to change progress.
-	function runtime.update(player: Player, mutator: (draft: any) -> ()): boolean
-		return sessions.update(player.UserId, mutator)
+	-- The only way to change progress. `sections` (e.g. { "stats" }): only
+	-- those may change, and only they are copied and checked (see
+	-- PlayerSessions); without it, everything.
+	function runtime.update(player: Player, mutator: (draft: any) -> (), sections: { string }?): boolean
+		return sessions.update(player.UserId, mutator, sections)
 	end
 
 	-- Test tools only: nothing of this player's session is saved from now on.

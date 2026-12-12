@@ -55,6 +55,10 @@ type BigNum = BigNum.BigNum
 
 local Stats = {}
 
+-- The data sections Stats reads and writes. An update whose mutator only
+-- uses Stats passes this, so only `stats` is copied, checked and resent.
+Stats.SECTIONS = table.freeze({ "stats" })
+
 local CLICK_POWER = Balance.click.power
 assert(
 	type(CLICK_POWER) == "number" and CLICK_POWER > 0 and CLICK_POWER < math.huge,

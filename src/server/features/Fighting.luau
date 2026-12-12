@@ -129,7 +129,7 @@ export type Dependencies = {
 	},
 	read playerData: {
 		read get: (player: Player) -> any,
-		read update: (player: Player, mutator: (draft: any) -> ()) -> boolean,
+		read update: (player: Player, mutator: (draft: any) -> (), sections: { string }?) -> boolean,
 	},
 	read rooms: () -> { [number]: WorldStages.Room },
 	read players: () -> { Player },
@@ -327,7 +327,7 @@ function Fighting.new(dependencies: Dependencies)
 		-- the next clear.
 		dependencies.playerData.update(player, function(draft: any)
 			Stats.setHighestStageCleared(draft, stages.highestAfterClear(Stats.highestStageClearedOf(draft), stage))
-		end)
+		end, Stats.SECTIONS)
 		local nextStage = if dependencies.rooms()[stage + 1] then stage + 1 else nil
 		dependencies.net.send("StageCleared", player, {
 			stage = stage,
@@ -353,7 +353,7 @@ function Fighting.new(dependencies: Dependencies)
 			local amount = rewardFor(player, stages.rewardOf(room.index, pad.multiplier))
 			local paid = dependencies.playerData.update(player, function(draft: any)
 				Stats.addTrophies(draft, amount)
-			end)
+			end, Stats.SECTIONS)
 			if not paid then
 				return false -- data not ready: the pad works again in a moment
 			end
@@ -610,7 +610,7 @@ function Fighting.new(dependencies: Dependencies)
 			-- only when paid.
 			if dependencies.playerData.update(player, function(draft: any)
 				Stats.addTrophies(draft, amount)
-			end) then
+			end, Stats.SECTIONS) then
 				dependencies.net.send("BossDefeated", player, { stage = stage, amount = amount })
 			end
 		end

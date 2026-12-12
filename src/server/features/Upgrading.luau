@@ -28,7 +28,7 @@ export type Dependencies = {
 	},
 	read playerData: {
 		read get: (player: Player) -> any,
-		read update: (player: Player, mutator: (draft: any) -> ()) -> boolean,
+		read update: (player: Player, mutator: (draft: any) -> (), sections: { string }?) -> boolean,
 	},
 	read upgrades: Upgrades.Rules?,
 }
@@ -69,7 +69,7 @@ function Upgrading.new(dependencies: Dependencies)
 			assert(cost, "Upgrade not affordable")
 			Stats.setTrophies(draft, BigNum.sub(Stats.trophiesOf(draft), cost))
 			Stats.setUpgradeLevel(draft, id, Stats.upgradeLevelOf(draft, id) + 1)
-		end)
+		end, Stats.SECTIONS)
 	end
 
 	function feature.init()

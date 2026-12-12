@@ -182,11 +182,26 @@ return function(t)
 			end
 		end
 
+		-- The states the player's client ends up with, message by message: it
+		-- rebuilds the data like the real client (Shared.net.StateDelta). A
+		-- message that does not follow the one before fails the test.
 		function server_.statesFor(player)
+			local StateDelta = require(game:GetService("ReplicatedStorage").Shared.net.StateDelta)
 			local result = {}
+			local seq, data = nil, nil
 			for _, message in server_.sent do
 				if message.userId == player.UserId then
-					table.insert(result, message.payload)
+					local payload = message.payload
+					local ok, rebuilt, newSeq = StateDelta.decode(seq, data, payload)
+					assert(ok, `message {payload.seq} does not follow {tostring(seq)}`)
+					seq, data = newSeq, rebuilt
+					table.insert(result, {
+						status = payload.status,
+						reason = payload.reason,
+						retryIn = payload.retryIn,
+						data = data,
+						payload = payload,
+					})
 				end
 			end
 			return result
@@ -490,6 +505,29 @@ return function(t)
 		for _, state in game_.statesFor(two) do
 			expect.equal(state.data and state.data.marker, nil)
 		end
+	end)
+
+	t.test("a stats-only change sends only stats; a sync sends everything", function()
+		local game_ = setup()
+		local player = game_.players.add(11)
+		waitStatus(game_, player, "ready")
+		local count = #game_.statesFor(player)
+		game_.advance(1) -- past the grouping interval: sent at once
+		expect.truthy(game_.runtime.update(player, function(draft)
+			draft.stats.rebirths = 4
+		end, { "stats" }))
+		local states = game_.statesFor(player)
+		expect.equal(#states, count + 1)
+		local payload = states[#states].payload
+		expect.equal(payload.full, nil)
+		expect.truthy(payload.changed.stats ~= nil)
+		expect.equal(payload.changed.meta, nil)
+		expect.equal(states[#states].data.stats.rebirths, 4)
+		expect.equal(states[#states].data.meta.sessionCount, 1) -- kept from before
+		game_.client(player, "RequestSync")
+		local synced = game_.state(player)
+		expect.equal(synced.payload.full, true)
+		expect.equal(synced.data.stats.rebirths, 4)
 	end)
 
 	t.test("groups rapid changes and always delivers the last one", function()

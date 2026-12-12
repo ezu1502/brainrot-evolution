@@ -241,6 +241,10 @@ ainda encobrir um pouco).
   Create): feche a janela antes.
 - Testes de tempo: usar passos exatos em binário (1/64 s); loops longos precisam
   de `task.wait()`.
+- **Toda mudança de dados declara suas seções** (Phase 6): um recurso que só
+  usa `Stats` chama `playerData.update(player, mutator, Stats.SECTIONS)`. Uma
+  coleção nova (pets...) ganha uma seção própria no topo dos dados, e quem a
+  altera declara essa seção. Sem declaração tudo é copiado: correto, mas caro.
 
 ## 11. Referências
 

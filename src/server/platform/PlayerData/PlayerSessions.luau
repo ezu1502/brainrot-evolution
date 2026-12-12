@@ -23,6 +23,13 @@
 	Every store request of a player is serialized. Time and scheduling are
 	injected so that failure scenarios can be tested.
 
+	update(userId, mutator, sections?): with `sections` (e.g. { "stats" }),
+	only those sections are copied, given to the mutator and checked; every
+	other section is the stored (frozen) table itself, so writing to it fails
+	and the whole update is refused, and replacing or removing it is refused
+	too. Without `sections`, everything is copied and checked (the safe
+	default, for rare changes). Either way it is all or nothing.
+
 	freeze(userId): for test tools only. From then on the saves of that
 	player still refresh the lock (so the session stays "ready"), but never
 	write data: the stored record stays as it was before, and everything
@@ -44,7 +51,8 @@ export type Config = {
 
 export type Dependencies = {
 	store: SessionStore.SessionStore,
-	validate: (data: unknown) -> string?,
+	-- Checks the whole data, or only the sections listed.
+	validate: (data: unknown, only: { string }?) -> string?,
 	config: Config,
 	clock: () -> number, -- monotonic seconds
 	sleep: (seconds: number) -> (),
@@ -173,13 +181,7 @@ function PlayerSessions.new(dependencies: Dependencies)
 		sleep(delay * (1 + dependencies.random() * config.jitter))
 	end
 
-	-- Applies mutator to a copy and swaps it in only if everything succeeds.
-	local function apply(record: Record, mutator: (draft: any) -> ())
-		if record.updating then
-			error("update must not be called from inside a mutator", 0)
-		end
-		local draft = deepCopy(record.data)
-
+	local function runMutator(record: Record, mutator: (draft: any) -> (), draft: any)
 		record.updating = true
 		local thread = coroutine.create(mutator)
 		local ok, message = coroutine.resume(thread, draft)
@@ -192,13 +194,66 @@ function PlayerSessions.new(dependencies: Dependencies)
 			task.cancel(thread)
 			error("mutator must not yield", 0)
 		end
-		local problem = dependencies.validate(draft)
+	end
+
+	-- Applies mutator to a copy and swaps it in only if everything succeeds.
+	local function apply(record: Record, mutator: (draft: any) -> (), sections: { string }?)
+		if record.updating then
+			error("update must not be called from inside a mutator", 0)
+		end
+		if sections == nil then
+			local draft = deepCopy(record.data)
+			runMutator(record, mutator, draft)
+			local problem = dependencies.validate(draft)
+			if problem then
+				error(`mutator produced invalid data: {problem}`, 0)
+			end
+			-- Copied again so no outside reference can reach the stored table.
+			record.data = deepFreeze(deepCopy(draft))
+			return
+		end
+
+		-- Only the declared sections are copied; the others stay the stored,
+		-- frozen tables (a write to them raises inside the mutator).
+		local current = record.data
+		local allowed: { [string]: boolean } = {}
+		for _, name in sections do
+			if type(name) ~= "string" then
+				error("update: sections must be texts", 0)
+			end
+			allowed[name] = true
+		end
+		local draft = table.clone(current)
+		for name in allowed do
+			if current[name] ~= nil then
+				draft[name] = deepCopy(current[name])
+			end
+		end
+		runMutator(record, mutator, draft)
+
+		-- Nothing outside the declared sections may be replaced or removed.
+		for key, value in draft do
+			if not allowed[key] and not rawequal(value, current[key]) then
+				error(`mutator changed section {tostring(key)}, which it did not declare`, 0)
+			end
+		end
+		for key in current do
+			if not allowed[key] and draft[key] == nil then
+				error(`mutator removed section {tostring(key)}, which it did not declare`, 0)
+			end
+		end
+		local problem = dependencies.validate(draft, sections)
 		if problem then
 			error(`mutator produced invalid data: {problem}`, 0)
 		end
 
-		-- Copied again so no outside reference can reach the stored table.
-		record.data = deepFreeze(deepCopy(draft))
+		-- A new top level: the declared sections copied again (so no outside
+		-- reference reaches them) and frozen; the others shared as they were.
+		local stored = {}
+		for key, value in draft do
+			stored[key] = if allowed[key] then deepFreeze(deepCopy(value)) else value
+		end
+		record.data = table.freeze(stored)
 	end
 
 	local function loadRound(record: Record)
@@ -230,7 +285,8 @@ function PlayerSessions.new(dependencies: Dependencies)
 			end
 
 			if result.ok then
-				local applied, message = pcall(apply, record, dependencies.onLoaded)
+				-- Everything copied and checked (no sections): it runs once per load.
+				local applied, message = pcall(apply, record, dependencies.onLoaded, nil)
 				if not applied then
 					log(`onLoaded failed for {record.userId}: {message}`)
 				end
@@ -345,8 +401,9 @@ function PlayerSessions.new(dependencies: Dependencies)
 
 	-- The only way to change progress. All or nothing: returns false without
 	-- running mutator unless ready; raises, changing nothing, if mutator
-	-- errors, yields or produces invalid data.
-	function sessions.update(userId: number, mutator: (draft: any) -> ()): boolean
+	-- errors, yields, produces invalid data or touches a section it did not
+	-- declare (when `sections` is given).
+	function sessions.update(userId: number, mutator: (draft: any) -> (), sections: { string }?): boolean
 		local record = records[userId]
 		if not record or record.closing then
 			return false
@@ -355,7 +412,7 @@ function PlayerSessions.new(dependencies: Dependencies)
 		if record.status ~= "ready" then
 			return false
 		end
-		apply(record, mutator)
+		apply(record, mutator, sections)
 		notify(record)
 		return true
 	end

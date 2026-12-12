@@ -121,6 +121,25 @@ return function(t)
 		end)
 	end)
 
+	t.test("`only` checks just those sections, but always the top level", function()
+		local data = Schema.default(1)
+		data.stats.power = "not a number"
+		expect.equal(Schema.validate(data, { "meta" }), nil)
+		expect.equal(Schema.validate(data, { "stats" }), "stats.power is invalid")
+		expect.equal(Schema.validate(data), "stats.power is invalid")
+		local noMeta = Schema.default(1)
+		noMeta.meta = nil
+		expect.equal(Schema.validate(noMeta, { "stats" }), "meta is missing")
+		local numberKey = Schema.default(1)
+		numberKey[1] = {}
+		expect.truthy(Schema.validate(numberKey, { "stats" }) ~= nil)
+		-- A later section is checked for being storable.
+		local pets = Schema.default(1)
+		pets.pets = { list = { 1, nil, 3 } }
+		expect.truthy(Schema.validate(pets, { "pets" }) ~= nil)
+		expect.truthy(Schema.validate(pets) ~= nil)
+	end)
+
 	t.test("refuses malformed Upgrades", function()
 		for _, upgrades in { "none", { damage = -1 }, { damage = 1.5 }, { [1] = 2 } } do
 			local data = Schema.default(1)

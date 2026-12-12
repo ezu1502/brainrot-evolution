@@ -37,7 +37,7 @@ export type Dependencies = {
 		read send: (name: string, player: Player, payload: unknown) -> (),
 	},
 	read playerData: {
-		read update: (player: Player, mutator: (draft: any) -> ()) -> boolean,
+		read update: (player: Player, mutator: (draft: any) -> (), sections: { string }?) -> boolean,
 	},
 	read entitlements: {
 		read has: (player: Player, entitlement: string) -> boolean,
@@ -123,7 +123,7 @@ function AutoClick.new(dependencies: Dependencies)
 					local pad = activePad(player)
 					playerData.update(player, function(draft: any)
 						Stats.addClicks(draft, due, pad)
-					end)
+					end, Stats.SECTIONS)
 				end)
 			end
 		end

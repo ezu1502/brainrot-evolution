@@ -19,6 +19,12 @@
 	  stats.upgrades     the level of each Upgrade bought, by id (version 5);
 	                     an Upgrade never bought is missing (level 0). Kept
 	                     after a Rebirth.
+
+	The top level holds SECTIONS under text keys (tables like meta and stats;
+	a plain value counts as a section too). An update declares which sections
+	it may change (PlayerSessions), and the client is sent only the sections
+	that changed: keep what changes all the time (stats) apart from big
+	collections, each in its own section.
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -130,25 +136,19 @@ local function findUnstorable(value: unknown, path: string, depth: number): stri
 	return nil
 end
 
--- Returns nil when data is valid for VERSION, otherwise the reason.
-function Schema.validate(data: unknown): string?
-	if type(data) ~= "table" then
-		return "data is not a table"
-	end
-	local meta = (data :: any).meta
-	if type(meta) ~= "table" then
-		return "meta is missing"
-	end
+-- Each section's own rules. A section with no entry here (a later one,
+-- such as a collection) is only checked for being storable.
+local function validateMeta(meta: any): string?
 	if not isCount(meta.createdAt) then
 		return "meta.createdAt is invalid"
 	end
 	if not isCount(meta.sessionCount) then
 		return "meta.sessionCount is invalid"
 	end
-	local stats = (data :: any).stats
-	if type(stats) ~= "table" then
-		return "stats is missing"
-	end
+	return nil
+end
+
+local function validateStats(stats: any): string?
 	-- deserialize accepts only canonical, non-negative BigNum text.
 	if BigNum.deserialize(stats.power) == nil then
 		return "stats.power is invalid"
@@ -172,7 +172,79 @@ function Schema.validate(data: unknown): string?
 			return "stats.upgrades is invalid"
 		end
 	end
-	return findUnstorable(data, "data", 0)
+	return nil
+end
+
+local CHECKS: { [string]: (section: any) -> string? } = {
+	meta = validateMeta,
+	stats = validateStats,
+}
+
+-- The sections every profile has, in the order they are checked.
+Schema.REQUIRED = table.freeze({ "meta", "stats" })
+
+local function validateSection(name: string, section: any): string?
+	local check = CHECKS[name]
+	if check then
+		local problem = check(section)
+		if problem then
+			return problem
+		end
+	end
+	return findUnstorable(section, `data.{name}`, 1)
+end
+
+--[[
+	Returns nil when data is valid for VERSION, otherwise the reason.
+
+	The data is made of sections under text keys (meta, stats, and later the
+	collections). The shape of the top level is always checked (it
+	is cheap). `only`, when given, limits the deep checks to those sections:
+	PlayerSessions passes the sections an update was allowed to change, the
+	others being the very tables that were already checked and frozen.
+]]
+function Schema.validate(data: unknown, only: { string }?): string?
+	if type(data) ~= "table" then
+		return "data is not a table"
+	end
+	local source = data :: { [any]: any }
+	for _, name in Schema.REQUIRED do
+		if type(source[name]) ~= "table" then
+			return `{name} is missing`
+		end
+	end
+	for key in source do
+		if type(key) ~= "string" then
+			return `data has a key of type {type(key)}`
+		end
+	end
+	if only then
+		for _, name in only do
+			local section = source[name]
+			if section ~= nil then
+				local problem = validateSection(name, section)
+				if problem then
+					return problem
+				end
+			end
+		end
+		return nil
+	end
+	for _, name in Schema.REQUIRED do
+		local problem = validateSection(name, source[name])
+		if problem then
+			return problem
+		end
+	end
+	for name, section in source do
+		if not CHECKS[name] then
+			local problem = validateSection(name, section)
+			if problem then
+				return problem
+			end
+		end
+	end
+	return nil
 end
 
 return table.freeze(Schema)
