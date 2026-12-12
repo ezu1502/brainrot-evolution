@@ -48,6 +48,8 @@ local modules = {
 	-- Upgrades (Phase 5).
 	{ name = "UpgradesPanel", module = require(root:WaitForChild("ui"):WaitForChild("UpgradesPanel")) :: any },
 	{ name = "Upgrading", module = require(root:WaitForChild("features"):WaitForChild("Upgrading")) :: any },
+	-- Brainrots (Phase 6): the podiums' E buttons.
+	{ name = "Brainrotting", module = require(root:WaitForChild("features"):WaitForChild("Brainrotting")) :: any },
 	-- Cosmetic only: no other module reads the day/night state.
 	{ name = "DayNight", module = require(root:WaitForChild("world"):WaitForChild("DayNight")) :: any },
 }

@@ -92,6 +92,34 @@ return table.freeze({
 			globalMultiplier = table.freeze({ name = "Global Multiplier", description = "All the Power you gain", value = "x%s", short = true }),
 		}),
 	}),
+	-- The Brainrots (Phase 6): the E buttons, the podium panels and the
+	-- banner. `names` gives each Brainrot id its shown name (provisional
+	-- until the user's list); one with no entry shows its id.
+	brainrots = table.freeze({
+		buy = "Hold to Buy",
+		equip = "Equip",
+		equipped = "EQUIPPED",
+		owned = "OWNED",
+		perClick = "+%s / click",
+		unlocked = "Unlocked %s!",
+		names = table.freeze({
+			brainrot01 = "Brainrot 1",
+			brainrot02 = "Brainrot 2",
+			brainrot03 = "Brainrot 3",
+			brainrot04 = "Brainrot 4",
+			brainrot05 = "Brainrot 5",
+			brainrot06 = "Brainrot 6",
+			brainrot07 = "Brainrot 7",
+			brainrot08 = "Brainrot 8",
+			brainrot09 = "Brainrot 9",
+			brainrot10 = "Brainrot 10",
+			brainrot11 = "Brainrot 11",
+			brainrot12 = "Brainrot 12",
+			brainrot13 = "Brainrot 13",
+			brainrot14 = "Brainrot 14",
+			brainrot15 = "Brainrot 15",
+		}),
+	}),
 	teleport = table.freeze({
 		title = "TELEPORT",
 		stageCaption = "STAGE",

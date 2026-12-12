@@ -170,5 +170,7 @@ return table.freeze({
 		-- { worlds = { { id, destinations = { { id, kind, index } } } } }
 		-- every TELEPORT destination of the map, sent on joining.
 		"TeleportCatalog",
+		-- { id } the receiving player bought this Brainrot (and equipped it).
+		"BrainrotUnlocked",
 	}),
 })

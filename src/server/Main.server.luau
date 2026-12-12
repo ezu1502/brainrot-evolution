@@ -19,6 +19,9 @@ local TestTools = require(script.Parent.features.TestTools)
 local Teleporting = require(script.Parent.features.Teleporting)
 local Upgrading = require(script.Parent.features.Upgrading)
 local Walking = require(script.Parent.features.Walking)
+local Brainrotting = require(script.Parent.features.Brainrotting)
+local WorldBrainrots = require(script.Parent.platform.WorldBrainrots)
+local Brainrots = require(ReplicatedStorage.Shared.rules.Brainrots)
 local WorldStages = require(script.Parent.platform.WorldStages)
 local Balance = require(ReplicatedStorage.Shared.config.Balance)
 local Pads = require(ReplicatedStorage.Shared.rules.Pads)
@@ -186,5 +189,27 @@ for _, boss in Balance.stages.bosses do
 end
 for _, problem in WorldStages.problems(Balance.stages.enemies.max, nil, bossStages) do
 	warn(`[Stages] {problem}`)
+end
+
+-- The Brainrot podiums: their E buttons go to the server's Brainrotting.
+local podiumSpots: { [number]: Vector3 } = {}
+for _, podium in WorldBrainrots.podiums() do
+	podiumSpots[podium.index] = podium.prompt.Position
+end
+local brainrotting = Brainrotting.new({
+	net = Net,
+	playerData = PlayerDataService,
+	positionOf = WorldPads.positionOf,
+	podiumAt = function(index: number): Vector3?
+		return podiumSpots[index]
+	end,
+})
+WorldBrainrots.attach(function(player: Player, index: number)
+	brainrotting.buy(player, index)
+end, function(player: Player, index: number)
+	brainrotting.equip(player, index)
+end)
+for _, problem in WorldBrainrots.problems(Brainrots.default.count()) do
+	warn(`[Brainrots] {problem}`)
 end
 print(`[Server] started ({#modules} modules)`)

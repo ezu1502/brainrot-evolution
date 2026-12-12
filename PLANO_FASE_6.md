@@ -68,6 +68,21 @@ um commit, também autorizado. Os números são provisórios e ficam em
   6,5 mil, 16 mil, 40 mil, 100 mil, 250 mil e 600 mil; preços de 16 (Stage 2) a
   87 milhões (Stage 35), cerca de 3× o anterior.
 
+### Etapa 3 concluída (11/12/2026)
+- `server/platform/WorldBrainrots`: lê os pedestais (`BrainrotPodium`, `Index`,
+  peça `Prompt`) e põe em cada um dois botões E do Roblox: `BuyPrompt`
+  ("Hold to Buy", segurar 1 s) e `EquipPrompt` ("Equip", toque). Avisa no
+  início se um pedestal não bate com a tabela.
+- `server/features/Brainrotting`: o servidor confere tudo de novo. Comprar:
+  o Brainrot existe, não é seu, você está perto daquele pedestal (16 studs) e
+  tem os troféus; desconta, marca como seu e **já equipa**, e avisa o cliente
+  (`BrainrotUnlocked`). Equipar: é seu, não está equipado, está perto.
+- O Roblox mostra só um botão por tecla no mesmo lugar (no primeiro teste só
+  aparecia "Equip"). Por isso o cliente (`client/features/Brainrotting`)
+  liga, só para si, o botão que serve: "Hold to Buy" (com nome e preço) se não
+  é seu, "Equip" se é seu e não está equipado, nenhum no equipado. O servidor
+  decide de qualquer jeito.
+
 ## 2. Etapas
 
 | Etapa | Entrega | O usuário confere |
