@@ -259,15 +259,14 @@ local petting = Petting.new({
 	nameOf = function(player: Player): string
 		return player.DisplayName
 	end,
+	entitlements = Entitlements,
+	onHeartbeat = onHeartbeat,
+	onPlayerLeft = onPlayerLeft,
 })
 petting.init()
-WorldEggs.attach(function(player: Player, index: number)
-	petting.openEgg(player, index)
-end)
 for _, problem in WorldEggs.problems(Pets.default.eggCount()) do
 	warn(`[Eggs] {problem}`)
 end
-WorldEggs.attachFuser()
 if WorldEggs.fuser() == nil then
 	warn("[Eggs] the map has no Pet Fuser (tag PetFuser with a Prompt part): fusing is off")
 end

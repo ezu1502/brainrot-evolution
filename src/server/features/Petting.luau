@@ -3,12 +3,20 @@
 	Pets on the server (Phase 7). The client only asks; the server checks
 	everything and decides, each action all or nothing:
 
-	  openEgg(player, index)  at egg stand N (Hold to Open): near it, enough
-	                          Trophies, room in the inventory. Takes the price,
-	                          draws a pet with the player's Pet Luck
-	                          (shared/rules/Draw), adds it and equips it if a
-	                          slot is free. Tells the client (PetHatched) and,
-	                          for Mythic and Secret, announces it (LuckyRoll).
+	  openEgg(player, index, count)  at egg stand N (the egg popup's Open 1,
+	                          3 or 10: Balance.pets.opens): near it, Trophies
+	                          for all, room for all. Takes the prices, draws
+	                          each pet with the player's Pet Luck
+	                          (shared/rules/Draw), adds them, equips into free
+	                          slots. Tells the client (PetHatched, all the pets
+	                          of the press) and announces Mythic and Secret
+	                          (LuckyRoll).
+	  setAutoHatch(player, index)  Auto Hatch (paid: entitlement "autoHatch"):
+	                          opens one egg of stand `index` every
+	                          autoHatchEvery seconds while near it and able
+	                          to; 0 turns it off. It turns itself off when an
+	                          egg cannot be opened, and is off on every join
+	                          (AutoHatchState tells the client).
 	  equip(player, uid)      a free slot is needed
 	  unequip(player, uid)
 	  equipBest(player)       the strongest pets in every slot
@@ -31,6 +39,8 @@
 	  random      () -> number in [0, 1)
 	  players     () -> { Player }
 	  nameOf      (player) -> string    shown in announcements
+	  entitlements { has(player, name) -> boolean }
+	  onHeartbeat (callback(dt)) / onPlayerLeft (callback(player))
 	  rules       Pets rules (optional)
 ]]
 
@@ -40,6 +50,7 @@ local BigNum = require(ReplicatedStorage.Shared.core.BigNum)
 local Draw = require(ReplicatedStorage.Shared.rules.Draw)
 local Pets = require(ReplicatedStorage.Shared.rules.Pets)
 local Stats = require(ReplicatedStorage.Shared.rules.Stats)
+local Balance = require(ReplicatedStorage.Shared.config.Balance)
 
 export type Dependencies = {
 	read net: {
@@ -56,6 +67,9 @@ export type Dependencies = {
 	read random: () -> number,
 	read players: () -> { Player },
 	read nameOf: (player: Player) -> string,
+	read entitlements: { read has: (player: Player, entitlement: string) -> boolean },
+	read onHeartbeat: (callback: (dt: number) -> ()) -> (),
+	read onPlayerLeft: (callback: (player: Player) -> ()) -> (),
 	read rules: Pets.Rules?,
 }
 
@@ -104,35 +118,86 @@ function Petting.new(dependencies: Dependencies)
 
 	local feature = {}
 
-	function feature.openEgg(player: Player, index: number): boolean
+	local function allowedCount(count: unknown): boolean
+		return type(count) == "number" and table.find(Balance.pets.opens, count) ~= nil
+	end
+
+	function feature.openEgg(player: Player, index: number, count: number?): boolean
+		local amount = count or 1
 		local egg = if type(index) == "number" then rules.eggAt(index) else nil
-		if egg == nil or not near(player, dependencies.eggAt(index)) then
+		if egg == nil or not allowedCount(amount) or not near(player, dependencies.eggAt(index)) then
 			return false
 		end
 		local data = playerData.get(player)
-		local price = rules.eggPrice(egg)
-		if data == nil or BigNum.lt(Stats.trophiesOf(data), price) or Stats.petCount(data) >= rules.inventory() then
+		local price = BigNum.mul(rules.eggPrice(egg), BigNum.fromNumber(amount))
+		if data == nil or BigNum.lt(Stats.trophiesOf(data), price) or Stats.petCount(data) + amount > rules.inventory() then
 			return false
 		end
 		local chances = Draw.chances(rules.eggEntries(egg), Stats.petLuckOf(data))
-		local species = Draw.pick(chances, dependencies.random())
-		local uid: string? = nil
+		local drawn: { string } = {}
+		for _ = 1, amount do
+			table.insert(drawn, Draw.pick(chances, dependencies.random()))
+		end
+		local made: { { uid: string, species: string, tier: number, rarity: string } } = {}
 		local done = playerData.update(player, function(draft: any)
+			table.clear(made)
 			assert(BigNum.gte(Stats.trophiesOf(draft), price), "not enough Trophies")
-			assert(Stats.petCount(draft) < rules.inventory(), "inventory full")
+			assert(Stats.petCount(draft) + amount <= rules.inventory(), "inventory full")
 			Stats.setTrophies(draft, BigNum.sub(Stats.trophiesOf(draft), price))
-			uid = Stats.addPet(draft, species, 0)
-			if #Stats.equippedPetsOf(draft) < Stats.petSlotsOf(draft) then
-				Stats.equipPet(draft, uid :: string)
+			for _, species in drawn do
+				local uid = Stats.addPet(draft, species, 0)
+				if #Stats.equippedPetsOf(draft) < Stats.petSlotsOf(draft) then
+					Stats.equipPet(draft, uid)
+				end
+				table.insert(made, { uid = uid, species = species, tier = 0, rarity = rules.species(species).rarity })
 			end
 		end, Stats.PET_AND_STATS_SECTIONS)
 		if not done then
 			return false
 		end
-		local rarity = rules.species(species).rarity
-		dependencies.net.send("PetHatched", player, { uid = uid, species = species, tier = 0, rarity = rarity, egg = egg })
-		announce(player, rarity, species)
+		dependencies.net.send("PetHatched", player, { egg = egg, pets = made })
+		for _, pet in made do
+			announce(player, pet.rarity, pet.species)
+		end
 		return true
+	end
+
+	-- Auto Hatch: the stand each player is hatching at (none: off).
+	local autoHatch: { [Player]: number } = {}
+
+	local function sendAutoHatch(player: Player)
+		dependencies.net.send("AutoHatchState", player, { index = autoHatch[player] })
+	end
+
+	function feature.setAutoHatch(player: Player, index: number): boolean
+		if index == 0 then
+			autoHatch[player] = nil
+			sendAutoHatch(player)
+			return true
+		end
+		if not dependencies.entitlements.has(player, "autoHatch") then
+			return false
+		end
+		if type(index) ~= "number" or rules.eggAt(index) == nil or not near(player, dependencies.eggAt(index)) then
+			return false
+		end
+		autoHatch[player] = index
+		sendAutoHatch(player)
+		return true
+	end
+
+	function feature.autoHatchOf(player: Player): number?
+		return autoHatch[player]
+	end
+
+	-- One egg for everyone hatching; those who cannot open one stop.
+	function feature.autoHatchTick()
+		for player, index in autoHatch do
+			if not feature.openEgg(player, index, 1) then
+				autoHatch[player] = nil
+				sendAutoHatch(player)
+			end
+		end
 	end
 
 	function feature.equip(player: Player, uid: string): boolean
@@ -262,6 +327,23 @@ function Petting.new(dependencies: Dependencies)
 	end
 
 	function feature.init()
+		dependencies.net.on("OpenEgg", function(player: Player, index: number, count: number)
+			feature.openEgg(player, index, count)
+		end)
+		dependencies.net.on("SetAutoHatch", function(player: Player, index: number)
+			feature.setAutoHatch(player, index)
+		end)
+		local waited = 0
+		dependencies.onHeartbeat(function(dt: number)
+			waited += dt
+			if waited >= Balance.pets.autoHatchEvery then
+				waited = 0
+				feature.autoHatchTick()
+			end
+		end)
+		dependencies.onPlayerLeft(function(player: Player)
+			autoHatch[player] = nil
+		end)
 		dependencies.net.on("PetEquip", function(player: Player, uid: string)
 			feature.equip(player, uid)
 		end)

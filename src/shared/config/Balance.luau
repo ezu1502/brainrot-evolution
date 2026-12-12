@@ -136,6 +136,9 @@
 	  eggs        in the order of the egg stands (row N = EggStand Index N):
 	              id, price (what Stage `price`'s Return Pad pays) and the
 	              pets it gives with their base chance in % (adding up to 100)
+	  opens       how many eggs one press opens (Open 1, 3, 10); each costs
+	              the egg's price (a discount for 3 and 10 may come later)
+	  autoHatchEvery  seconds between eggs with Auto Hatch (paid)
 	  A sold pet gives back its egg's price x its rarity's sellFactor, x5
 	  for a Requiem and x25 for a Galaxy (what it was made of).
 	PROVISIONAL numbers.
@@ -255,6 +258,8 @@ return table.freeze({
 	pets = table.freeze({
 		combine = "sum",
 		inventory = 100,
+		opens = table.freeze({ 1, 3, 10 }),
+		autoHatchEvery = 1.5,
 		fuse = 5,
 		tiers = table.freeze({
 			table.freeze({ id = "normal", factor = 1 }),

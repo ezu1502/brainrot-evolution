@@ -26,6 +26,7 @@ local FREE_FOR_TESTING: { [string]: boolean } = {
 	returnPad2x = true, -- the Return Pad that pays 2x
 	returnPad10x = true, -- the Return Pad that pays 10x
 	testTools = true, -- set Power or Rebirths for a session (never saved)
+	autoHatch = true, -- eggs opened one after another (Phase 7)
 }
 
 local Entitlements = {}

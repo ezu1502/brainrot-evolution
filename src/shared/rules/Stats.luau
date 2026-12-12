@@ -41,7 +41,8 @@
 	  Stats.petCount(data) / Stats.equippedPetsOf(data) -> { uid }
 	  Stats.petSlotsOf(data)           how many can be equipped
 	  Stats.petMultiplierOf(data, uid) / Stats.petsMultiplierOf(data)
-	  Stats.addPet(data, species, tier) -> uid
+	  Stats.addPet(data, species, tier) -> uid   (marks the species seen)
+	  Stats.hasSeenPet(data, species)  had it at least once
 	  Stats.removePet(data, uid)       also unequips it
 	  Stats.equipPet(data, uid) / Stats.unequipPet(data, uid)
 	  Stats.petLuckOf(data)            Luck for eggs (1 without the Upgrade)
@@ -213,7 +214,15 @@ function Stats.addPet(data: any, species: string, tier: number): string
 	local uid = tostring(pets.next)
 	pets.next += 1
 	pets.owned[uid] = { s = species, t = tier }
+	if type(pets.seen) == "table" then
+		pets.seen[species] = true
+	end
 	return uid
+end
+
+function Stats.hasSeenPet(data: any, species: string): boolean
+	local pets = petsSection(data)
+	return pets ~= nil and type(pets.seen) == "table" and pets.seen[species] == true
 end
 
 function Stats.removePet(data: any, uid: string)

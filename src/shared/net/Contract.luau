@@ -139,6 +139,23 @@ local toServer: { [string]: Inbound } = {
 	PetEquipBest = { burst = 2, perSecond = 1, validate = noArguments },
 	PetSell = { burst = 8, perSecond = 6, validate = onePetUid },
 	PetFuse = { burst = 3, perSecond = 2, validate = oneFusion },
+	-- An egg stand's index and how many to open (the server checks both).
+	OpenEgg = { burst = 4, perSecond = 2, validate = function(...: unknown): boolean
+		if select("#", ...) ~= 2 then
+			return false
+		end
+		local index, count = ...
+		return type(index) == "number" and index >= 1 and index <= 50 and index % 1 == 0
+			and type(count) == "number" and count >= 1 and count <= 100 and count % 1 == 0
+	end },
+	-- Auto Hatch at an egg stand's index; 0 turns it off.
+	SetAutoHatch = { burst = 4, perSecond = 2, validate = function(...: unknown): boolean
+		if select("#", ...) ~= 1 then
+			return false
+		end
+		local index = ...
+		return type(index) == "number" and index >= 0 and index <= 50 and index % 1 == 0
+	end },
 }
 
 for name, definition in toServer do
@@ -202,8 +219,12 @@ return table.freeze({
 		"TeleportCatalog",
 		-- { id } the receiving player bought this Brainrot (and equipped it).
 		"BrainrotUnlocked",
-		-- { uid, species, tier, rarity, egg } a pet the receiving player hatched.
+		-- { egg, pets = { { uid, species, tier, rarity } } } the pets one press
+		-- of the receiving player's egg popup gave (1, 3 or 10).
 		"PetHatched",
+		-- { index? } the egg stand the receiving player's Auto Hatch works at
+		-- (nil: off).
+		"AutoHatchState",
 		-- { uid, species, tier } the pet the receiving player's fusion made.
 		"PetFused",
 		-- { name, kind, rarity, item? } someone in the server got a Mythic or

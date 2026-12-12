@@ -72,7 +72,7 @@ return function(t)
 		local names = {}
 		for name, definition in Contract.toServer do
 			table.insert(names, name)
-			if name == "SetAutoClick" or name == "CollectBubble" or name == "Strike" or name == "DeathChoice" or name == "Teleport" or name == "BuyUpgrade" or name == "PetEquip" or name == "PetUnequip" or name == "PetSell" or name == "PetFuse" then
+			if name == "SetAutoClick" or name == "CollectBubble" or name == "Strike" or name == "DeathChoice" or name == "Teleport" or name == "BuyUpgrade" or name == "PetEquip" or name == "PetUnequip" or name == "PetSell" or name == "PetFuse" or name == "OpenEgg" or name == "SetAutoHatch" then
 				continue -- checked below
 			end
 			expect.truthy(definition.validate())
@@ -80,7 +80,7 @@ return function(t)
 			expect.falsy(definition.validate({ status = "ready" }))
 		end
 		table.sort(names)
-		expect.equal(table.concat(names, ","), "BuyUpgrade,Click,CollectBubble,DeathChoice,PetEquip,PetEquipBest,PetFuse,PetSell,PetUnequip,Rebirth,RequestSync,RetryLoad,SetAutoClick,Strike,Teleport")
+		expect.equal(table.concat(names, ","), "BuyUpgrade,Click,CollectBubble,DeathChoice,OpenEgg,PetEquip,PetEquipBest,PetFuse,PetSell,PetUnequip,Rebirth,RequestSync,RetryLoad,SetAutoClick,SetAutoHatch,Strike,Teleport")
 	end)
 
 	t.test("DeathChoice takes exactly one known choice", function()

@@ -149,6 +149,17 @@ return function(t)
 			nameOf = function(player)
 				return player.DisplayName
 			end,
+			entitlements = {
+				has = function(_player, name)
+					return name == "autoHatch" and not options.noAutoHatch
+				end,
+			},
+			onHeartbeat = function(callback)
+				env.heartbeat = callback
+			end,
+			onPlayerLeft = function(callback)
+				env.left = callback
+			end,
 		})
 		env.feature.init()
 		return env
@@ -174,8 +185,11 @@ return function(t)
 		expect.truthy(BigNum.eq(Stats.trophiesOf(env.data), N(3)))
 		expect.equal(Stats.petCount(env.data), 1)
 		local hatched = sentTo(env, "PetHatched", PLAYER)[1]
-		expect.equal(hatched.species, commonOf1) -- roll 0: the first entry
-		expect.equal(Stats.equippedPetsOf(env.data)[1], hatched.uid)
+		expect.equal(hatched.egg, egg1)
+		expect.equal(#hatched.pets, 1)
+		expect.equal(hatched.pets[1].species, commonOf1) -- roll 0: the first entry
+		expect.equal(Stats.equippedPetsOf(env.data)[1], hatched.pets[1].uid)
+		expect.truthy(Stats.hasSeenPet(env.data, commonOf1))
 		expect.equal(env.sections[1], "pets,stats")
 		-- Not a Mythic: nobody is told.
 		expect.equal(#sentTo(env, "LuckyRoll", OTHER), 0)
@@ -294,7 +308,68 @@ return function(t)
 		expect.falsy(near.feature.fuse(PLAYER :: any, commonOf1, 0))
 	end)
 
-	t.test("the map's Pet Fuser is found and gets a Fuse Pets button", function()
+	t.test("Open 3 and Open 10 charge and give that many; other counts are refused", function()
+		local price = rules.eggPrice(egg1)
+		local env = setup(BigNum.mul(price, N(13)))
+		expect.truthy(env.feature.openEgg(PLAYER :: any, 1, 3))
+		expect.equal(Stats.petCount(env.data), 3)
+		expect.truthy(env.feature.openEgg(PLAYER :: any, 1, 10))
+		expect.equal(Stats.petCount(env.data), 13)
+		expect.truthy(BigNum.isZero(Stats.trophiesOf(env.data)))
+		expect.equal(#sentTo(env, "PetHatched", PLAYER)[2].pets, 10)
+		Stats.setTrophies(env.data, BigNum.new(1, 30))
+		expect.falsy(env.feature.openEgg(PLAYER :: any, 1, 2))
+		-- Room for all or none.
+		for _ = Stats.petCount(env.data) + 1, rules.inventory() - 2 do
+			Stats.addPet(env.data, commonOf1, 0)
+		end
+		expect.falsy(env.feature.openEgg(PLAYER :: any, 1, 3))
+		expect.truthy(env.feature.openEgg(PLAYER :: any, 1, 1))
+	end)
+
+	t.test("a sold pet stays seen", function()
+		local env = setup()
+		local uid = Stats.addPet(env.data, commonOf1, 0)
+		env.feature.sell(PLAYER :: any, uid)
+		expect.truthy(Stats.hasSeenPet(env.data, commonOf1))
+		expect.falsy(Stats.hasSeenPet(env.data, rules.eggEntries(egg1)[2].id))
+	end)
+
+	t.test("Auto Hatch opens one egg per beat near the stand, and stops when it cannot", function()
+		local price = rules.eggPrice(egg1)
+		local env = setup(BigNum.mul(price, N(2)))
+		expect.truthy(env.feature.setAutoHatch(PLAYER :: any, 1))
+		expect.equal(sentTo(env, "AutoHatchState", PLAYER)[1].index, 1)
+		env.heartbeat(Balance.pets.autoHatchEvery)
+		env.heartbeat(Balance.pets.autoHatchEvery)
+		expect.equal(Stats.petCount(env.data), 2)
+		env.heartbeat(Balance.pets.autoHatchEvery) -- no Trophies left: stops
+		expect.equal(env.feature.autoHatchOf(PLAYER :: any), nil)
+		local states = sentTo(env, "AutoHatchState", PLAYER)
+		expect.equal(states[#states].index, nil)
+	end)
+
+	t.test("Auto Hatch: paid, near the stand, off with 0 and when leaving", function()
+		local env = setup(BigNum.new(1, 30), { noAutoHatch = true })
+		expect.falsy(env.feature.setAutoHatch(PLAYER :: any, 1))
+		local paid = setup(BigNum.new(1, 30))
+		paid.position = Vector3.new(500, 0, 0)
+		expect.falsy(paid.feature.setAutoHatch(PLAYER :: any, 1))
+		paid.position = Vector3.new(20, 0, 0)
+		expect.truthy(paid.feature.setAutoHatch(PLAYER :: any, 1))
+		expect.truthy(paid.feature.setAutoHatch(PLAYER :: any, 0))
+		expect.equal(paid.feature.autoHatchOf(PLAYER :: any), nil)
+		paid.feature.setAutoHatch(PLAYER :: any, 1)
+		paid.left(PLAYER)
+		expect.equal(paid.feature.autoHatchOf(PLAYER :: any), nil)
+		-- Walking away stops it at the next beat.
+		paid.feature.setAutoHatch(PLAYER :: any, 1)
+		paid.position = Vector3.new(500, 0, 0)
+		paid.heartbeat(Balance.pets.autoHatchEvery)
+		expect.equal(paid.feature.autoHatchOf(PLAYER :: any), nil)
+	end)
+
+	t.test("the map's Pet Fuser is found", function()
 		local WorldEggs = require(server.platform.WorldEggs)
 		local root = Instance.new("Folder")
 		root.Parent = game:GetService("ServerStorage")
@@ -306,15 +381,19 @@ return function(t)
 		part.Parent = model
 		model.Parent = root
 		expect.equal(WorldEggs.fuser(root), part)
-		WorldEggs.attachFuser(root)
-		local prompt = part:FindFirstChild("FusePrompt") :: ProximityPrompt
-		expect.truthy(prompt ~= nil)
-		expect.equal(prompt.ActionText, "Fuse Pets")
 		root:Destroy()
 	end)
 
 	t.test("the remotes go to the feature", function()
-		local env = setup()
+		local env = setup(BigNum.new(1, 30))
+		env.handlers.OpenEgg(PLAYER, 1, 3)
+		expect.equal(Stats.petCount(env.data), 3)
+		env.handlers.SetAutoHatch(PLAYER, 1)
+		expect.equal(env.feature.autoHatchOf(PLAYER :: any), 1)
+		env.handlers.SetAutoHatch(PLAYER, 0)
+		for uid in table.clone(Stats.petsOf(env.data)) do
+			Stats.removePet(env.data, uid)
+		end
 		local uid = Stats.addPet(env.data, commonOf1, 0)
 		env.handlers.PetEquip(PLAYER, uid)
 		expect.equal(Stats.equippedPetsOf(env.data)[1], uid)

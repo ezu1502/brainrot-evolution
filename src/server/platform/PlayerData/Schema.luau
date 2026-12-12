@@ -6,7 +6,7 @@
 	turns data of that version into the next one. Never edit a migration that
 	has already run against real players.
 
-	Version 7 (phase 7):
+	Version 8 (phase 7):
 	  meta.createdAt     Unix time the profile was created
 	  meta.sessionCount  sessions opened so far
 	  stats.power        the player's Power, a BigNum in its serialized text
@@ -24,7 +24,9 @@
 	                     click's base is 1) (version 6). Kept after a Rebirth.
 	  pets               a section of its own (version 7): { owned = { [uid] =
 	                     { s = species, t = tier } }, equipped = { uid },
-	                     next = the next uid number }. Kept after a Rebirth.
+	                     next = the next uid number, seen = { [species] =
+	                     true } (version 8: every pet ever had, so eggs show
+	                     the others censored) }. Kept after a Rebirth.
 	  settings           the player's choices (version 7): { announcements =
 	                     whether to see other players' big rolls }.
 
@@ -41,7 +43,7 @@ local BigNum = require(ReplicatedStorage.Shared.core.BigNum)
 
 local Schema = {}
 
-Schema.VERSION = 7
+Schema.VERSION = 8
 
 local ZERO_TEXT = BigNum.serialize(BigNum.ZERO)
 
@@ -92,6 +94,17 @@ Schema.migrations = {
 		data.settings = { announcements = true }
 		return data
 	end,
+	-- 7 -> 8: the pets ever had, starting with the ones owned now.
+	[7] = function(data: any): any
+		assert(type(data.pets) == "table", "version 7 data has no pets")
+		assert(data.pets.seen == nil, "version 7 data already has seen pets")
+		local seen = {}
+		for _, pet in data.pets.owned do
+			seen[pet.s] = true
+		end
+		data.pets.seen = seen
+		return data
+	end,
 } :: { [number]: (data: any) -> any }
 
 -- Only for a player confirmed to have no save.
@@ -109,7 +122,7 @@ function Schema.default(now: number): any
 			upgrades = {},
 			brainrots = { owned = {} },
 		},
-		pets = { owned = {}, equipped = {}, next = 1 },
+		pets = { owned = {}, equipped = {}, next = 1, seen = {} },
 		settings = { announcements = true },
 	}
 end
@@ -222,6 +235,14 @@ local function validatePets(pets: any): string?
 	for uid, pet in pets.owned do
 		if type(uid) ~= "string" or type(pet) ~= "table" or type(pet.s) ~= "string" or not isCount(pet.t) then
 			return "pets.owned is invalid"
+		end
+	end
+	if type(pets.seen) ~= "table" then
+		return "pets.seen is missing"
+	end
+	for species, flag in pets.seen do
+		if type(species) ~= "string" or flag ~= true then
+			return "pets.seen is invalid"
 		end
 	end
 	local seen: { [string]: boolean } = {}

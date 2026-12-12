@@ -128,6 +128,32 @@ Cada etapa só começa com autorização. Números provisórios em `Balance`.
 - Servidor: `WorldEggs.fuser` e o botão E "Fuse Pets" (o painel abre no
   cliente, na etapa 4); a fusão passa a valer perto do totem.
 
+### Mudanças pedidas para a etapa 4 (11/12/2026)
+- **Pet Fuser sem botão E:** chegando perto do totem, o painel do Fuser abre
+  sozinho (mesmo estilo dos painéis de pets e títulos); afastando, fecha. O
+  botão "Fuse Pets" sai.
+- **Ovos:** perto de um expositor aparece um **popup pequeno**, que não cobre
+  a tela, com os pets do ovo e as raridades; os pets que o jogador **ainda não
+  tirou ficam censurados** ("???", sem spoiler). Botões **Open 1, Open 3 e Open
+  10** (no lugar do "Hold to Open"); **Auto Hatch** é uma opção paga.
+- Respostas (12/12/2026): o popup **mostra a chance em %** de cada pet (sem o
+  Secret); **Auto Hatch funciona como o OP Auto** (de verdade, grátis só na Dev
+  Test até a Phase 9; fora dela, preço em Robux e sem ação); **Open 3 e Open
+  10** cobram 3× e 10× de uma vez, exigem espaço para todos e a abertura mostra
+  os pets juntos numa grade.
+- **Para depois (documentado):** talvez um pequeno desconto no Open 3 e no
+  Open 10, para sair proporcionalmente mais barato. Decidir na fase de números.
+- Para censurar os pets ainda não tirados, os dados guardam os pets que o
+  jogador já teve (`pets.seen`); um pet vendido continua revelado.
+
+### Etapa 4a pronta (12/12/2026): servidor
+- Dados v8: `pets.seen` (todo pet já tido; a migração marca os que o jogador
+  tem). Abrir 1, 3 ou 10 ovos (`OpenEgg`, `Balance.pets.opens`): preço × N,
+  espaço para todos, `PetHatched` com a lista. Auto Hatch (`SetAutoHatch`,
+  direito `autoHatch`, grátis só na Dev Test): um ovo a cada
+  `autoHatchEvery` (1,5 s) perto do expositor; para sozinho se não conseguir
+  abrir, ao sair do jogo ou com 0. Saíram os botões E dos ovos e do Fuser.
+
 ## 2. Etapas (proposta)
 
 | Etapa | Entrega | O usuário confere |
