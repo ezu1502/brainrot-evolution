@@ -17,7 +17,8 @@ para um commit local, autorizado um a um; push só com autorização explícita.
 | 4: estágios e combate | Concluída em 10/12/2026 (tag `phase-4-completed`; 452 de 452). Plano e decisões em [PLANO_FASE_4.md](PLANO_FASE_4.md) |
 | 5: economia de troféus (Upgrades) | Concluída em 11/12/2026 (tag `phase-5-completed`; 499 de 499). Plano, decisões e números provisórios em [PLANO_FASE_5.md](PLANO_FASE_5.md); os definitivos ficam para a fase final de números |
 | 6: Brainrots (personagens, base do Power) | Concluída em 11/12/2026 (533 de 533). Plano e decisões em [PLANO_FASE_6.md](PLANO_FASE_6.md); lista em [CATALOGO.md](CATALOGO.md) |
-| 7 a 10 e final | 7 coleções aleatórias, 8 retenção, 9 monetização, 10 rankings, social e polimento; por fim, a fase de números (plano de fases de 11/12/2026) |
+| 7: coleções aleatórias (pets, títulos, trails) | Em andamento: [PLANO_FASE_7.md](PLANO_FASE_7.md). Etapas 0 a 3 concluídas; 4a (servidor dos ovos) concluída; 4b (pets na tela) pronta e em teste (571 de 571) |
+| 8 a 10 e final | 8 retenção, 9 monetização, 10 rankings, social e polimento; por fim, a fase de números (plano de fases de 11/12/2026) |
 
 Phase 4, etapa por etapa:
 

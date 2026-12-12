@@ -26,6 +26,10 @@
 	                          (unequipped first) become one of the next tier,
 	                          equipped if any of them was
 
+	The equipped pets' look (rarity and tier) is published on each player
+	every LOOK_EVERY seconds (setLook), so every client can draw everyone's
+	pets following them: "legendary:0,common:2" (empty: none).
+
 	Announcements (decided 2026-12-11): a Mythic or Secret roll is told to
 	every player in the server who has them on (settings); a Secret's name is
 	hidden.
@@ -41,6 +45,7 @@
 	  nameOf      (player) -> string    shown in announcements
 	  entitlements { has(player, name) -> boolean }
 	  onHeartbeat (callback(dt)) / onPlayerLeft (callback(player))
+	  setLook     (player, text) -> ()   publishes the pets' look
 	  rules       Pets rules (optional)
 ]]
 
@@ -70,6 +75,7 @@ export type Dependencies = {
 	read entitlements: { read has: (player: Player, entitlement: string) -> boolean },
 	read onHeartbeat: (callback: (dt: number) -> ()) -> (),
 	read onPlayerLeft: (callback: (player: Player) -> ()) -> (),
+	read setLook: (player: Player, text: string) -> (),
 	read rules: Pets.Rules?,
 }
 
@@ -77,6 +83,7 @@ local Petting = {}
 
 -- How far from an egg stand's or the Fuser's button a use still counts.
 Petting.REACH = 16
+Petting.LOOK_EVERY = 1
 -- Rarities announced to the whole server.
 Petting.ANNOUNCED = table.freeze({ mythic = true, secret = true })
 
@@ -165,8 +172,13 @@ function Petting.new(dependencies: Dependencies)
 	-- Auto Hatch: the stand each player is hatching at (none: off).
 	local autoHatch: { [Player]: number } = {}
 
+	-- Also tells whether Auto Hatch is owned (the client asks by turning it
+	-- off once on joining).
 	local function sendAutoHatch(player: Player)
-		dependencies.net.send("AutoHatchState", player, { index = autoHatch[player] })
+		dependencies.net.send("AutoHatchState", player, {
+			index = autoHatch[player],
+			owned = dependencies.entitlements.has(player, "autoHatch"),
+		})
 	end
 
 	function feature.setAutoHatch(player: Player, index: number): boolean
@@ -326,7 +338,39 @@ function Petting.new(dependencies: Dependencies)
 		return done
 	end
 
+	-- "rarity:tier" of each equipped pet within the slots.
+	function feature.lookOf(data: any): string
+		local parts = {}
+		for index, uid in Stats.equippedPetsOf(data) do
+			if index > Stats.petSlotsOf(data) then
+				break
+			end
+			local pet = Stats.petsOf(data)[uid]
+			if pet and rules.hasSpecies(pet.s) then
+				table.insert(parts, `{rules.species(pet.s).rarity}:{pet.t}`)
+			end
+		end
+		return table.concat(parts, ",")
+	end
+
+	function feature.publishLooks()
+		for _, player in dependencies.players() do
+			local data = playerData.get(player)
+			if data then
+				dependencies.setLook(player, feature.lookOf(data))
+			end
+		end
+	end
+
 	function feature.init()
+		local lookWaited = 0
+		dependencies.onHeartbeat(function(dt: number)
+			lookWaited += dt
+			if lookWaited >= Petting.LOOK_EVERY then
+				lookWaited = 0
+				feature.publishLooks()
+			end
+		end)
 		dependencies.net.on("OpenEgg", function(player: Player, index: number, count: number)
 			feature.openEgg(player, index, count)
 		end)

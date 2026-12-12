@@ -24,23 +24,28 @@ acompanha o arquivo: se o mapa mudar, é preciso publicar de novo.
 
 ## 2. Onde paramos
 
-Atualizado em 11/12/2026.
+Atualizado em 12/12/2026.
 
-- **Fases 0 a 6 concluídas.** A Phase 6 (Brainrots: dados por seções e envio
-  só do que mudou; 15 Brainrots comprados com troféus nos pedestais, base do
-  clique, painéis, cor provisória) está em [PLANO_FASE_6.md](PLANO_FASE_6.md);
-  a lista com os nomes do usuário em [CATALOGO.md](CATALOGO.md).
-- **Próxima: Phase 7, coleções aleatórias** (pets, títulos, trails, poções e os
-  Upgrades Pet Slots, Pet Luck e Title Luck). Não começar sem autorização;
-  apresentar o plano antes.
-- **Números:** todos provisórios até a fase final de números.
-- Suíte: **533 de 533** em 11/12.
+- **Fases 0 a 6 concluídas** (tag `phase-6-completed` no GitHub).
+- **Phase 7 (coleções aleatórias) em andamento:** plano, decisões e histórico
+  em [PLANO_FASE_7.md](PLANO_FASE_7.md). Feitas: etapa 0 (quadros 20 a 22),
+  1 (sorteio com Luck), 2 (pets no servidor), 3 (totem Pet Fuser no mapa,
+  publicado na Dev Test), 4a (abrir 1/3/10, Auto Hatch) e 4b (pets na tela:
+  cartão do ovo, inventário, Fuser automático, revelação, avisos, bolinhas).
+- **Próximo:** ver "Para a próxima sessão" no PLANO_FASE_7 (TELEPORT para o
+  menu da esquerda, animação do ovo, terminar o teste da 4b); depois as etapas
+  5 (títulos), 6 (trails) e 7 (Upgrades Pet Slots, Pet Luck, Title Luck e
+  catálogo).
+- **Commits só locais desde `580c61a`** (o push mais recente): enviar ao
+  GitHub só com autorização.
+- Suíte: **571 de 571** em 12/12.
 - Ferramentas de teste (só na Dev Test, nada é salvo): `TestPower`,
-  `TestRebirths`, `TestHighestStage`, `TestTrophies` e `TestUpgrade`
-  (`"id=nível, id=nível"`). Rodar com a Command Bar no lado do **servidor**.
-  Como usar: README.
-- Pendências de polimento visual: seção 8 deste arquivo e o README (só
-  depois da lógica inteira). Modelos 3D dos Brainrots: fase posterior.
+  `TestRebirths`, `TestHighestStage`, `TestTrophies` e `TestUpgrade`. Rodar
+  com a Command Bar no lado do **servidor**.
+- **Mapa:** mudar o mapa é pelo gerador (`tools/mapbuild`, Rojo temporário na
+  porta 34873, com o Rojo do jogo desligado); o usuário salva e publica na Dev
+  Test. Backups em `brainrot-backups/mapa`.
+- **Números:** todos provisórios até a fase final de números.
 
 ## 3. Como o usuário quer trabalhar
 

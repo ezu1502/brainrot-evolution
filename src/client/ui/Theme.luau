@@ -248,6 +248,41 @@ return table.freeze({
 		poorText = hex("4A4352"),
 		figureLocked = hex("CFC8D6"),
 	}),
+	-- Rarity colours (Phase 7: pets, titles, trails). Secret also shimmers.
+	rarities = table.freeze({
+		common = hex("9A9AA6"),
+		rare = hex("3D8BFF"),
+		epic = hex("A64DFF"),
+		legendary = hex("FFB400"),
+		mythic = hex("FF3D7F"),
+		secret = hex("111111"),
+	}),
+	-- Pets (canvas boards 20 and 21; pixels unless said).
+	pets = table.freeze({
+		header = hex("2FBF71"),
+		width = 1000,
+		tileSize = Vector2.new(96, 112),
+		gridColumns = 6,
+		gridHeight = 380,
+		detailWidth = 210,
+		equipBest = hex("16A9E0"),
+		equip = hex("2FBF71"),
+		unequip = hex("8A8494"),
+		sell = hex("E0472E"),
+		fuser = hex("7B2FFF"),
+		fuserReach = 14, -- studs: the Fuser panel opens within this
+		eggReach = 14, -- studs: the egg card shows within this
+		eggCardWidth = 300,
+		eggCardHeight = 176,
+		-- The coloured band on top of each egg's card (like the panels'
+		-- headers), by egg; others use the first.
+		eggHeaders = table.freeze({ hex("16A9E0"), hex("FFB400"), hex("E5338C") }),
+		hidden = hex("CFC8D6"),
+		revealDuration = 2.5,
+		follower = 1.6, -- studs: a following pet's size
+		followerGap = 3,
+		announceDuration = 4,
+	}),
 	-- The TELEPORT panel (pixels): a first version, to be polished.
 	teleport = table.freeze({
 		width = 780,

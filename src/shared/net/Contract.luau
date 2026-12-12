@@ -222,8 +222,8 @@ return table.freeze({
 		-- { egg, pets = { { uid, species, tier, rarity } } } the pets one press
 		-- of the receiving player's egg popup gave (1, 3 or 10).
 		"PetHatched",
-		-- { index? } the egg stand the receiving player's Auto Hatch works at
-		-- (nil: off).
+		-- { index?, owned } the egg stand the receiving player's Auto Hatch
+		-- works at (nil: off) and whether they own Auto Hatch.
 		"AutoHatchState",
 		-- { uid, species, tier } the pet the receiving player's fusion made.
 		"PetFused",

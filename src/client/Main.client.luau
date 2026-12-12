@@ -50,6 +50,11 @@ local modules = {
 	{ name = "Upgrading", module = require(root:WaitForChild("features"):WaitForChild("Upgrading")) :: any },
 	-- Brainrots (Phase 6): the podiums' E buttons.
 	{ name = "Brainrotting", module = require(root:WaitForChild("features"):WaitForChild("Brainrotting")) :: any },
+	-- Pets (Phase 7): panels and moments first, then the feature; followers.
+	{ name = "PetsPanel", module = require(root:WaitForChild("ui"):WaitForChild("PetsPanel")) :: any },
+	{ name = "PetMoments", module = require(root:WaitForChild("ui"):WaitForChild("PetMoments")) :: any },
+	{ name = "Petting", module = require(root:WaitForChild("features"):WaitForChild("Petting")) :: any },
+	{ name = "PetFollowers", module = require(root:WaitForChild("world"):WaitForChild("PetFollowers")) :: any },
 	-- Cosmetic only: no other module reads the day/night state.
 	{ name = "DayNight", module = require(root:WaitForChild("world"):WaitForChild("DayNight")) :: any },
 }

@@ -154,6 +154,31 @@ Cada etapa só começa com autorização. Números provisórios em `Balance`.
   `autoHatchEvery` (1,5 s) perto do expositor; para sozinho se não conseguir
   abrir, ao sair do jogo ou com 0. Saíram os botões E dos ovos e do Fuser.
 
+### Etapa 4b pronta (12/12/2026): na tela
+- `client/state/PetsView` (inventário, fusões, cartão do ovo), `ui/PetsPanel`
+  (painel PETS do botão da HUD e painel PET FUSER), `ui/EggCard` (cartão
+  pequeno sobre o expositor, só perto: pets com cor e chance, "?" nos nunca
+  tirados, sem Secret; Open 1/3/10; Auto Hatch, "R$" se não for seu),
+  `ui/PetMoments` (revelação em grade e faixa de Mythic/Secret),
+  `world/PetFollowers` (bolinhas na cor da raridade seguindo cada jogador; o
+  servidor publica o atributo `PetLook`), `features/Petting` (cliente).
+- O painel do Fuser abre sozinho perto do totem e fecha ao se afastar;
+  fechado à mão, só reabre depois de sair e voltar.
+- Ajustes do usuário (12/12/2026): o cartão do ovo ganhou uma faixa colorida
+  no topo, como os painéis (uma cor por ovo, em `Theme.pets.eggHeaders`); só
+  um cartão por vez, o do ovo mais próximo. (O cartão não aparecia de início:
+  com o streaming, o expositor chegava antes das peças; agora espera por elas.)
+
+### Para a próxima sessão (pedido em 12/12/2026)
+- **O botão TELEPORT esconde o cartão do ovo** (fica no topo da tela). Ideia do
+  usuário: mover o TELEPORT para o grupo de botões do menu da esquerda
+  (Upgrades, Titles, Rebirth, Pets, Trails, Shop) e deixar o topo livre.
+  Combinar o desenho antes.
+- **Animação do ovo abrindo** antes da revelação (ex.: o ovo aparece, balança
+  e estoura; mais chamativa em Mythic e Secret), como descrito na etapa 0.
+- Testar no jogo o resto da 4b: inventário, Equip Best, vender, Fuser,
+  bolinhas, avisos.
+
 ## 2. Etapas (proposta)
 
 | Etapa | Entrega | O usuário confere |

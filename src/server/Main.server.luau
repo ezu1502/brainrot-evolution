@@ -262,6 +262,11 @@ local petting = Petting.new({
 	entitlements = Entitlements,
 	onHeartbeat = onHeartbeat,
 	onPlayerLeft = onPlayerLeft,
+	setLook = function(player: Player, text: string)
+		if player:GetAttribute("PetLook") ~= text then
+			player:SetAttribute("PetLook", text)
+		end
+	end,
 })
 petting.init()
 for _, problem in WorldEggs.problems(Pets.default.eggCount()) do

@@ -121,11 +121,41 @@ return table.freeze({
 			brainrot15 = "Bombardiro Crocodillo",
 		}),
 	}),
+	-- Rarities (Phase 7): shown names.
+	rarities = table.freeze({
+		common = "Common",
+		rare = "Rare",
+		epic = "Epic",
+		legendary = "Legendary",
+		mythic = "Mythic",
+		secret = "Secret",
+	}),
 	-- Pets (Phase 7). `names`: provisional until the user's list.
 	pets = table.freeze({
 		openCount = "Open %d",
 		autoHatch = "Auto Hatch",
+		autoHatchPrice = "R$ [price]", -- shown until Auto Hatch is owned
 		hidden = "???",
+		title = "PETS",
+		equipped = "Equipped %d / %d",
+		bonus = "Pets: x%s",
+		equipBest = "EQUIP BEST",
+		equip = "EQUIP",
+		unequip = "UNEQUIP",
+		sell = "SELL",
+		inventory = "Inventory %d / %d",
+		empty = "No pets yet: open an egg!",
+		fuserTitle = "PET FUSER",
+		fuse = "FUSE",
+		fuseHint = "5 equal pets make 1 REQUIEM (x3). 5 equal Requiems make 1 GALAXY (x12).",
+		fuseNone = "You need 5 equal pets to fuse.",
+		fuseInto = "5 > 1 %s",
+		youGot = "You got %s!",
+		youGotMany = "You got %d pets!",
+		lucky = "%s got a %s pet: %s!",
+		luckyHidden = "?????",
+		-- Tier names (normal shows none).
+		tiers = table.freeze({ "", "REQUIEM", "GALAXY" }),
 		names = table.freeze({
 			pet01 = "Pet 1",
 			pet02 = "Pet 2",

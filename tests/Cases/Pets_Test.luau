@@ -155,10 +155,20 @@ return function(t)
 				end,
 			},
 			onHeartbeat = function(callback)
-				env.heartbeat = callback
+				env.beats = env.beats or {}
+				table.insert(env.beats, callback)
+				env.heartbeat = function(dt)
+					for _, beat in env.beats do
+						beat(dt)
+					end
+				end
 			end,
 			onPlayerLeft = function(callback)
 				env.left = callback
+			end,
+			setLook = function(player, text)
+				env.looks = env.looks or {}
+				env.looks[player] = text
 			end,
 		})
 		env.feature.init()
@@ -367,6 +377,16 @@ return function(t)
 		paid.position = Vector3.new(500, 0, 0)
 		paid.heartbeat(Balance.pets.autoHatchEvery)
 		expect.equal(paid.feature.autoHatchOf(PLAYER :: any), nil)
+	end)
+
+	t.test("the equipped pets' look is published for everyone to draw", function()
+		local env = setup()
+		local uid = Stats.addPet(env.data, commonOf1, 2)
+		Stats.equipPet(env.data, uid)
+		env.heartbeat(Petting.LOOK_EVERY)
+		expect.equal(env.looks[PLAYER], rules.species(commonOf1).rarity .. ":2")
+		Stats.unequipPet(env.data, uid)
+		expect.equal(env.feature.lookOf(env.data), "")
 	end)
 
 	t.test("the map's Pet Fuser is found", function()
