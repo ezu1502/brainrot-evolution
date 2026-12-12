@@ -183,8 +183,8 @@ Cada etapa só começa com autorização. Números provisórios em `Balance`.
   Open 3/10 mostram uma animação só e depois a grade. No Auto Hatch a versão é
   curta (0,45 s). Um clique pula direto para a revelação; uma abertura nova
   substitui a anterior. Os números ficam em `Theme.pets.hatch*`.
-- Testar no jogo o resto da 4b: inventário, Equip Best, vender, Fuser,
-  bolinhas, avisos.
+- ~~Testar no jogo o resto da 4b.~~ **Feito (12/12/2026):** o usuário testou
+  inventário, Equip Best, vender, Fuser e bolinhas; tudo funcionou.
 
 ## 2. Etapas (proposta)
 

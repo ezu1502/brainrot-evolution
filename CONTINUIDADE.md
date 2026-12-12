@@ -32,10 +32,9 @@ Atualizado em 12/12/2026.
   1 (sorteio com Luck), 2 (pets no servidor), 3 (totem Pet Fuser no mapa,
   publicado na Dev Test), 4a (abrir 1/3/10, Auto Hatch) e 4b (pets na tela:
   cartão do ovo, inventário, Fuser automático, revelação, avisos, bolinhas).
-- **Próximo:** ver "Para a próxima sessão" no PLANO_FASE_7 (TELEPORT e
-  animação do ovo já feitos; falta terminar o teste da 4b); depois as etapas
-  5 (títulos), 6 (trails) e 7 (Upgrades Pet Slots, Pet Luck, Title Luck e
-  catálogo).
+- **Próximo:** as etapas 5 (títulos), 6 (trails) e 7 (Upgrades Pet Slots,
+  Pet Luck, Title Luck e catálogo). TELEPORT no menu da esquerda, animação do
+  ovo e o teste da 4b ficaram prontos em 12/12.
 - **GitHub:** tudo até `252fc33` (etapa 4b) foi enviado em 12/12. Commits
   novos ficam locais até o usuário autorizar o envio.
 - Suíte: **571 de 571** em 12/12.
@@ -210,6 +209,12 @@ também entra na lista do `InboundGate_Test`.
   voltar ao pad do 29).
   **TODO:** o usuário tem outra ideia para os Return Pads nesse caso; combinar
   com ele antes de mexer (as opções que propus não eram o que ele quer).
+- **Atraso do cursor no Play do Studio (notado em 12/12/2026), ver depois:** ao
+  arrastar o mouse, a seta do jogo anda um pouco atrás. Provavelmente normal (o
+  Roblox desenha o próprio cursor a cada frame, e o Studio roda servidor e
+  cliente juntos); o código do cliente por frame é leve. Para conferir: FPS com
+  Shift+F5 e a Dev Test pelo app do Roblox; se continuar, medir com o
+  MicroProfiler.
 - Como estourar bolhas no controle (combinação de botões ou R3). Não implementar
   ainda.
 - Super Rebirth: `(n + m)^k`, cada um aumenta `m` (TODO em `rules/Rebirth`);
