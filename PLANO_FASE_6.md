@@ -57,6 +57,17 @@ um commit, também autorizado. Os números são provisórios e ficam em
 | 100 | 1.929 ms/s, 70 KB/s | 32 ms/s, 1,4 KB/s |
 | 500 | não rodado (travaria o Studio) | 19 ms/s, 1,4 KB/s |
 
+### Etapa 2 concluída (11/12/2026)
+- `Balance.brainrots`: uma linha por Brainrot, na ordem dos pedestais (linha N =
+  pedestal `Index` N): `id` permanente (`brainrot01`…; o nome mostrado fica em
+  `Labels`), `base` e `price` (o Stage cujo Return Pad paga o preço).
+- `shared/rules/Brainrots` e dados v6: `stats.brainrots = { owned, equipped? }`,
+  migração 5 → 6. O clique = base do Brainrot equipado (sem nenhum:
+  `click.power` = 1) × os multiplicadores.
+- Números provisórios: bases 2, 5, 12, 30, 75, 180, 450, 1,1 mil, 2,7 mil,
+  6,5 mil, 16 mil, 40 mil, 100 mil, 250 mil e 600 mil; preços de 16 (Stage 2) a
+  87 milhões (Stage 35), cerca de 3× o anterior.
+
 ## 2. Etapas
 
 | Etapa | Entrega | O usuário confere |

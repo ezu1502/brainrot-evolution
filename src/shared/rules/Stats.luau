@@ -17,7 +17,8 @@
 	                                 on (a locked pad counts as none) x the
 	                                 Global Multiplier Upgrade
 	  Stats.clickGain(data, pad?)    Power earned by one click:
-	                                 base x clickMultiplier
+	                                 base x clickMultiplier; the base is the
+	                                 equipped Brainrot's (none: click.power)
 	  Stats.addClicks(data, count, pad?)  adds that many clicks to the Power:
 	                                 the one way clicks of any source count
 	  Stats.trophiesOf(data)         Trophies owned, as a BigNum
@@ -28,6 +29,12 @@
 	  Stats.upgradeLevelOf(data, id)   the level bought (0: none)
 	  Stats.setUpgradeLevel(data, id, level)
 	  Stats.upgradeValue(data, id)     that Upgrade's value now (Upgrades rules)
+	  Stats.ownsBrainrot(data, id)     bought it (Phase 6)
+	  Stats.addBrainrot(data, id)      marks it bought
+	  Stats.equippedBrainrotOf(data)   the id equipped, or nil
+	  Stats.equipBrainrot(data, id?)   equips one owned (nil: none)
+	  Stats.clickBaseOf(data)          the click's base: the equipped
+	                                   Brainrot's, or click.power
 
 	What the Upgrades change (Phase 5), the one place both sides read:
 	  Stats.damageFactorOf(data)       strike damage x this (Damage)
@@ -50,6 +57,7 @@ local Balance = require(ReplicatedStorage.Shared.config.Balance)
 local Rebirth = require(script.Parent.Rebirth)
 local Pads = require(script.Parent.Pads)
 local Upgrades = require(script.Parent.Upgrades)
+local Brainrots = require(script.Parent.Brainrots)
 
 type BigNum = BigNum.BigNum
 
@@ -94,8 +102,39 @@ function Stats.clickMultiplier(data: any, pad: number?): BigNum
 	return BigNum.mul(multiplier, BigNum.fromNumber(Stats.upgradeValue(data, "globalMultiplier")))
 end
 
+function Stats.ownsBrainrot(data: any, id: string): boolean
+	local brainrots = data.stats.brainrots
+	return type(brainrots) == "table" and type(brainrots.owned) == "table" and brainrots.owned[id] == true
+end
+
+function Stats.addBrainrot(data: any, id: string)
+	data.stats.brainrots.owned[id] = true
+end
+
+function Stats.equippedBrainrotOf(data: any): string?
+	local brainrots = data.stats.brainrots
+	local equipped = if type(brainrots) == "table" then brainrots.equipped else nil
+	return if type(equipped) == "string" then equipped else nil
+end
+
+-- Equips one the player owns (nil: none). Equipping one not owned is a bug.
+function Stats.equipBrainrot(data: any, id: string?)
+	assert(id == nil or Stats.ownsBrainrot(data, id), "Stats.equipBrainrot: not owned")
+	data.stats.brainrots.equipped = id
+end
+
+-- The click's base: the equipped Brainrot's, or click.power with none (or
+-- with one no longer in Balance).
+function Stats.clickBaseOf(data: any): BigNum
+	local equipped = Stats.equippedBrainrotOf(data)
+	if equipped and Brainrots.default.has(equipped) then
+		return BigNum.fromNumber(Brainrots.default.baseOf(equipped))
+	end
+	return BASE_CLICK_GAIN
+end
+
 function Stats.clickGain(data: any, pad: number?): BigNum
-	return BigNum.mul(BASE_CLICK_GAIN, Stats.clickMultiplier(data, pad))
+	return BigNum.mul(Stats.clickBaseOf(data), Stats.clickMultiplier(data, pad))
 end
 
 -- Adds `count` clicks (by hand, automatic or passive) to (a draft of) the data.

@@ -19,7 +19,7 @@ return function(t)
 	end
 
 	t.test("every older version has a migration to the next", function()
-		expect.equal(Schema.VERSION, 5)
+		expect.equal(Schema.VERSION, 6)
 		for from = 1, Schema.VERSION - 1 do
 			expect.equal(type(Schema.migrations[from]), "function")
 		end
@@ -119,6 +119,38 @@ return function(t)
 		expect.throws(function()
 			Schema.migrations[4]({ meta = { createdAt = 5, sessionCount = 1 } })
 		end)
+	end)
+
+	t.test("version 5 data migrates to version 6 keeping everything, with no Brainrots", function()
+		local v5 = {
+			meta = { createdAt = 5, sessionCount = 10 },
+			stats = { power = "3.13e2", rebirths = 4, trophies = "2.6e1", highestStageCleared = 3, upgrades = { damage = 2 } },
+		}
+		local data = migrateFrom(5, v5)
+		expect.equal(Schema.validate(data), nil)
+		expect.equal(data.stats.upgrades.damage, 2)
+		expect.equal(next(data.stats.brainrots.owned), nil)
+		expect.equal(data.stats.brainrots.equipped, nil)
+		expect.throws(function()
+			Schema.migrations[5]({ meta = { createdAt = 5, sessionCount = 1 }, stats = { brainrots = {} } })
+		end)
+	end)
+
+	t.test("refuses malformed Brainrots", function()
+		local function with(brainrots)
+			local data = Schema.default(1)
+			data.stats.brainrots = brainrots
+			return Schema.validate(data)
+		end
+		expect.equal(with(nil), "stats.brainrots is missing")
+		expect.equal(with({}), "stats.brainrots is missing")
+		expect.equal(with({ owned = { brainrot01 = false } }), "stats.brainrots.owned is invalid")
+		expect.equal(with({ owned = { [1] = true } }), "stats.brainrots.owned is invalid")
+		expect.equal(with({ owned = {}, equipped = "brainrot01" }), "stats.brainrots.equipped is not owned")
+		expect.equal(with({ owned = { brainrot01 = true }, equipped = 3 }), "stats.brainrots.equipped is not owned")
+		expect.equal(with({ owned = { brainrot01 = true }, equipped = "brainrot01" }), nil)
+		-- One no longer in Balance is kept.
+		expect.equal(with({ owned = { gone = true }, equipped = "gone" }), nil)
 	end)
 
 	t.test("`only` checks just those sections, but always the top level", function()

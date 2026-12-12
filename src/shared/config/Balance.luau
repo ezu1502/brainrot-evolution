@@ -123,6 +123,19 @@
 	                volley: a fan of `shots` (`shotsFast` when fast) spread
 	                over `spread` degrees, every `every` s.
 
+	brainrots     (Phase 6, decided 2026-12-11) the characters bought with
+	              Trophies; the one equipped is the click's base (no
+	              Brainrot: click.power). One row per Brainrot, in the order
+	              of the podiums (row N is the podium with Index N). Rows:
+	  id         the name the code and the saved data use: NEVER change it
+	             once players own it (the shown name is in Labels)
+	  base       Power per click before the multipliers
+	  price      Trophies: what Stage `price`'s Return Pad pays (see
+	             stages.trophies), so prices follow the Stage rewards. Each
+	             costs about three times the one before, so skipping one
+	             saves little.
+	PROVISIONAL numbers, decided in the final numbers phase.
+
 	upgrades      (Phase 5, decided 2026-12-10) bought with Trophies, one level
 	              at a time, kept after a Rebirth. One row per Upgrade, in the
 	              order the panel lists them; removing or adding one is a row
@@ -212,6 +225,23 @@ return table.freeze({
 			table.freeze({ stage = 30, horde = true }),
 			table.freeze({ stage = 35, horde = false }),
 		}),
+	}),
+	brainrots = table.freeze({
+		table.freeze({ id = "brainrot01", base = 2, price = 2 }),
+		table.freeze({ id = "brainrot02", base = 5, price = 4 }),
+		table.freeze({ id = "brainrot03", base = 12, price = 6 }),
+		table.freeze({ id = "brainrot04", base = 30, price = 9 }),
+		table.freeze({ id = "brainrot05", base = 75, price = 11 }),
+		table.freeze({ id = "brainrot06", base = 180, price = 13 }),
+		table.freeze({ id = "brainrot07", base = 450, price = 16 }),
+		table.freeze({ id = "brainrot08", base = 1100, price = 18 }),
+		table.freeze({ id = "brainrot09", base = 2700, price = 20 }),
+		table.freeze({ id = "brainrot10", base = 6500, price = 23 }),
+		table.freeze({ id = "brainrot11", base = 16000, price = 25 }),
+		table.freeze({ id = "brainrot12", base = 40000, price = 27 }),
+		table.freeze({ id = "brainrot13", base = 100000, price = 30 }),
+		table.freeze({ id = "brainrot14", base = 250000, price = 32 }),
+		table.freeze({ id = "brainrot15", base = 600000, price = 35 }),
 	}),
 	upgrades = table.freeze({
 		table.freeze({

@@ -6,7 +6,7 @@
 	turns data of that version into the next one. Never edit a migration that
 	has already run against real players.
 
-	Version 5 (phase 5):
+	Version 6 (phase 6):
 	  meta.createdAt     Unix time the profile was created
 	  meta.sessionCount  sessions opened so far
 	  stats.power        the player's Power, a BigNum in its serialized text
@@ -19,6 +19,9 @@
 	  stats.upgrades     the level of each Upgrade bought, by id (version 5);
 	                     an Upgrade never bought is missing (level 0). Kept
 	                     after a Rebirth.
+	  stats.brainrots    { owned = { [id] = true }, equipped = id? }: the
+	                     Brainrots bought and the one equipped (none: the
+	                     click's base is 1) (version 6). Kept after a Rebirth.
 
 	The top level holds SECTIONS under text keys (tables like meta and stats;
 	a plain value counts as a section too). An update declares which sections
@@ -33,7 +36,7 @@ local BigNum = require(ReplicatedStorage.Shared.core.BigNum)
 
 local Schema = {}
 
-Schema.VERSION = 5
+Schema.VERSION = 6
 
 local ZERO_TEXT = BigNum.serialize(BigNum.ZERO)
 
@@ -70,6 +73,13 @@ Schema.migrations = {
 		data.stats.upgrades = {}
 		return data
 	end,
+	-- 5 -> 6: adds the Brainrots, none owned yet.
+	[5] = function(data: any): any
+		assert(type(data.stats) == "table", "version 5 data has no stats")
+		assert(data.stats.brainrots == nil, "version 5 data already has brainrots")
+		data.stats.brainrots = { owned = {} }
+		return data
+	end,
 } :: { [number]: (data: any) -> any }
 
 -- Only for a player confirmed to have no save.
@@ -85,6 +95,7 @@ function Schema.default(now: number): any
 			trophies = ZERO_TEXT,
 			highestStageCleared = 0,
 			upgrades = {},
+			brainrots = { owned = {} },
 		},
 	}
 end
@@ -171,6 +182,21 @@ local function validateStats(stats: any): string?
 		if type(id) ~= "string" or not isCount(level) then
 			return "stats.upgrades is invalid"
 		end
+	end
+	local brainrots = stats.brainrots
+	if type(brainrots) ~= "table" or type(brainrots.owned) ~= "table" then
+		return "stats.brainrots is missing"
+	end
+	-- An id no longer in Balance is kept (harmless); the click then uses the
+	-- base 1 if it was the one equipped.
+	for id, owned in brainrots.owned do
+		if type(id) ~= "string" or owned ~= true then
+			return "stats.brainrots.owned is invalid"
+		end
+	end
+	local equipped = brainrots.equipped
+	if equipped ~= nil and (type(equipped) ~= "string" or brainrots.owned[equipped] ~= true) then
+		return "stats.brainrots.equipped is not owned"
 	end
 	return nil
 end
