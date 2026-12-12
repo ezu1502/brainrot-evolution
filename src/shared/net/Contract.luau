@@ -74,6 +74,30 @@ local function oneId(...: unknown): boolean
 	return type(id) == "number" and id >= 1 and id % 1 == 0 and id < 2 ^ 53
 end
 
+-- One pet uid: a short text of digits (the server checks it is the player's).
+local function onePetUid(...: unknown): boolean
+	if select("#", ...) ~= 1 then
+		return false
+	end
+	local uid = ...
+	return type(uid) == "string" and #uid >= 1 and #uid <= 12 and string.match(uid, "^%d+$") ~= nil
+end
+
+-- A pet species id and a tier (0, 1...): what to fuse.
+local function oneFusion(...: unknown): boolean
+	if select("#", ...) ~= 2 then
+		return false
+	end
+	local species, tier = ...
+	return type(species) == "string"
+		and #species >= 1
+		and #species <= 32
+		and type(tier) == "number"
+		and tier >= 0
+		and tier <= 10
+		and tier % 1 == 0
+end
+
 local toServer: { [string]: Inbound } = {
 	-- The client is listening and wants the current state.
 	RequestSync = { burst = 3, perSecond = 0.5, validate = noArguments },
@@ -109,6 +133,12 @@ local toServer: { [string]: Inbound } = {
 	-- The player buys one level of an Upgrade: its id. The server checks it
 	-- exists, is below its last level and the Trophies are enough.
 	BuyUpgrade = { burst = 6, perSecond = 4, validate = oneUpgradeId },
+	-- Pets (Phase 7): the server checks each pet is the player's.
+	PetEquip = { burst = 8, perSecond = 6, validate = onePetUid },
+	PetUnequip = { burst = 8, perSecond = 6, validate = onePetUid },
+	PetEquipBest = { burst = 2, perSecond = 1, validate = noArguments },
+	PetSell = { burst = 8, perSecond = 6, validate = onePetUid },
+	PetFuse = { burst = 3, perSecond = 2, validate = oneFusion },
 }
 
 for name, definition in toServer do
@@ -172,5 +202,12 @@ return table.freeze({
 		"TeleportCatalog",
 		-- { id } the receiving player bought this Brainrot (and equipped it).
 		"BrainrotUnlocked",
+		-- { uid, species, tier, rarity, egg } a pet the receiving player hatched.
+		"PetHatched",
+		-- { uid, species, tier } the pet the receiving player's fusion made.
+		"PetFused",
+		-- { name, kind, rarity, item? } someone in the server got a Mythic or
+		-- Secret (item nil for a Secret: it stays secret).
+		"LuckyRoll",
 	}),
 })

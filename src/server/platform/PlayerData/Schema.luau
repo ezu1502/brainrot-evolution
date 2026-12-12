@@ -6,7 +6,7 @@
 	turns data of that version into the next one. Never edit a migration that
 	has already run against real players.
 
-	Version 6 (phase 6):
+	Version 7 (phase 7):
 	  meta.createdAt     Unix time the profile was created
 	  meta.sessionCount  sessions opened so far
 	  stats.power        the player's Power, a BigNum in its serialized text
@@ -22,6 +22,11 @@
 	  stats.brainrots    { owned = { [id] = true }, equipped = id? }: the
 	                     Brainrots bought and the one equipped (none: the
 	                     click's base is 1) (version 6). Kept after a Rebirth.
+	  pets               a section of its own (version 7): { owned = { [uid] =
+	                     { s = species, t = tier } }, equipped = { uid },
+	                     next = the next uid number }. Kept after a Rebirth.
+	  settings           the player's choices (version 7): { announcements =
+	                     whether to see other players' big rolls }.
 
 	The top level holds SECTIONS under text keys (tables like meta and stats;
 	a plain value counts as a section too). An update declares which sections
@@ -36,7 +41,7 @@ local BigNum = require(ReplicatedStorage.Shared.core.BigNum)
 
 local Schema = {}
 
-Schema.VERSION = 6
+Schema.VERSION = 7
 
 local ZERO_TEXT = BigNum.serialize(BigNum.ZERO)
 
@@ -80,6 +85,13 @@ Schema.migrations = {
 		data.stats.brainrots = { owned = {} }
 		return data
 	end,
+	-- 6 -> 7: adds the pets (none yet) and the settings (announcements on).
+	[6] = function(data: any): any
+		assert(data.pets == nil and data.settings == nil, "version 6 data already has pets or settings")
+		data.pets = { owned = {}, equipped = {}, next = 1 }
+		data.settings = { announcements = true }
+		return data
+	end,
 } :: { [number]: (data: any) -> any }
 
 -- Only for a player confirmed to have no save.
@@ -97,6 +109,8 @@ function Schema.default(now: number): any
 			upgrades = {},
 			brainrots = { owned = {} },
 		},
+		pets = { owned = {}, equipped = {}, next = 1 },
+		settings = { announcements = true },
 	}
 end
 
@@ -201,13 +215,41 @@ local function validateStats(stats: any): string?
 	return nil
 end
 
+local function validatePets(pets: any): string?
+	if type(pets.owned) ~= "table" or type(pets.equipped) ~= "table" or not isCount(pets.next) or pets.next < 1 then
+		return "pets is malformed"
+	end
+	for uid, pet in pets.owned do
+		if type(uid) ~= "string" or type(pet) ~= "table" or type(pet.s) ~= "string" or not isCount(pet.t) then
+			return "pets.owned is invalid"
+		end
+	end
+	local seen: { [string]: boolean } = {}
+	for _, uid in pets.equipped do
+		if type(uid) ~= "string" or pets.owned[uid] == nil or seen[uid] then
+			return "pets.equipped is invalid"
+		end
+		seen[uid] = true
+	end
+	return nil
+end
+
+local function validateSettings(settings: any): string?
+	if type(settings.announcements) ~= "boolean" then
+		return "settings.announcements is invalid"
+	end
+	return nil
+end
+
 local CHECKS: { [string]: (section: any) -> string? } = {
 	meta = validateMeta,
 	stats = validateStats,
+	pets = validatePets,
+	settings = validateSettings,
 }
 
 -- The sections every profile has, in the order they are checked.
-Schema.REQUIRED = table.freeze({ "meta", "stats" })
+Schema.REQUIRED = table.freeze({ "meta", "stats", "pets", "settings" })
 
 local function validateSection(name: string, section: any): string?
 	local check = CHECKS[name]

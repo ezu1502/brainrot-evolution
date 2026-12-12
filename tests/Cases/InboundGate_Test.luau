@@ -72,7 +72,7 @@ return function(t)
 		local names = {}
 		for name, definition in Contract.toServer do
 			table.insert(names, name)
-			if name == "SetAutoClick" or name == "CollectBubble" or name == "Strike" or name == "DeathChoice" or name == "Teleport" or name == "BuyUpgrade" then
+			if name == "SetAutoClick" or name == "CollectBubble" or name == "Strike" or name == "DeathChoice" or name == "Teleport" or name == "BuyUpgrade" or name == "PetEquip" or name == "PetUnequip" or name == "PetSell" or name == "PetFuse" then
 				continue -- checked below
 			end
 			expect.truthy(definition.validate())
@@ -80,7 +80,7 @@ return function(t)
 			expect.falsy(definition.validate({ status = "ready" }))
 		end
 		table.sort(names)
-		expect.equal(table.concat(names, ","), "BuyUpgrade,Click,CollectBubble,DeathChoice,Rebirth,RequestSync,RetryLoad,SetAutoClick,Strike,Teleport")
+		expect.equal(table.concat(names, ","), "BuyUpgrade,Click,CollectBubble,DeathChoice,PetEquip,PetEquipBest,PetFuse,PetSell,PetUnequip,Rebirth,RequestSync,RetryLoad,SetAutoClick,Strike,Teleport")
 	end)
 
 	t.test("DeathChoice takes exactly one known choice", function()
@@ -93,6 +93,21 @@ return function(t)
 			expect.falsy(validate(bad))
 		end
 		expect.falsy(validate("revive", "clear"))
+	end)
+
+	t.test("pet remotes take a uid of digits, or a species and a tier", function()
+		local uid = Contract.toServer.PetSell.validate
+		expect.truthy(uid("12"))
+		expect.falsy(uid(12))
+		expect.falsy(uid("abc"))
+		expect.falsy(uid(""))
+		expect.falsy(uid("1", "2"))
+		local fuse = Contract.toServer.PetFuse.validate
+		expect.truthy(fuse("pet01", 0))
+		expect.falsy(fuse("pet01"))
+		expect.falsy(fuse("pet01", 0.5))
+		expect.falsy(fuse("pet01", -1))
+		expect.falsy(fuse(1, 0))
 	end)
 
 	t.test("BuyUpgrade takes exactly one short text id", function()

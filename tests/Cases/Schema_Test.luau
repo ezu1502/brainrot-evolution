@@ -19,7 +19,7 @@ return function(t)
 	end
 
 	t.test("every older version has a migration to the next", function()
-		expect.equal(Schema.VERSION, 6)
+		expect.equal(Schema.VERSION, 7)
 		for from = 1, Schema.VERSION - 1 do
 			expect.equal(type(Schema.migrations[from]), "function")
 		end
@@ -134,6 +134,42 @@ return function(t)
 		expect.throws(function()
 			Schema.migrations[5]({ meta = { createdAt = 5, sessionCount = 1 }, stats = { brainrots = {} } })
 		end)
+	end)
+
+	t.test("version 6 data migrates to version 7 with no pets and announcements on", function()
+		local v6 = Schema.default(1)
+		v6.pets = nil
+		v6.settings = nil
+		local data = Schema.migrations[6](v6)
+		expect.equal(Schema.validate(data), nil)
+		expect.equal(next(data.pets.owned), nil)
+		expect.equal(#data.pets.equipped, 0)
+		expect.equal(data.pets.next, 1)
+		expect.equal(data.settings.announcements, true)
+		expect.throws(function()
+			Schema.migrations[6](Schema.default(1))
+		end)
+	end)
+
+	t.test("refuses malformed pets and settings", function()
+		local function with(change)
+			local data = Schema.default(1)
+			change(data)
+			return Schema.validate(data)
+		end
+		expect.equal(with(function(d) d.pets = nil end), "pets is missing")
+		expect.equal(with(function(d) d.pets.next = 0 end), "pets is malformed")
+		expect.equal(with(function(d) d.pets.owned["1"] = { s = 3, t = 0 } end), "pets.owned is invalid")
+		expect.equal(with(function(d) d.pets.equipped = { "9" } end), "pets.equipped is invalid")
+		expect.equal(with(function(d)
+			d.pets.owned["1"] = { s = "pet01", t = 0 }
+			d.pets.equipped = { "1", "1" }
+		end), "pets.equipped is invalid")
+		expect.equal(with(function(d) d.settings.announcements = "yes" end), "settings.announcements is invalid")
+		expect.equal(with(function(d)
+			d.pets.owned["1"] = { s = "pet01", t = 2 }
+			d.pets.equipped = { "1" }
+		end), nil)
 	end)
 
 	t.test("refuses malformed Brainrots", function()

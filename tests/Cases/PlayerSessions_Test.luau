@@ -365,7 +365,7 @@ return function(t)
 			end,
 			function(draft) -- add one
 				draft.stats.rebirths = 5
-				draft.pets = {}
+				draft.collection = {}
 			end,
 		}
 		for _, mutator in mutators do
@@ -392,9 +392,9 @@ return function(t)
 			env.sessions.update(USER, function() end, { 1 } :: any)
 		end)
 		expect.truthy(env.sessions.update(USER, function(draft)
-			draft.pets = { first = 1 }
-		end, { "pets" }))
-		expect.equal(env.sessions.get(USER).pets.first, 1)
+			draft.collection = { first = 1 }
+		end, { "collection" }))
+		expect.equal(env.sessions.get(USER).collection.first, 1)
 	end)
 
 	t.test("outside references cannot reach a declared section", function()

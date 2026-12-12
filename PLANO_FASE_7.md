@@ -103,6 +103,21 @@ Cada etapa só começa com autorização. Números provisórios em `Balance`.
   primeiro, Common com o resto, Secret fora da Luck; `pick` pelo número
   sorteado; `visible` esconde o Secret das telas.
 
+### Etapa 2 pronta (11/12/2026)
+- `Balance.pets`: modo de somar (`combine = "sum"`), inventário (100), fusão
+  (5), níveis (normal ×1, Requiem ×3, Galaxy ×12), 18 pets provisórios (6 por
+  ovo, um por raridade) e 3 ovos (preço = Stage 3, 14 e 26; chances base 60 /
+  25 / 10 / 4 / 0,99 / 0,01). `shared/rules/Pets` com as regras.
+- Dados v7: seção `pets` (`owned`, `equipped`, `next`) e seção `settings`
+  (`announcements`, começa ligada).
+- `server/platform/WorldEggs` (botão "Hold to Open" nos 3 expositores) e
+  `server/features/Petting`: abrir ovo (perto, troféus, espaço; sorteio com a
+  Pet Luck; equipa se houver slot), equipar, desequipar, Equip Best, vender e
+  fundir (no Pet Fuser, que ainda não existe no mapa: até a etapa 3 a fusão é
+  sempre recusada). Avisos de Mythic e Secret (nome do Secret escondido;
+  respeita a escolha de cada um).
+- Slots e Pet Luck: 1 e ×1 até os Upgrades da etapa 7.
+
 ## 2. Etapas (proposta)
 
 | Etapa | Entrega | O usuário confere |

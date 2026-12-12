@@ -1,0 +1,309 @@
+-- Tests for pets and eggs: the rules (Shared.rules.Pets), the pets in the
+-- data (Shared.rules.Stats) and the server (Server.features.Petting) with a
+-- pretend world. Numbers come from Balance or from rules of the test's own.
+return function(t)
+	local server = game:GetService("ServerScriptService").Server
+	local shared = game:GetService("ReplicatedStorage").Shared
+	local Petting = require(server.features.Petting)
+	local Schema = require(server.platform.PlayerData.Schema)
+	local BigNum = require(shared.core.BigNum)
+	local Balance = require(shared.config.Balance)
+	local Draw = require(shared.rules.Draw)
+	local Pets = require(shared.rules.Pets)
+	local Stats = require(shared.rules.Stats)
+	local expect = t.expect
+
+	local N = BigNum.fromNumber
+	local rules = Pets.default
+
+	-- Rules ------------------------------------------------------------------------
+
+	t.test("Balance's pets are valid; each pet comes from one egg", function()
+		expect.equal(Pets.validate(Balance.pets), nil)
+		expect.equal(rules.eggCount(), #Balance.pets.eggs)
+		for _, egg in Balance.pets.eggs do
+			for _, chance in egg.chances do
+				expect.equal(rules.species(chance.pet).egg, egg.id)
+			end
+			expect.equal(Draw.validate(rules.eggEntries(egg.id)), nil)
+		end
+	end)
+
+	t.test("Requiem and Galaxy multiply the pet; selling gives back egg price x rarity x what it was made of", function()
+		local id = Balance.pets.species[1].id
+		local base = rules.multiplierOf(id, 0)
+		expect.equal(rules.multiplierOf(id, 1), base * Balance.pets.tiers[2].factor)
+		expect.equal(rules.multiplierOf(id, 2), base * Balance.pets.tiers[3].factor)
+		local species = rules.species(id)
+		local normal = BigNum.toNumber(rules.sellPriceOf(id, 0))
+		local exact = BigNum.toNumber(rules.eggPrice(species.egg)) * Draw.sellFactor(species.rarity)
+		expect.equal(normal, math.floor(exact + 1e-9 * exact))
+		expect.near(BigNum.toNumber(rules.sellPriceOf(id, 1)), exact * 5, 1)
+		expect.near(BigNum.toNumber(rules.sellPriceOf(id, 2)), exact * 25, 1)
+		expect.throws(function()
+			rules.multiplierOf(id, rules.tierCount())
+		end)
+	end)
+
+	t.test("equipped pets add up (decided), or multiply when Balance says so", function()
+		expect.equal(rules.total({}), 1)
+		expect.equal(rules.total({ 2, 3 }), 5)
+		local config = table.clone(Balance.pets)
+		config.combine = "product"
+		expect.equal(Pets.new(config).total({ 2, 3 }), 6)
+		config.combine = "max"
+		expect.truthy(Pets.validate(config) ~= nil)
+	end)
+
+	-- Data ----------------------------------------------------------------------------
+
+	t.test("pets multiply the click, only those in slots", function()
+		local data = Schema.default(1)
+		local without = Stats.clickGain(data)
+		local id = Balance.pets.species[2].id
+		local uid = Stats.addPet(data, id, 0)
+		expect.truthy(BigNum.eq(Stats.clickGain(data), without)) -- not equipped
+		Stats.equipPet(data, uid)
+		expect.equal(Stats.petsMultiplierOf(data), rules.multiplierOf(id, 0))
+		expect.truthy(BigNum.eq(Stats.clickGain(data), BigNum.mul(without, N(rules.multiplierOf(id, 0)))))
+		-- A second one beyond the single slot does not count.
+		local other = Stats.addPet(data, id, 1)
+		table.insert(data.pets.equipped, other)
+		expect.equal(Stats.petsMultiplierOf(data), rules.multiplierOf(id, 0))
+		expect.equal(Schema.validate(data), nil)
+	end)
+
+	-- Server --------------------------------------------------------------------------
+
+	local PLAYER = { Name = "Tester", DisplayName = "Ezu" }
+	local OTHER = { Name = "Other", DisplayName = "Other" }
+
+	-- Egg stand N at (N * 20, 0, 0); the Fuser at (0, 0, 50).
+	local function setup(trophies, options)
+		options = options or {}
+		local env = {
+			data = Schema.default(1),
+			otherData = Schema.default(2),
+			ready = true,
+			sent = {},
+			handlers = {},
+			position = Vector3.new(20, 0, 0),
+			roll = options.roll or 0,
+			sections = {},
+		}
+		Stats.setTrophies(env.data, trophies or BigNum.ZERO)
+		env.feature = Petting.new({
+			net = {
+				on = function(name, handler)
+					env.handlers[name] = handler
+				end,
+				send = function(name, player, payload)
+					table.insert(env.sent, { name = name, player = player, payload = payload })
+				end,
+			},
+			playerData = {
+				get = function(player)
+					if not env.ready then
+						return nil
+					end
+					return if player == OTHER then env.otherData else env.data
+				end,
+				update = function(_player, mutator, sections)
+					if not env.ready then
+						return false
+					end
+					table.insert(env.sections, table.concat(sections or {}, ","))
+					-- A deep copy, so a refused update changes nothing.
+					local draft = Schema.default(1)
+					local function copy(value)
+						if type(value) ~= "table" then
+							return value
+						end
+						local result = {}
+						for k, v in value do
+							result[k] = copy(v)
+						end
+						return result
+					end
+					draft = copy(env.data)
+					mutator(draft)
+					env.data = draft
+					return true
+				end,
+			},
+			positionOf = function()
+				return env.position
+			end,
+			eggAt = function(index)
+				return if rules.eggAt(index) then Vector3.new(index * 20, 0, 0) else nil
+			end,
+			fuserAt = function()
+				return if options.noFuser then nil else Vector3.new(0, 0, 50)
+			end,
+			random = function()
+				return env.roll
+			end,
+			players = function()
+				return { PLAYER, OTHER } :: any
+			end,
+			nameOf = function(player)
+				return player.DisplayName
+			end,
+		})
+		env.feature.init()
+		return env
+	end
+
+	local function sentTo(env, name, player)
+		local list = {}
+		for _, message in env.sent do
+			if message.name == name and message.player == player then
+				table.insert(list, message.payload)
+			end
+		end
+		return list
+	end
+
+	local egg1 = rules.eggAt(1) :: string
+	local commonOf1 = rules.eggEntries(egg1)[1].id
+
+	t.test("opening an egg takes its price, adds the pet drawn and equips it in a free slot", function()
+		local price = rules.eggPrice(egg1)
+		local env = setup(BigNum.add(price, N(3)))
+		expect.truthy(env.feature.openEgg(PLAYER :: any, 1))
+		expect.truthy(BigNum.eq(Stats.trophiesOf(env.data), N(3)))
+		expect.equal(Stats.petCount(env.data), 1)
+		local hatched = sentTo(env, "PetHatched", PLAYER)[1]
+		expect.equal(hatched.species, commonOf1) -- roll 0: the first entry
+		expect.equal(Stats.equippedPetsOf(env.data)[1], hatched.uid)
+		expect.equal(env.sections[1], "pets,stats")
+		-- Not a Mythic: nobody is told.
+		expect.equal(#sentTo(env, "LuckyRoll", OTHER), 0)
+	end)
+
+	t.test("no egg without the Trophies, far from the stand, or with a full inventory", function()
+		local env = setup(BigNum.sub(rules.eggPrice(egg1), N(1)))
+		expect.falsy(env.feature.openEgg(PLAYER :: any, 1))
+		Stats.setTrophies(env.data, BigNum.new(1, 30))
+		env.position = Vector3.new(20, 0, Petting.REACH + 1)
+		expect.falsy(env.feature.openEgg(PLAYER :: any, 1))
+		env.position = Vector3.new(20, 0, 0)
+		expect.falsy(env.feature.openEgg(PLAYER :: any, 2)) -- standing at stand 1
+		expect.falsy(env.feature.openEgg(PLAYER :: any, rules.eggCount() + 1))
+		for _ = 1, rules.inventory() do
+			Stats.addPet(env.data, commonOf1, 0)
+		end
+		expect.falsy(env.feature.openEgg(PLAYER :: any, 1))
+		expect.equal(Stats.petCount(env.data), rules.inventory())
+	end)
+
+	t.test("a Mythic is announced with its name; a Secret without; settings can turn it off", function()
+		local chances = Draw.chances(rules.eggEntries(egg1), 1)
+		local secretAt, mythicAt = 0, 0
+		local reached = 0
+		for _, entry in chances do
+			if entry.rarity == "mythic" then
+				mythicAt = (reached + entry.chance / 2) / 100
+			elseif entry.rarity == "secret" then
+				secretAt = (reached + entry.chance / 2) / 100
+			end
+			reached += entry.chance
+		end
+		local env = setup(BigNum.new(1, 30), { roll = mythicAt })
+		env.feature.openEgg(PLAYER :: any, 1)
+		local told = sentTo(env, "LuckyRoll", OTHER)[1]
+		expect.equal(told.name, "Ezu")
+		expect.equal(told.rarity, "mythic")
+		expect.truthy(told.item ~= nil)
+		env.roll = secretAt
+		env.otherData.settings.announcements = false
+		env.feature.openEgg(PLAYER :: any, 1)
+		expect.equal(#sentTo(env, "LuckyRoll", OTHER), 1) -- turned off
+		local mine = sentTo(env, "LuckyRoll", PLAYER)
+		expect.equal(mine[#mine].rarity, "secret")
+		expect.equal(mine[#mine].item, nil) -- a Secret stays secret
+	end)
+
+	t.test("equip needs a free slot; unequip; equip best picks the strongest", function()
+		local env = setup()
+		local weak = Stats.addPet(env.data, commonOf1, 0)
+		local strong = Stats.addPet(env.data, commonOf1, 2)
+		expect.truthy(env.feature.equip(PLAYER :: any, weak))
+		expect.falsy(env.feature.equip(PLAYER :: any, strong)) -- one slot
+		expect.falsy(env.feature.equip(PLAYER :: any, "999"))
+		expect.truthy(env.feature.unequip(PLAYER :: any, weak))
+		expect.falsy(env.feature.unequip(PLAYER :: any, weak))
+		expect.truthy(env.feature.equipBest(PLAYER :: any))
+		expect.equal(table.concat(Stats.equippedPetsOf(env.data), ","), strong)
+		expect.equal(env.sections[#env.sections], "pets")
+	end)
+
+	t.test("selling gives back its price and removes it, even equipped", function()
+		local env = setup()
+		local uid = Stats.addPet(env.data, commonOf1, 1)
+		Stats.equipPet(env.data, uid)
+		expect.truthy(env.feature.sell(PLAYER :: any, uid))
+		expect.truthy(BigNum.eq(Stats.trophiesOf(env.data), rules.sellPriceOf(commonOf1, 1)))
+		expect.equal(Stats.petCount(env.data), 0)
+		expect.equal(#Stats.equippedPetsOf(env.data), 0)
+		expect.falsy(env.feature.sell(PLAYER :: any, uid))
+	end)
+
+	t.test("fusing: 5 equal pets become the next tier at the Fuser, unequipped ones first", function()
+		local env = setup()
+		env.position = Vector3.new(0, 0, 50)
+		local uids = {}
+		for _ = 1, rules.fuseCount() + 1 do
+			table.insert(uids, Stats.addPet(env.data, commonOf1, 0))
+		end
+		Stats.equipPet(env.data, uids[1])
+		expect.truthy(env.feature.fuse(PLAYER :: any, commonOf1, 0))
+		-- The equipped one was kept (5 unequipped were enough).
+		expect.equal(Stats.petCount(env.data), 2)
+		expect.truthy(Stats.petsOf(env.data)[uids[1]] ~= nil)
+		local fused = sentTo(env, "PetFused", PLAYER)[1]
+		expect.equal(Stats.petsOf(env.data)[fused.uid].t, 1)
+		-- Not enough left; and a Galaxy cannot be fused.
+		expect.falsy(env.feature.fuse(PLAYER :: any, commonOf1, 0))
+		expect.falsy(env.feature.fuse(PLAYER :: any, commonOf1, rules.tierCount() - 1))
+	end)
+
+	t.test("an equipped pet used in a fusion passes its slot to the new one", function()
+		local env = setup()
+		env.position = Vector3.new(0, 0, 50)
+		local uids = {}
+		for _ = 1, rules.fuseCount() do
+			table.insert(uids, Stats.addPet(env.data, commonOf1, 0))
+		end
+		Stats.equipPet(env.data, uids[3])
+		expect.truthy(env.feature.fuse(PLAYER :: any, commonOf1, 0))
+		local fused = sentTo(env, "PetFused", PLAYER)[1]
+		expect.equal(table.concat(Stats.equippedPetsOf(env.data), ","), fused.uid)
+	end)
+
+	t.test("no fusing away from the Fuser, or before it exists", function()
+		local env = setup(nil, { noFuser = true })
+		env.position = Vector3.new(0, 0, 50)
+		for _ = 1, rules.fuseCount() do
+			Stats.addPet(env.data, commonOf1, 0)
+		end
+		expect.falsy(env.feature.fuse(PLAYER :: any, commonOf1, 0))
+		local near = setup()
+		near.data = env.data
+		near.position = Vector3.new(0, 0, 50 + Petting.REACH + 1)
+		expect.falsy(near.feature.fuse(PLAYER :: any, commonOf1, 0))
+	end)
+
+	t.test("the remotes go to the feature", function()
+		local env = setup()
+		local uid = Stats.addPet(env.data, commonOf1, 0)
+		env.handlers.PetEquip(PLAYER, uid)
+		expect.equal(Stats.equippedPetsOf(env.data)[1], uid)
+		env.handlers.PetUnequip(PLAYER, uid)
+		expect.equal(#Stats.equippedPetsOf(env.data), 0)
+		env.handlers.PetEquipBest(PLAYER)
+		expect.equal(Stats.equippedPetsOf(env.data)[1], uid)
+		env.handlers.PetSell(PLAYER, uid)
+		expect.equal(Stats.petCount(env.data), 0)
+	end)
+end

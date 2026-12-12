@@ -20,6 +20,9 @@ local Teleporting = require(script.Parent.features.Teleporting)
 local Upgrading = require(script.Parent.features.Upgrading)
 local Walking = require(script.Parent.features.Walking)
 local Brainrotting = require(script.Parent.features.Brainrotting)
+local Petting = require(script.Parent.features.Petting)
+local WorldEggs = require(script.Parent.platform.WorldEggs)
+local Pets = require(ReplicatedStorage.Shared.rules.Pets)
 local WorldBrainrots = require(script.Parent.platform.WorldBrainrots)
 local Brainrots = require(ReplicatedStorage.Shared.rules.Brainrots)
 local WorldStages = require(script.Parent.platform.WorldStages)
@@ -228,5 +231,39 @@ end, function(player: Player, index: number)
 end)
 for _, problem in WorldBrainrots.problems(Brainrots.default.count()) do
 	warn(`[Brainrots] {problem}`)
+end
+
+-- Pets: the egg stands' E buttons go to the server's Petting.
+local eggSpots: { [number]: Vector3 } = {}
+for _, stand in WorldEggs.stands() do
+	eggSpots[stand.index] = stand.prompt.Position
+end
+local petRandom = Random.new()
+local petting = Petting.new({
+	net = Net,
+	playerData = PlayerDataService,
+	positionOf = WorldPads.positionOf,
+	eggAt = function(index: number): Vector3?
+		return eggSpots[index]
+	end,
+	fuserAt = function(): Vector3?
+		return nil -- the Pet Fuser totem comes with the map (Phase 7, step 3)
+	end,
+	random = function(): number
+		return petRandom:NextNumber()
+	end,
+	players = function()
+		return Players:GetPlayers()
+	end,
+	nameOf = function(player: Player): string
+		return player.DisplayName
+	end,
+})
+petting.init()
+WorldEggs.attach(function(player: Player, index: number)
+	petting.openEgg(player, index)
+end)
+for _, problem in WorldEggs.problems(Pets.default.eggCount()) do
+	warn(`[Eggs] {problem}`)
 end
 print(`[Server] started ({#modules} modules)`)

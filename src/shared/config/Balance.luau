@@ -123,6 +123,23 @@
 	                volley: a fan of `shots` (`shotsFast` when fast) spread
 	                over `spread` degrees, every `every` s.
 
+	pets          (Phase 7, decided 2026-12-11)
+	  combine     how the equipped pets' multipliers add up: "sum" (decided:
+	              x2 and x3 equipped give x5) or "product" (x6); the total
+	              multiplies the rest of the click
+	  inventory   the most pets one player can keep
+	  fuse        how many equal pets make the next tier (at the Pet Fuser)
+	  tiers       normal, then Requiem, then Galaxy: `factor` multiplies the
+	              pet's multiplier (spec: Requiem 3x, Galaxy 12x)
+	  species     one row per pet: id (saved: never change it), rarity and
+	              multiplier; its shown name is in Labels
+	  eggs        in the order of the egg stands (row N = EggStand Index N):
+	              id, price (what Stage `price`'s Return Pad pays) and the
+	              pets it gives with their base chance in % (adding up to 100)
+	  A sold pet gives back its egg's price x its rarity's sellFactor, x5
+	  for a Requiem and x25 for a Galaxy (what it was made of).
+	PROVISIONAL numbers.
+
 	rarities      (Phase 7, decided 2026-12-11) the rarities of pets, titles
 	              and trails, from the most common to the rarest. Rows:
 	  id          the name the code and the saved data use
@@ -233,6 +250,74 @@ return table.freeze({
 			table.freeze({ stage = 20, horde = true }),
 			table.freeze({ stage = 30, horde = true }),
 			table.freeze({ stage = 35, horde = false }),
+		}),
+	}),
+	pets = table.freeze({
+		combine = "sum",
+		inventory = 100,
+		fuse = 5,
+		tiers = table.freeze({
+			table.freeze({ id = "normal", factor = 1 }),
+			table.freeze({ id = "requiem", factor = 3 }),
+			table.freeze({ id = "galaxy", factor = 12 }),
+		}),
+		species = table.freeze({
+			table.freeze({ id = "pet01", rarity = "common", multiplier = 1.2 }),
+			table.freeze({ id = "pet02", rarity = "rare", multiplier = 1.5 }),
+			table.freeze({ id = "pet03", rarity = "epic", multiplier = 2 }),
+			table.freeze({ id = "pet04", rarity = "legendary", multiplier = 3 }),
+			table.freeze({ id = "pet05", rarity = "mythic", multiplier = 5 }),
+			table.freeze({ id = "pet06", rarity = "secret", multiplier = 8 }),
+			table.freeze({ id = "pet07", rarity = "common", multiplier = 4.8 }),
+			table.freeze({ id = "pet08", rarity = "rare", multiplier = 6.0 }),
+			table.freeze({ id = "pet09", rarity = "epic", multiplier = 8 }),
+			table.freeze({ id = "pet10", rarity = "legendary", multiplier = 12 }),
+			table.freeze({ id = "pet11", rarity = "mythic", multiplier = 20 }),
+			table.freeze({ id = "pet12", rarity = "secret", multiplier = 32 }),
+			table.freeze({ id = "pet13", rarity = "common", multiplier = 19.2 }),
+			table.freeze({ id = "pet14", rarity = "rare", multiplier = 24.0 }),
+			table.freeze({ id = "pet15", rarity = "epic", multiplier = 32 }),
+			table.freeze({ id = "pet16", rarity = "legendary", multiplier = 48 }),
+			table.freeze({ id = "pet17", rarity = "mythic", multiplier = 80 }),
+			table.freeze({ id = "pet18", rarity = "secret", multiplier = 128 }),
+		}),
+		eggs = table.freeze({
+			table.freeze({
+				id = "egg1",
+				price = 3,
+				chances = table.freeze({
+					table.freeze({ pet = "pet01", chance = 60 }),
+					table.freeze({ pet = "pet02", chance = 25 }),
+					table.freeze({ pet = "pet03", chance = 10 }),
+					table.freeze({ pet = "pet04", chance = 4 }),
+					table.freeze({ pet = "pet05", chance = 0.99 }),
+					table.freeze({ pet = "pet06", chance = 0.01 }),
+				}),
+			}),
+			table.freeze({
+				id = "egg2",
+				price = 14,
+				chances = table.freeze({
+					table.freeze({ pet = "pet07", chance = 60 }),
+					table.freeze({ pet = "pet08", chance = 25 }),
+					table.freeze({ pet = "pet09", chance = 10 }),
+					table.freeze({ pet = "pet10", chance = 4 }),
+					table.freeze({ pet = "pet11", chance = 0.99 }),
+					table.freeze({ pet = "pet12", chance = 0.01 }),
+				}),
+			}),
+			table.freeze({
+				id = "egg3",
+				price = 26,
+				chances = table.freeze({
+					table.freeze({ pet = "pet13", chance = 60 }),
+					table.freeze({ pet = "pet14", chance = 25 }),
+					table.freeze({ pet = "pet15", chance = 10 }),
+					table.freeze({ pet = "pet16", chance = 4 }),
+					table.freeze({ pet = "pet17", chance = 0.99 }),
+					table.freeze({ pet = "pet18", chance = 0.01 }),
+				}),
+			}),
 		}),
 	}),
 	rarities = table.freeze({

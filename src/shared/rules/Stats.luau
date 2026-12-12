@@ -36,6 +36,17 @@
 	  Stats.clickBaseOf(data)          the click's base: the equipped
 	                                   Brainrot's, or click.power
 
+	Pets (Phase 7; the `pets` section):
+	  Stats.petsOf(data) -> { [uid]: { s, t } }   owned pets
+	  Stats.petCount(data) / Stats.equippedPetsOf(data) -> { uid }
+	  Stats.petSlotsOf(data)           how many can be equipped
+	  Stats.petMultiplierOf(data, uid) / Stats.petsMultiplierOf(data)
+	  Stats.addPet(data, species, tier) -> uid
+	  Stats.removePet(data, uid)       also unequips it
+	  Stats.equipPet(data, uid) / Stats.unequipPet(data, uid)
+	  Stats.petLuckOf(data)            Luck for eggs (1 without the Upgrade)
+	  Stats.announcementsOn(data)      sees other players' big rolls
+
 	What the Upgrades change (Phase 5), the one place both sides read:
 	  Stats.damageFactorOf(data)       strike damage x this (Damage)
 	  Stats.healthFactorOf(data)       max health x this (Max Health)
@@ -58,6 +69,7 @@ local Rebirth = require(script.Parent.Rebirth)
 local Pads = require(script.Parent.Pads)
 local Upgrades = require(script.Parent.Upgrades)
 local Brainrots = require(script.Parent.Brainrots)
+local Pets = require(script.Parent.Pets)
 
 type BigNum = BigNum.BigNum
 
@@ -66,6 +78,9 @@ local Stats = {}
 -- The data sections Stats reads and writes. An update whose mutator only
 -- uses Stats passes this, so only `stats` is copied, checked and resent.
 Stats.SECTIONS = table.freeze({ "stats" })
+-- For changes to the pets alone, and to the pets with the Trophies.
+Stats.PET_SECTIONS = table.freeze({ "pets" })
+Stats.PET_AND_STATS_SECTIONS = table.freeze({ "pets", "stats" })
 
 local CLICK_POWER = Balance.click.power
 assert(
@@ -99,7 +114,8 @@ end
 function Stats.clickMultiplier(data: any, pad: number?): BigNum
 	local rebirths = Stats.rebirthsOf(data)
 	local multiplier = BigNum.mul(Rebirth.default.multiplierOf(rebirths), Pads.default.multiplierFor(pad, rebirths))
-	return BigNum.mul(multiplier, BigNum.fromNumber(Stats.upgradeValue(data, "globalMultiplier")))
+	multiplier = BigNum.mul(multiplier, BigNum.fromNumber(Stats.upgradeValue(data, "globalMultiplier")))
+	return BigNum.mul(multiplier, BigNum.fromNumber(Stats.petsMultiplierOf(data)))
 end
 
 function Stats.ownsBrainrot(data: any, id: string): boolean
@@ -131,6 +147,97 @@ function Stats.clickBaseOf(data: any): BigNum
 		return BigNum.fromNumber(Brainrots.default.baseOf(equipped))
 	end
 	return BASE_CLICK_GAIN
+end
+
+-- Pets ------------------------------------------------------------------------
+
+local function petsSection(data: any): any
+	local pets = data.pets
+	return if type(pets) == "table" then pets else nil
+end
+
+function Stats.petsOf(data: any): { [string]: { s: string, t: number } }
+	local pets = petsSection(data)
+	return if pets then pets.owned else {}
+end
+
+function Stats.petCount(data: any): number
+	local count = 0
+	for _ in Stats.petsOf(data) do
+		count += 1
+	end
+	return count
+end
+
+function Stats.equippedPetsOf(data: any): { string }
+	local pets = petsSection(data)
+	return if pets then pets.equipped else {}
+end
+
+-- How many pets can be equipped: the Pet Slots Upgrade, 1 without it.
+function Stats.petSlotsOf(data: any): number
+	return if Upgrades.default.has("petSlots") then Stats.upgradeValue(data, "petSlots") else 1
+end
+
+function Stats.petLuckOf(data: any): number
+	return if Upgrades.default.has("petLuck") then Stats.upgradeValue(data, "petLuck") else 1
+end
+
+-- A pet's multiplier; 0 for one no longer in Balance (it gives nothing).
+function Stats.petMultiplierOf(data: any, uid: string): number
+	local pet = Stats.petsOf(data)[uid]
+	if pet == nil or not Pets.default.hasSpecies(pet.s) or pet.t >= Pets.default.tierCount() then
+		return 0
+	end
+	return Pets.default.multiplierOf(pet.s, pet.t)
+end
+
+-- The equipped pets together (1 with none), counting only up to the slots.
+function Stats.petsMultiplierOf(data: any): number
+	local multipliers = {}
+	local slots = Stats.petSlotsOf(data)
+	for index, uid in Stats.equippedPetsOf(data) do
+		if index > slots then
+			break
+		end
+		local multiplier = Stats.petMultiplierOf(data, uid)
+		if multiplier > 0 then
+			table.insert(multipliers, multiplier)
+		end
+	end
+	return Pets.default.total(multipliers)
+end
+
+function Stats.addPet(data: any, species: string, tier: number): string
+	local pets = data.pets
+	local uid = tostring(pets.next)
+	pets.next += 1
+	pets.owned[uid] = { s = species, t = tier }
+	return uid
+end
+
+function Stats.removePet(data: any, uid: string)
+	Stats.unequipPet(data, uid)
+	data.pets.owned[uid] = nil
+end
+
+function Stats.equipPet(data: any, uid: string)
+	assert(data.pets.owned[uid], "Stats.equipPet: not owned")
+	if not table.find(data.pets.equipped, uid) then
+		table.insert(data.pets.equipped, uid)
+	end
+end
+
+function Stats.unequipPet(data: any, uid: string)
+	local at = table.find(data.pets.equipped, uid)
+	if at then
+		table.remove(data.pets.equipped, at)
+	end
+end
+
+function Stats.announcementsOn(data: any): boolean
+	local settings = data.settings
+	return not (type(settings) == "table" and settings.announcements == false)
 end
 
 function Stats.clickGain(data: any, pad: number?): BigNum
