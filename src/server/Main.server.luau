@@ -203,7 +203,24 @@ local brainrotting = Brainrotting.new({
 	podiumAt = function(index: number): Vector3?
 		return podiumSpots[index]
 	end,
+	players = function()
+		return Players:GetPlayers()
+	end,
+	setColor = function(player: Player, color: Color3)
+		local character = player.Character
+		local colors = character and character:FindFirstChildOfClass("BodyColors")
+		if colors and colors.TorsoColor3 ~= color then
+			colors.HeadColor3 = color
+			colors.TorsoColor3 = color
+			colors.LeftArmColor3 = color
+			colors.RightArmColor3 = color
+			colors.LeftLegColor3 = color
+			colors.RightLegColor3 = color
+		end
+	end,
+	onHeartbeat = onHeartbeat,
 })
+brainrotting.init()
 WorldBrainrots.attach(function(player: Player, index: number)
 	brainrotting.buy(player, index)
 end, function(player: Player, index: number)

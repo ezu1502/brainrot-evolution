@@ -138,6 +138,17 @@ function Banner.bossDefeated(amount: BigNum.BigNum, stage: number, padReward: Bi
 	bossStage = stage
 end
 
+-- A Brainrot was bought (Phase 6): "Unlocked <name>!" and its base.
+function Banner.brainrotUnlocked(name: string, base: BigNum.BigNum)
+	show(
+		string.format(Labels.brainrots.unlocked, name),
+		LOOK.clearTitleSize,
+		string.format(Labels.brainrots.perClick, NumberFormat.short(base)),
+		nil,
+		LOOK.clearDuration
+	)
+end
+
 function Banner.showsBoss(stage: number): boolean
 	return bossStage == stage and parts ~= nil and parts.gui.Enabled
 end

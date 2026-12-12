@@ -83,6 +83,17 @@ um commit, também autorizado. Os números são provisórios e ficam em
   é seu, "Equip" se é seu e não está equipado, nenhum no equipado. O servidor
   decide de qualquer jeito.
 
+### Etapa 4 concluída (11/12/2026)
+- Painel sobre cada pedestal, só para o jogador (`client/features/Brainrotting`):
+  nome, `+N / click` e o estado (EQUIPPED verde, OWNED escuro, preço em azul
+  quando dá para comprar ou cinza; o dourado escondia o ícone do troféu e foi
+  trocado a pedido do usuário). Aprovada pelo usuário em 11/12/2026. Aparência em `Theme.brainrots`, textos em `Labels.brainrots`.
+- Cor provisória (`shared/content/BrainrotLooks`, uma por Brainrot): a figura
+  do pedestal ganha a cor quando o Brainrot é seu (cinza antes); o corpo do
+  jogador ganha a cor do equipado, pintado pelo servidor a cada 0,5 s (todos
+  veem). Roupas do avatar cobrem a cor onde houver.
+- Faixa "Unlocked <nome>!" com `+N / click` ao comprar (`Banner`).
+
 ## 2. Etapas
 
 | Etapa | Entrega | O usuário confere |

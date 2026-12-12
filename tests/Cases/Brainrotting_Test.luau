@@ -56,7 +56,17 @@ return function(t)
 			podiumAt = function(index)
 				return if rules.idAt(index) then spot(index) else nil
 			end,
+			players = function()
+				return { PLAYER } :: any
+			end,
+			setColor = function(_player, color)
+				env.color = color
+			end,
+			onHeartbeat = function(callback)
+				env.heartbeat = callback
+			end,
 		})
+		env.feature.init()
 		return env
 	end
 
@@ -146,6 +156,32 @@ return function(t)
 		expect.equal(ClientBrainrotting.buttonFor(data, id(2)), nil)
 		expect.equal(ClientBrainrotting.nameOf(id(1)), "Brainrot 1")
 		expect.equal(ClientBrainrotting.nameOf("jetpack"), "jetpack")
+	end)
+
+	t.test("the body wears the colour of the Brainrot equipped; none leaves it", function()
+		local BrainrotLooks = require(shared.content.BrainrotLooks)
+		local env = setup(BigNum.new(1, 30))
+		env.heartbeat(Brainrotting.LOOK_EVERY)
+		expect.equal(env.color, nil)
+		env.feature.buy(PLAYER :: any, 1)
+		env.heartbeat(Brainrotting.LOOK_EVERY / 2)
+		expect.equal(env.color, nil) -- not yet
+		env.heartbeat(Brainrotting.LOOK_EVERY / 2)
+		expect.equal(env.color, BrainrotLooks.colors[id(1)])
+	end)
+
+	t.test("the client's podium state: equipped, owned, buy or poor", function()
+		local client = game:GetService("StarterPlayer").StarterPlayerScripts.Client
+		local ClientBrainrotting = require(client.features.Brainrotting)
+		local data = Schema.default(1)
+		expect.equal(ClientBrainrotting.stateOf(data, id(1)), "poor")
+		Stats.setTrophies(data, rules.priceOf(id(1)))
+		expect.equal(ClientBrainrotting.stateOf(data, id(1)), "buy")
+		Stats.addBrainrot(data, id(1))
+		Stats.addBrainrot(data, id(2))
+		Stats.equipBrainrot(data, id(2))
+		expect.equal(ClientBrainrotting.stateOf(data, id(1)), "owned")
+		expect.equal(ClientBrainrotting.stateOf(data, id(2)), "equipped")
 	end)
 
 	-- Podiums of the map --------------------------------------------------------

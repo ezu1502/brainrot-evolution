@@ -231,6 +231,23 @@ return table.freeze({
 			globalMultiplier = table.freeze({ emoji = "🌐", color = hex("E5338C") }),
 		}),
 	}),
+	-- The Brainrot podiums (canvas board 19): the panel over each podium, in
+	-- studs (it lives in the world), and its chips.
+	brainrots = table.freeze({
+		panelSize = Vector2.new(9, 3.6),
+		panelHeight = 10, -- above the Display anchor (over the figure)
+		panelMaxDistance = 80,
+		baseText = hex("FFE9A8"),
+		equipped = hex("2FBF71"),
+		owned = hex("2A2430"),
+		ownedText = hex("FFE9A8"),
+		-- Not gold: the Trophy icon on the price would disappear on it (user,
+		-- 11/12/2026).
+		buy = hex("16A9E0"),
+		poor = hex("CFC8D6"),
+		poorText = hex("4A4352"),
+		figureLocked = hex("CFC8D6"),
+	}),
 	-- The TELEPORT panel (pixels): a first version, to be polished.
 	teleport = table.freeze({
 		width = 780,
