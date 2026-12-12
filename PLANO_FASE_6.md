@@ -94,6 +94,12 @@ um commit, também autorizado. Os números são provisórios e ficam em
   veem). Roupas do avatar cobrem a cor onde houver.
 - Faixa "Unlocked <nome>!" com `+N / click` ao comprar (`Banner`).
 
+### Etapa 5 (11/12/2026)
+- Combinado com o usuário: ordem, bases, preços e ids ficam como estão; ele
+  mandou os 15 nomes na ordem dos pedestais (de Trippi Troppi a Bombardiro
+  Crocodillo), postos em `Labels.brainrots.names`.
+- [CATALOGO.md](CATALOGO.md) começado, com a tabela dos Brainrots.
+
 ## 2. Etapas
 
 | Etapa | Entrega | O usuário confere |

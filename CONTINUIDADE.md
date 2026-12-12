@@ -26,22 +26,21 @@ acompanha o arquivo: se o mapa mudar, é preciso publicar de novo.
 
 Atualizado em 11/12/2026.
 
-- **Fases 0 a 5 concluídas.** A Phase 5 (economia de troféus: Upgrades
-  comprados com troféus, painel, efeitos no jogo) fechou com a tag
-  `phase-5-completed`, no GitHub. Plano e decisões em
-  [PLANO_FASE_5.md](PLANO_FASE_5.md).
-- **Números:** todos provisórios. O usuário decidiu que os definitivos ficam
-  para uma **fase final de números**, quando todos os mecanismos existirem.
-  Agora o foco é construir os mecanismos.
-- Suíte: **499 de 499** em 11/12.
-- **Próxima fase: 6, Brainrots** (plano de fases atualizado em 11/12/2026,
-  seção 11). O plano da Phase 6 está sendo apresentado ao usuário; não
-  implementar antes da aprovação.
+- **Fases 0 a 6 concluídas.** A Phase 6 (Brainrots: dados por seções e envio
+  só do que mudou; 15 Brainrots comprados com troféus nos pedestais, base do
+  clique, painéis, cor provisória) está em [PLANO_FASE_6.md](PLANO_FASE_6.md);
+  a lista com os nomes do usuário em [CATALOGO.md](CATALOGO.md).
+- **Próxima: Phase 7, coleções aleatórias** (pets, títulos, trails, poções e os
+  Upgrades Pet Slots, Pet Luck e Title Luck). Não começar sem autorização;
+  apresentar o plano antes.
+- **Números:** todos provisórios até a fase final de números.
+- Suíte: **533 de 533** em 11/12.
 - Ferramentas de teste (só na Dev Test, nada é salvo): `TestPower`,
   `TestRebirths`, `TestHighestStage`, `TestTrophies` e `TestUpgrade`
-  (`"id=nível, id=nível"`). Como usar: README.
+  (`"id=nível, id=nível"`). Rodar com a Command Bar no lado do **servidor**.
+  Como usar: README.
 - Pendências de polimento visual: seção 8 deste arquivo e o README (só
-  depois da lógica inteira).
+  depois da lógica inteira). Modelos 3D dos Brainrots: fase posterior.
 
 ## 3. Como o usuário quer trabalhar
 

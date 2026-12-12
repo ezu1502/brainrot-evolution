@@ -154,7 +154,7 @@ return function(t)
 		Stats.equipBrainrot(data, id(2))
 		expect.equal(ClientBrainrotting.buttonFor(data, id(1)), "equip")
 		expect.equal(ClientBrainrotting.buttonFor(data, id(2)), nil)
-		expect.equal(ClientBrainrotting.nameOf(id(1)), "Brainrot 1")
+		expect.equal(ClientBrainrotting.nameOf(id(1)), require(shared.content.Labels).brainrots.names[id(1)])
 		expect.equal(ClientBrainrotting.nameOf("jetpack"), "jetpack")
 	end)
 
