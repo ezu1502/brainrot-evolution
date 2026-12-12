@@ -170,10 +170,11 @@ Cada etapa só começa com autorização. Números provisórios em `Balance`.
   com o streaming, o expositor chegava antes das peças; agora espera por elas.)
 
 ### Para a próxima sessão (pedido em 12/12/2026)
-- **O botão TELEPORT esconde o cartão do ovo** (fica no topo da tela). Ideia do
-  usuário: mover o TELEPORT para o grupo de botões do menu da esquerda
-  (Upgrades, Titles, Rebirth, Pets, Trails, Shop) e deixar o topo livre.
-  Combinar o desenho antes.
+- ~~O botão TELEPORT esconde o cartão do ovo.~~ **Feito (12/12/2026):** o
+  TELEPORT virou um botão largo embaixo da grade do menu da esquerda (escolha do
+  usuário), da largura das 2 colunas; o topo da tela ficou livre. Continua
+  escondido durante a jornada. O painel do Stage e a barra do boss ficaram onde
+  estavam (`HudLayout.stageTop`).
 - **Animação do ovo abrindo** antes da revelação (ex.: o ovo aparece, balança
   e estoura; mais chamativa em Mythic e Secret), como descrito na etapa 0.
 - Testar no jogo o resto da 4b: inventário, Equip Best, vender, Fuser,

@@ -202,6 +202,14 @@ também entra na lista do `InboundGate_Test`.
   na pasta de documentos do OneDrive; nunca rodou no jogo).
 
 **A decidir:**
+- **Bug (achado em 12/12/2026), não corrigir ainda:** depois de teleportar para
+  um Stage (por exemplo o 3), não dá para voltar ao anterior (o 2): a barreira
+  vermelha local continua, porque a jornada que começou no 3 não concluiu o 2.
+  Cuidado ao corrigir: liberar a volta não pode deixar o jogador receber o
+  Return Pad de um Stage que não concluiu nesta jornada (teleportar ao 30 e
+  voltar ao pad do 29).
+  **TODO:** o usuário tem outra ideia para os Return Pads nesse caso; combinar
+  com ele antes de mexer (as opções que propus não eram o que ele quer).
 - Como estourar bolhas no controle (combinação de botões ou R3). Não implementar
   ainda.
 - Super Rebirth: `(n + m)^k`, cada um aumenta `m` (TODO em `rules/Rebirth`);

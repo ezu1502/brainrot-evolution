@@ -82,24 +82,6 @@ local function buildCounters(gui: ScreenGui)
 	end
 end
 
-local function buildTeleport(gui: ScreenGui)
-	local layout = HudLayout.teleport
-	local item = layout.item
-	local frame = region(gui, "Teleport", Vector2.new(0.5, 0), UDim2.new(0.5, 0, 0, HudLayout.top))
-	local button = Widgets.button({
-		name = item.id,
-		size = layout.size,
-		color = item.color,
-		text = item.text,
-		textSize = 22,
-		radius = math.floor(layout.size.Y / 2),
-		border = 5,
-		icon = item.icon,
-	})
-	button.Parent = frame
-	register(item.id, button)
-end
-
 local function buildTiles(parent: GuiObject, items: { HudLayout.Item }, size: number)
 	for index, item in items do
 		local tile = Widgets.tile({ name = item.id, size = size, color = item.color, icon = item.icon or {}, caption = item.text })
@@ -126,11 +108,17 @@ local function buildMenu(gui: ScreenGui)
 	local width = layout.columns * layout.tileSize + (layout.columns - 1) * layout.gap
 	local height = rows * layout.tileSize + (rows - 1) * layout.gap
 
+	-- The grid of menus, and the wide TELEPORT button under it.
+	local stack = Widgets.group("Stack")
+	Widgets.list(stack, Enum.FillDirection.Vertical, layout.gap)
+	stack.Parent = frame
+
 	local grid = Instance.new("Frame")
 	grid.Name = "Grid"
+	grid.LayoutOrder = 1
 	grid.BackgroundTransparency = 1
 	grid.Size = UDim2.fromOffset(width, height)
-	grid.Parent = frame
+	grid.Parent = stack
 	local gridLayout = Instance.new("UIGridLayout")
 	gridLayout.CellSize = UDim2.fromOffset(layout.tileSize, layout.tileSize)
 	gridLayout.CellPadding = UDim2.fromOffset(layout.gap, layout.gap)
@@ -139,6 +127,22 @@ local function buildMenu(gui: ScreenGui)
 	gridLayout.SortOrder = Enum.SortOrder.LayoutOrder
 	gridLayout.Parent = grid
 	buildTiles(grid, layout.items, layout.tileSize)
+
+	local wide = layout.wide
+	local wideHeight = wide.height or layout.tileSize
+	local teleport = Widgets.button({
+		name = wide.id,
+		size = Vector2.new(width, wideHeight),
+		color = wide.color,
+		text = wide.text,
+		textSize = 22,
+		radius = math.floor(wideHeight / 2),
+		border = 5,
+		icon = wide.icon,
+	})
+	teleport.LayoutOrder = 2
+	teleport.Parent = stack
+	register(wide.id, teleport)
 
 	-- The tab that will fold the menus away.
 	local tabSize = layout.collapseTab
@@ -241,7 +245,6 @@ function Hud.build(): ScreenGui
 	gui.DisplayOrder = 10 -- under the DataGate screen
 
 	buildCounters(gui)
-	buildTeleport(gui)
 	buildCorner(gui)
 	buildMenu(gui)
 	buildCenter(gui)

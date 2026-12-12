@@ -28,6 +28,7 @@ export type Item = {
 	value: string?, -- counters: the starting value
 	badge: string?, -- tiles: a corner badge
 	chip: Widgets.Chip?, -- side buttons
+	height: number?, -- the wide menu button
 }
 
 local C = Theme.colors
@@ -73,15 +74,23 @@ return table.freeze({
 	margin = 24, -- from the left and right edges
 	top = 20, -- from the top (below Roblox's top bar)
 	bottom = 12, -- from the bottom edge
+	-- The Stage panel and boss bar start this far below `top` (where the
+	-- TELEPORT button was until 2026-12-12; kept so they did not move).
+	stageTop = 56,
 
 	counters = table.freeze({ gap = 12, items = counters }),
-	-- Top centre: TELEPORT (was STAGES; renamed 2026-12-10). Hidden on a run.
-	teleport = table.freeze({
-		item = { id = "teleport", text = T.teleport, color = C.tomato, icon = { emoji = "🌀" } } :: Item,
-		size = Vector2.new(200, 56),
-	}),
 	corner = table.freeze({ tileSize = 84, gap = 12, items = corner }),
-	menu = table.freeze({ tileSize = 96, columns = 2, gap = 12, items = menu, collapseTab = Vector2.new(26, 48) }),
+	menu = table.freeze({
+		tileSize = 96,
+		columns = 2,
+		gap = 12,
+		items = menu,
+		collapseTab = Vector2.new(26, 48),
+		-- TELEPORT (was STAGES): a wide button under the menus, as wide as
+		-- the grid (moved from the top of the screen on 2026-12-12 so the top
+		-- stays free; it hid the egg cards). Hidden on a run.
+		wide = table.freeze({ id = "teleport", text = T.teleport, color = C.tomato, icon = { emoji = "🌀" }, height = 56 }) :: Item,
+	}),
 	center = table.freeze({
 		width = 640,
 		gap = 8,
