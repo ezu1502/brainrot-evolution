@@ -111,6 +111,11 @@ return function(t)
 		expect.equal(PetMoments.texts().reveal, "You got Pet 4!")
 		PetMoments.reveal({ { name = "A", rarity = "common", tier = 0 }, { name = "B", rarity = "rare", tier = 0 } })
 		expect.equal(PetMoments.texts().reveal, "You got 2 pets!")
+		-- The opening ends in the reveal (quick, as with Auto Hatch).
+		PetMoments.hatch(Color3.new(1, 1, 1), { { name = "Pet 6", rarity = "mythic", tier = 0 } }, true)
+		expect.equal(PetMoments.texts().reveal, "") -- still opening
+		task.wait(1)
+		expect.equal(PetMoments.texts().reveal, "You got Pet 6!")
 		PetMoments.announce("Ezu", "secret", nil)
 		expect.equal(PetMoments.texts().announce, "Ezu got a SECRET pet: ?????!")
 		reveal:Destroy()

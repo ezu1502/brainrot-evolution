@@ -32,12 +32,12 @@ Atualizado em 12/12/2026.
   1 (sorteio com Luck), 2 (pets no servidor), 3 (totem Pet Fuser no mapa,
   publicado na Dev Test), 4a (abrir 1/3/10, Auto Hatch) e 4b (pets na tela:
   cartão do ovo, inventário, Fuser automático, revelação, avisos, bolinhas).
-- **Próximo:** ver "Para a próxima sessão" no PLANO_FASE_7 (TELEPORT para o
-  menu da esquerda, animação do ovo, terminar o teste da 4b); depois as etapas
+- **Próximo:** ver "Para a próxima sessão" no PLANO_FASE_7 (TELEPORT e
+  animação do ovo já feitos; falta terminar o teste da 4b); depois as etapas
   5 (títulos), 6 (trails) e 7 (Upgrades Pet Slots, Pet Luck, Title Luck e
   catálogo).
-- **Commits só locais desde `580c61a`** (o push mais recente): enviar ao
-  GitHub só com autorização.
+- **GitHub:** tudo até `252fc33` (etapa 4b) foi enviado em 12/12. Commits
+  novos ficam locais até o usuário autorizar o envio.
 - Suíte: **571 de 571** em 12/12.
 - Ferramentas de teste (só na Dev Test, nada é salvo): `TestPower`,
   `TestRebirths`, `TestHighestStage`, `TestTrophies` e `TestUpgrade`. Rodar

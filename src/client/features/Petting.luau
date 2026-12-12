@@ -169,7 +169,14 @@ function Petting.init()
 	end)
 	Net.on("PetHatched", function(payload: any)
 		if type(payload) == "table" and type(payload.pets) == "table" then
-			PetMoments.reveal(revealList(payload.pets))
+			-- The egg's colour is its stand's card colour.
+			local color = LOOK.eggHeaders[1]
+			for index = 1, Pets.default.eggCount() do
+				if Pets.default.eggAt(index) == payload.egg then
+					color = LOOK.eggHeaders[index] or color
+				end
+			end
+			PetMoments.hatch(color, revealList(payload.pets), autoHatch.index ~= nil)
 		end
 	end)
 	Net.on("PetFused", function(payload: any)

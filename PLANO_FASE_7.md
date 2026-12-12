@@ -1,6 +1,7 @@
 # Phase 7 — coleções aleatórias (pets, títulos, trails)
 
-Plano de 11/12/2026, em discussão com o usuário: **nada implementado**. Ler
+Plano de 11/12/2026, aprovado pelo usuário. Etapas 0 a 4b feitas (ver o
+histórico); próximas: 5 (títulos), 6 (trails) e 7 (Upgrades e catálogo). Ler
 antes: [CONTINUIDADE.md](CONTINUIDADE.md), a
 [especificação](brainrot_evolution_scope.txt) (seções 4, 5, 6, 18 e a adição
 sobre Pet Requiem e Galaxy no fim) e o [catálogo](CATALOGO.md).
@@ -175,8 +176,13 @@ Cada etapa só começa com autorização. Números provisórios em `Balance`.
   usuário), da largura das 2 colunas; o topo da tela ficou livre. Continua
   escondido durante a jornada. O painel do Stage e a barra do boss ficaram onde
   estavam (`HudLayout.stageTop`).
-- **Animação do ovo abrindo** antes da revelação (ex.: o ovo aparece, balança
-  e estoura; mais chamativa em Mythic e Secret), como descrito na etapa 0.
+- ~~**Animação do ovo abrindo** antes da revelação.~~ **Feito (12/12/2026),
+  aprovado pelo usuário:** o ovo aparece na cor do expositor, balança 6 vezes
+  (cada vez mais rápido), incha e estoura num clarão; em Mythic e Secret o
+  balanço é mais forte, dura mais e o clarão é maior e na cor da raridade.
+  Open 3/10 mostram uma animação só e depois a grade. No Auto Hatch a versão é
+  curta (0,45 s). Um clique pula direto para a revelação; uma abertura nova
+  substitui a anterior. Os números ficam em `Theme.pets.hatch*`.
 - Testar no jogo o resto da 4b: inventário, Equip Best, vender, Fuser,
   bolinhas, avisos.
 

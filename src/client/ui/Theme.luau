@@ -279,6 +279,16 @@ return table.freeze({
 		eggHeaders = table.freeze({ hex("16A9E0"), hex("FFB400"), hex("E5338C") }),
 		hidden = hex("CFC8D6"),
 		revealDuration = 2.5,
+		-- The egg opening (seconds and degrees): it wobbles faster and
+		-- faster, then pops. Bigger for Mythic and Secret; short with Auto
+		-- Hatch.
+		hatchWobbles = 6,
+		hatchDuration = 1,
+		hatchQuick = 0.45,
+		hatchAngle = 14,
+		hatchAngleBig = 26,
+		hatchBigDuration = 1.6,
+		eggSize = Vector2.new(150, 190),
 		follower = 1.6, -- studs: a following pet's size
 		followerGap = 3,
 		announceDuration = 4,
