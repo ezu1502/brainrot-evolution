@@ -293,6 +293,28 @@ return table.freeze({
 		followerGap = 3,
 		announceDuration = 4,
 	}),
+	-- Titles (canvas board 22; pixels unless said).
+	titles = table.freeze({
+		header = hex("FFB400"),
+		width = 960,
+		columns = 5,
+		tileHeight = 58,
+		gridHeight = 300,
+		roll = hex("FFC21C"),
+		rollOff = hex("CFC8D6"), -- ROLL without the Trophies
+		autoRoll = hex("16A9E0"),
+		tabOn = hex("16A9E0"),
+		tabOff = hex("8A8494"),
+		locked = hex("E6E0EA"), -- a title not had yet, in the catalog
+		lockedBorder = hex("B8B0C0"),
+		equipped = hex("2FBF71"),
+		-- Over the head (studs and pixels): above the name.
+		tagOffset = 3.4,
+		tagSize = Vector2.new(260, 40),
+		tagTextSize = 22,
+		tagBigTextSize = 28, -- Legendary and above
+		tagDistance = 90,
+	}),
 	-- The TELEPORT panel (pixels): a first version, to be polished.
 	teleport = table.freeze({
 		width = 780,

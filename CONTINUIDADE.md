@@ -30,11 +30,14 @@ Atualizado em 12/12/2026.
 - **Phase 7 (coleções aleatórias) em andamento:** plano, decisões e histórico
   em [PLANO_FASE_7.md](PLANO_FASE_7.md). Feitas: etapa 0 (quadros 20 a 22),
   1 (sorteio com Luck), 2 (pets no servidor), 3 (totem Pet Fuser no mapa,
-  publicado na Dev Test), 4a (abrir 1/3/10, Auto Hatch) e 4b (pets na tela:
-  cartão do ovo, inventário, Fuser automático, revelação, avisos, bolinhas).
-- **Próximo:** as etapas 5 (títulos), 6 (trails) e 7 (Upgrades Pet Slots,
-  Pet Luck, Title Luck e catálogo). TELEPORT no menu da esquerda, animação do
-  ovo e o teste da 4b ficaram prontos em 12/12.
+  publicado na Dev Test), 4a (abrir 1/3/10, Auto Hatch), 4b (pets na tela:
+  cartão do ovo, inventário, Fuser automático, revelação, avisos, bolinhas)
+  e 5 (títulos: rolagem, Auto Roll, painel com catálogo, título acima da
+  cabeça).
+- **Próximo:** as etapas 6 (trails) e 7 (Upgrades Pet Slots, Pet Luck,
+  Title Luck e catálogo). Em 12/12 ficaram prontos: TELEPORT no menu da
+  esquerda, animação do ovo, teste da 4b e a etapa 5 (títulos: 5a servidor,
+  5b tela). Pedido para depois: animação do roll de títulos.
 - **GitHub:** tudo até `252fc33` (etapa 4b) foi enviado em 12/12. Commits
   novos ficam locais até o usuário autorizar o envio.
 - Suíte: **571 de 571** em 12/12.

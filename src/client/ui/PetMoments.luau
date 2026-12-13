@@ -15,7 +15,8 @@
 
 	  PetMoments.hatch(color, pets, quick)   the opening, then the reveal
 	  PetMoments.reveal(pets: { { name, rarity, tier } })
-	  PetMoments.announce(who, rarity, item?)
+	  PetMoments.announce(who, rarity, item?, kind?)   kind "pet" (default)
+	                                   or "title"
 	  PetMoments.texts() -> { reveal, announce }   (tests)
 ]]
 
@@ -272,12 +273,13 @@ function PetMoments.hatch(color: Color3, pets: { { name: string, rarity: string,
 	end)
 end
 
-function PetMoments.announce(who: string, rarity: string, item: string?)
+function PetMoments.announce(who: string, rarity: string, item: string?, kind: string?)
 	local gui, text = announceGui, announceText
 	if not gui or not text then
 		return
 	end
-	text.Text = string.format(TEXT.lucky, who, string.upper((Labels.rarities :: any)[rarity] or rarity), item or TEXT.luckyHidden)
+	local format = if kind == "title" then Labels.titles.lucky else TEXT.lucky
+	text.Text = string.format(format, who, string.upper((Labels.rarities :: any)[rarity] or rarity), item or TEXT.luckyHidden)
 	text.TextColor3 = if rarity == "secret" then Theme.colors.white else ((Theme.rarities :: any)[rarity] or Theme.colors.white)
 	gui.Enabled = true
 	announceToken += 1

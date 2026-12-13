@@ -9,7 +9,8 @@
 	                          duplicates: one already owned only spends the
 	                          roll). A new title better than every title the
 	                          player had is equipped at once (decided
-	                          2026-12-12). Tells the client (TitleRolled) and
+	                          2026-12-12). Tells the client (TitleRolled:
+	                          new, and best when it became the best) and
 	                          announces a NEW Mythic or Secret (LuckyRoll).
 	  setAutoRoll(player, on) Auto Roll (free): one roll every
 	                          Balance.titles.autoRollEvery seconds, with the
@@ -115,15 +116,17 @@ function Titling.new(dependencies: Dependencies)
 		end
 		local chances = Draw.chances(rules.entries(), Stats.titleLuckOf(data))
 		local id = Draw.pick(chances, dependencies.random())
-		local isNew = false
+		local isNew, isBest = false, false
 		local done = playerData.update(player, function(draft: any)
 			assert(BigNum.gte(Stats.trophiesOf(draft), price), "not enough Trophies")
 			Stats.setTrophies(draft, BigNum.sub(Stats.trophiesOf(draft), price))
 			isNew = not Stats.ownsTitle(draft, id)
+			isBest = false
 			if isNew then
 				local best = bestOwned(draft)
 				Stats.addTitle(draft, id)
 				if best == nil or rules.multiplierOf(id) > best then
+					isBest = true
 					Stats.equipTitle(draft, id)
 				end
 			end
@@ -132,7 +135,7 @@ function Titling.new(dependencies: Dependencies)
 			return false
 		end
 		local rarity = rules.title(id).rarity
-		dependencies.net.send("TitleRolled", player, { id = id, rarity = rarity, new = isNew })
+		dependencies.net.send("TitleRolled", player, { id = id, rarity = rarity, new = isNew, best = isBest })
 		if isNew then
 			announce(player, rarity, id)
 		end

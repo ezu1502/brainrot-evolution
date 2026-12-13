@@ -1,7 +1,7 @@
 # Phase 7 — coleções aleatórias (pets, títulos, trails)
 
-Plano de 11/12/2026, aprovado pelo usuário. Etapas 0 a 4b feitas (ver o
-histórico); próximas: 5 (títulos), 6 (trails) e 7 (Upgrades e catálogo). Ler
+Plano de 11/12/2026, aprovado pelo usuário. Etapas 0 a 5 feitas (ver o
+histórico); próximas: 6 (trails) e 7 (Upgrades e catálogo). Ler
 antes: [CONTINUIDADE.md](CONTINUIDADE.md), a
 [especificação](brainrot_evolution_scope.txt) (seções 4, 5, 6, 18 e a adição
 sobre Pet Requiem e Galaxy no fim) e o [catálogo](CATALOGO.md).
@@ -204,6 +204,24 @@ Cada etapa só começa com autorização. Números provisórios em `Balance`.
 - Escolha minha, fácil de trocar: **só um título novo gera aviso**, para o
   Auto Roll não repetir a mesma notícia.
 - Title Luck: ×1 até o Upgrade da etapa 7.
+
+### Etapa 5b pronta (12/12/2026): títulos na tela
+- `client/state/TitlesView`, `ui/TitlesPanel` (painel TITLES do quadro 22:
+  título equipado e seu Power, chances por raridade sem o Secret, Title Luck,
+  ROLL com o preço, Auto Roll ON/OFF, contagem da coleção),
+  `world/TitleTags` (o título acima da cabeça de cada jogador, na cor da
+  raridade; maior a partir de Legendary; o Secret colorido), `features/Titling`
+  (cliente). Aviso de Mythic/Secret de título no mesmo estilo dos pets.
+- **Duas abas (pedido do usuário, 12/12/2026):** MY TITLES (os seus, do mais
+  forte ao mais fraco; clicar equipa, clicar no equipado tira) e **CATALOG**
+  (todos os títulos; os que o jogador não tem aparecem "???", com raridade,
+  multiplicador e chance; o Secret só depois de tê-lo, e nunca com chance).
+- **Só "New best title" (decisão do usuário, 12/12/2026):** a faixa no topo
+  aparece só quando o título novo é melhor que todos os do jogador (e por isso
+  é equipado); com o Auto Roll, uma faixa por título novo seria demais. O
+  resultado de cada rolagem aparece numa linha ao lado das abas.
+- **Para depois (pedido do usuário):** uma animação para o roll.
+- Testado no jogo pelo usuário: tudo funcionou.
 
 ## 2. Etapas (proposta)
 

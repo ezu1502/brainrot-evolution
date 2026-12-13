@@ -9,6 +9,8 @@
 	  Banner.bossDefeated(amount, stage, padReward)
 	      "BOSS DEFEATED!"  /  "+343 Trophies now"
 	      /  "Stage 10 clear  -  Return Pad: +687 Trophies"
+	  Banner.titleUnlocked(name, multiplier)
+	      "New best title: <name>!"  /  "x1.6 Power"  (Phase 7)
 	  Banner.showsBoss(stage) -> boolean   a boss banner of that Stage is up
 	      (its Stage clear needs no banner of its own)
 	A new banner replaces the one on screen. It never takes clicks.
@@ -144,6 +146,17 @@ function Banner.brainrotUnlocked(name: string, base: BigNum.BigNum)
 		string.format(Labels.brainrots.unlocked, name),
 		LOOK.clearTitleSize,
 		string.format(Labels.brainrots.perClick, NumberFormat.short(base)),
+		nil,
+		LOOK.clearDuration
+	)
+end
+
+-- A title rolled that beats every title the player had (Phase 7).
+function Banner.titleUnlocked(name: string, multiplier: number)
+	show(
+		string.format(Labels.titles.unlocked, name),
+		LOOK.clearTitleSize,
+		string.format(Labels.titles.power, NumberFormat.short(BigNum.fromNumber(multiplier))),
 		nil,
 		LOOK.clearDuration
 	)

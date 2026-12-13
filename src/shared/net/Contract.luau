@@ -255,8 +255,9 @@ return table.freeze({
 		-- Secret pet or title (kind "pet" or "title"; item nil for a Secret:
 		-- it stays secret).
 		"LuckyRoll",
-		-- { id, rarity, new } the title the receiving player rolled (new:
-		-- it was not theirs yet).
+		-- { id, rarity, new, best } the title the receiving player rolled
+		-- (new: it was not theirs yet; best: it beat all of theirs and was
+		-- equipped).
 		"TitleRolled",
 		-- { on } whether the receiving player's Auto Roll is running.
 		"AutoRollState",

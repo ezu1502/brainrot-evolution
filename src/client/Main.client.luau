@@ -55,6 +55,10 @@ local modules = {
 	{ name = "PetMoments", module = require(root:WaitForChild("ui"):WaitForChild("PetMoments")) :: any },
 	{ name = "Petting", module = require(root:WaitForChild("features"):WaitForChild("Petting")) :: any },
 	{ name = "PetFollowers", module = require(root:WaitForChild("world"):WaitForChild("PetFollowers")) :: any },
+	-- Titles (Phase 7): the panel first, then the feature; the tags over heads.
+	{ name = "TitlesPanel", module = require(root:WaitForChild("ui"):WaitForChild("TitlesPanel")) :: any },
+	{ name = "Titling", module = require(root:WaitForChild("features"):WaitForChild("Titling")) :: any },
+	{ name = "TitleTags", module = require(root:WaitForChild("world"):WaitForChild("TitleTags")) :: any },
 	-- Cosmetic only: no other module reads the day/night state.
 	{ name = "DayNight", module = require(root:WaitForChild("world"):WaitForChild("DayNight")) :: any },
 }

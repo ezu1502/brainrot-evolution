@@ -185,7 +185,8 @@ function Petting.init()
 		end
 	end)
 	Net.on("LuckyRoll", function(payload: any)
-		if type(payload) == "table" and type(payload.name) == "string" and type(payload.rarity) == "string" then
+		-- Titles are announced by client/features/Titling.
+		if type(payload) == "table" and type(payload.name) == "string" and type(payload.rarity) == "string" and payload.kind ~= "title" then
 			local item = if type(payload.item) == "string" then PetsView.nameOf(payload.item) else nil
 			PetMoments.announce(payload.name, payload.rarity, item)
 		end

@@ -203,6 +203,7 @@ return function(t)
 		expect.equal(rolled.id, first)
 		expect.equal(rolled.rarity, rules.title(first).rarity)
 		expect.equal(rolled.new, true)
+		expect.equal(rolled.best, true) -- the first is the best so far
 		expect.equal(env.sections[1], "titles,stats")
 		expect.equal(#sentTo(env, "LuckyRoll", OTHER), 0) -- not a Mythic
 	end)
@@ -214,6 +215,7 @@ return function(t)
 		expect.truthy(env.feature.roll(PLAYER :: any))
 		expect.truthy(BigNum.isZero(Stats.trophiesOf(env.data)))
 		expect.equal(sentTo(env, "TitleRolled", PLAYER)[2].new, false)
+		expect.equal(sentTo(env, "TitleRolled", PLAYER)[2].best, false)
 		local count = 0
 		for id in Stats.titlesOf(env.data) do
 			expect.truthy(before[id])
@@ -240,6 +242,9 @@ return function(t)
 		env.roll = rollFor("rare") -- better than the one worn, not than the best
 		env.feature.roll(PLAYER :: any)
 		expect.equal(Stats.equippedTitleOf(env.data), first)
+		local rolled = sentTo(env, "TitleRolled", PLAYER)
+		expect.equal(rolled[#rolled].new, true)
+		expect.equal(rolled[#rolled].best, false) -- no banner for it
 		local roll, mythic = rollFor("mythic")
 		env.roll = roll
 		env.feature.roll(PLAYER :: any)
