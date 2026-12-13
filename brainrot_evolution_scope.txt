@@ -498,6 +498,7 @@ AUTO REBIRTH
 - O jogador pode equipar somente uma trail por vez.
 - As raridades seguem o mesmo padrão dos Pets e Titles: Common, Rare, Epic, Legendary, Mythic e Secret.
 - Preços, valores dos bônus, catálogo e distribuição de obtenção ainda serão definidos.
+- Decisão (12/12/2026), Phase 7: as trails NÃO têm raridade (a raridade serve para sorteios; numa compra direta o preço já diz o valor). São uma escada de progressão: 5 trails por mundo, compradas com troféus em qualquer ordem (dá para pular), cada uma um degrau maior que a anterior. O preço é o ritmo, sem trava por Stage: cada trail custa o que paga o Return Pad de um Stage de referência (no Mundo 1, os Stages 7, 14, 21, 28 e 35, uma a cada cerca de 7 Stages). A trail comprada já fica equipada. Existe também uma trail especial, fora da escada: não se vende, fica escondida até o jogador ter e virá por roleta ou Robux em outra fase. Números provisórios.
 
 ======================================================================
 19. ENGAJAMENTO SOCIAL, CÓDIGOS E FEEDBACK

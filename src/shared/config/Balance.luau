@@ -158,6 +158,23 @@
 	              multiplier; its shown name is in Labels
 	PROVISIONAL numbers: 30 titles until the user's list.
 
+	trails        (Phase 7, decided 2026-12-12) bought with Trophies, once
+	              each, kept after a Rebirth; one is equipped at a time and a
+	              trail just bought is equipped. NO rarity: a ladder of 5
+	              trails per world, each a step above the one before; the
+	              price sets the pace (no Stage lock, any order). Rows, in
+	              ladder order:
+	  id          the name the code and the saved data use: NEVER change it
+	              (the shown name is in Labels)
+	  world       the world whose ladder it belongs to
+	  price       what Stage `price`'s Return Pad pays (World 1: Stages 7,
+	              14, 21, 28, 35, one trail about every 7 Stages)
+	  multiplier  multiplies the click (moderate: less than pets and titles)
+	  titleLuck   multiplies the Title Luck (with the Title Luck Upgrade)
+	  special     true: not sold and hidden until owned (comes from a
+	              roulette or Robux in a later phase); no world or price
+	PROVISIONAL numbers.
+
 	rarities      (Phase 7, decided 2026-12-11) the rarities of pets, titles
 	              and trails, from the most common to the rarest. Rows:
 	  id          the name the code and the saved data use
@@ -382,6 +399,16 @@ return table.freeze({
 			table.freeze({ id = "title28", rarity = "mythic", multiplier = 15 }),
 			table.freeze({ id = "title29", rarity = "mythic", multiplier = 20 }),
 			table.freeze({ id = "title30", rarity = "secret", multiplier = 50 }),
+		}),
+	}),
+	trails = table.freeze({
+		list = table.freeze({
+			table.freeze({ id = "trail01", world = 1, price = 7, multiplier = 1.2, titleLuck = 1.05 }),
+			table.freeze({ id = "trail02", world = 1, price = 14, multiplier = 1.5, titleLuck = 1.12 }),
+			table.freeze({ id = "trail03", world = 1, price = 21, multiplier = 2, titleLuck = 1.25 }),
+			table.freeze({ id = "trail04", world = 1, price = 28, multiplier = 3, titleLuck = 1.4 }),
+			table.freeze({ id = "trail05", world = 1, price = 35, multiplier = 4.5, titleLuck = 1.6 }),
+			table.freeze({ id = "special01", special = true, multiplier = 5, titleLuck = 2 }),
 		}),
 	}),
 	rarities = table.freeze({

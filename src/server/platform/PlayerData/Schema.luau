@@ -6,7 +6,7 @@
 	turns data of that version into the next one. Never edit a migration that
 	has already run against real players.
 
-	Version 9 (phase 7):
+	Version 10 (phase 7):
 	  meta.createdAt     Unix time the profile was created
 	  meta.sessionCount  sessions opened so far
 	  stats.power        the player's Power, a BigNum in its serialized text
@@ -32,6 +32,9 @@
 	  titles             a section of its own (version 9): { owned = { [id] =
 	                     true }, equipped = id? }: the titles rolled (each
 	                     once) and the one shown. Kept after a Rebirth.
+	  trails             a section of its own (version 10): { owned = { [id] =
+	                     true }, equipped = id? }: the trails bought and the one
+	                     worn. Kept after a Rebirth.
 
 	The top level holds SECTIONS under text keys (tables like meta and stats;
 	a plain value counts as a section too). An update declares which sections
@@ -46,7 +49,7 @@ local BigNum = require(ReplicatedStorage.Shared.core.BigNum)
 
 local Schema = {}
 
-Schema.VERSION = 9
+Schema.VERSION = 10
 
 local ZERO_TEXT = BigNum.serialize(BigNum.ZERO)
 
@@ -114,6 +117,12 @@ Schema.migrations = {
 		data.titles = { owned = {} }
 		return data
 	end,
+	-- 9 -> 10: adds the trails, none owned yet.
+	[9] = function(data: any): any
+		assert(data.trails == nil, "version 9 data already has trails")
+		data.trails = { owned = {} }
+		return data
+	end,
 } :: { [number]: (data: any) -> any }
 
 -- Only for a player confirmed to have no save.
@@ -134,6 +143,7 @@ function Schema.default(now: number): any
 		pets = { owned = {}, equipped = {}, next = 1, seen = {} },
 		settings = { announcements = true },
 		titles = { owned = {} },
+		trails = { owned = {} },
 	}
 end
 
@@ -265,21 +275,30 @@ local function validatePets(pets: any): string?
 	return nil
 end
 
-local function validateTitles(titles: any): string?
-	if type(titles.owned) ~= "table" then
-		return "titles is malformed"
+-- A collection of ids owned once each, with at most one equipped (titles,
+-- trails). An id no longer in Balance is kept (harmless): it gives nothing.
+local function validateOwnedSet(name: string, section: any): string?
+	if type(section.owned) ~= "table" then
+		return `{name} is malformed`
 	end
-	-- An id no longer in Balance is kept (harmless): it gives nothing.
-	for id, owned in titles.owned do
+	for id, owned in section.owned do
 		if type(id) ~= "string" or owned ~= true then
-			return "titles.owned is invalid"
+			return `{name}.owned is invalid`
 		end
 	end
-	local equipped = titles.equipped
-	if equipped ~= nil and (type(equipped) ~= "string" or titles.owned[equipped] ~= true) then
-		return "titles.equipped is not owned"
+	local equipped = section.equipped
+	if equipped ~= nil and (type(equipped) ~= "string" or section.owned[equipped] ~= true) then
+		return `{name}.equipped is not owned`
 	end
 	return nil
+end
+
+local function validateTitles(titles: any): string?
+	return validateOwnedSet("titles", titles)
+end
+
+local function validateTrails(trails: any): string?
+	return validateOwnedSet("trails", trails)
 end
 
 local function validateSettings(settings: any): string?
@@ -295,10 +314,11 @@ local CHECKS: { [string]: (section: any) -> string? } = {
 	pets = validatePets,
 	settings = validateSettings,
 	titles = validateTitles,
+	trails = validateTrails,
 }
 
 -- The sections every profile has, in the order they are checked.
-Schema.REQUIRED = table.freeze({ "meta", "stats", "pets", "settings", "titles" })
+Schema.REQUIRED = table.freeze({ "meta", "stats", "pets", "settings", "titles", "trails" })
 
 local function validateSection(name: string, section: any): string?
 	local check = CHECKS[name]

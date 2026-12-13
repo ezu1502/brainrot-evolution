@@ -98,9 +98,9 @@ local function oneFusion(...: unknown): boolean
 		and tier % 1 == 0
 end
 
--- One title id (Shared.rules.Titles decides if it exists; the server checks
--- it is the player's).
-local function oneTitleId(...: unknown): boolean
+-- One short id of a title or a trail (Shared.rules.Titles / Trails decide
+-- if it exists; the server checks it is the player's or for sale).
+local function oneShortId(...: unknown): boolean
 	if select("#", ...) ~= 1 then
 		return false
 	end
@@ -178,8 +178,13 @@ local toServer: { [string]: Inbound } = {
 	RollTitle = { burst = 4, perSecond = 3, validate = noArguments },
 	-- Auto Roll on (true) or off (false); the server answers AutoRollState.
 	SetAutoRoll = { burst = 4, perSecond = 2, validate = oneSwitch },
-	TitleEquip = { burst = 6, perSecond = 4, validate = oneTitleId },
+	TitleEquip = { burst = 6, perSecond = 4, validate = oneShortId },
 	TitleUnequip = { burst = 4, perSecond = 2, validate = noArguments },
+	-- Trails (Phase 7): buy one (the server checks it is sold, not owned and
+	-- paid), wear one owned, or none.
+	BuyTrail = { burst = 3, perSecond = 2, validate = oneShortId },
+	TrailEquip = { burst = 6, perSecond = 4, validate = oneShortId },
+	TrailUnequip = { burst = 4, perSecond = 2, validate = noArguments },
 }
 
 for name, definition in toServer do
@@ -261,5 +266,7 @@ return table.freeze({
 		"TitleRolled",
 		-- { on } whether the receiving player's Auto Roll is running.
 		"AutoRollState",
+		-- { id } the receiving player bought this trail (and wears it).
+		"TrailUnlocked",
 	}),
 })

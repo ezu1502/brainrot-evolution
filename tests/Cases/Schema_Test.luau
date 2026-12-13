@@ -19,7 +19,7 @@ return function(t)
 	end
 
 	t.test("every older version has a migration to the next", function()
-		expect.equal(Schema.VERSION, 9)
+		expect.equal(Schema.VERSION, 10)
 		for from = 1, Schema.VERSION - 1 do
 			expect.equal(type(Schema.migrations[from]), "function")
 		end
@@ -173,6 +173,33 @@ return function(t)
 		expect.throws(function()
 			Schema.migrations[8](Schema.default(1))
 		end)
+	end)
+
+	t.test("version 9 data migrates to version 10: no trails yet", function()
+		local v9 = Schema.default(1)
+		v9.trails = nil
+		local data = Schema.migrations[9](v9)
+		expect.equal(Schema.validate(data), nil)
+		expect.equal(next(data.trails.owned), nil)
+		expect.throws(function()
+			Schema.migrations[9](Schema.default(1))
+		end)
+	end)
+
+	t.test("refuses malformed trails", function()
+		local function with(change)
+			local data = Schema.default(1)
+			change(data)
+			return Schema.validate(data)
+		end
+		expect.equal(with(function(d) d.trails = nil end), "trails is missing")
+		expect.equal(with(function(d) d.trails.owned = nil end), "trails is malformed")
+		expect.equal(with(function(d) d.trails.owned.trail01 = 1 end), "trails.owned is invalid")
+		expect.equal(with(function(d) d.trails.equipped = "trail01" end), "trails.equipped is not owned")
+		expect.equal(with(function(d)
+			d.trails.owned.trail01 = true
+			d.trails.equipped = "trail01"
+		end), nil)
 	end)
 
 	t.test("refuses malformed titles", function()

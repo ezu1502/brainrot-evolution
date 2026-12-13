@@ -53,7 +53,8 @@ Cada etapa só começa com autorização. Números provisórios em `Balance`.
   sempre com a chance base.
 
 ### Trails
-- Compradas com troféus, uma vez cada; uma equipada por vez.
+- Compradas com troféus, uma vez cada; uma equipada por vez. (Sem raridade:
+  ver "Etapa 6: plano das trails", 12/12/2026.)
 
 ### Respostas de 11/12/2026 (segunda rodada)
 - **Os pets equipados somam:** o bônus dos pets é a soma dos multiplicadores
@@ -221,6 +222,38 @@ Cada etapa só começa com autorização. Números provisórios em `Balance`.
   é equipado); com o Auto Roll, uma faixa por título novo seria demais. O
   resultado de cada rolagem aparece numa linha ao lado das abas.
 - **Para depois (pedido do usuário):** uma animação para o roll.
+
+### Etapa 6: plano das trails (12/12/2026, decisões do usuário)
+- **Sem raridade:** trails são compradas, então o preço já diz o valor; a
+  raridade fica para o que é sorteado (pets e títulos). Registrado na
+  especificação (seção 18).
+- **5 trails por mundo**, uma escada: cada uma um degrau maior que a anterior.
+  Mundo novo = mais 5 linhas no `Balance` (cada linha diz o mundo e o Stage de
+  referência). No painel, agrupadas por mundo (abas quando houver outros).
+- **O preço é o ritmo, sem trava por Stage:** cada trail custa o que paga o
+  Return Pad de um Stage de referência; no Mundo 1, Stages 7, 14, 21, 28 e 35
+  (uma a cada cerca de 7 Stages). Dá para comprar em qualquer ordem.
+- **A trail comprada já fica equipada** (como os Brainrots); uma por vez.
+- **Trail especial** (no lugar do "Secret"): não se vende, fica escondida até
+  o jogador ter; virá por roleta ou Robux em outra fase.
+- Proposta provisória de bônus (Mundo 1): Power ×1.2, ×1.5, ×2, ×3, ×4.5;
+  Title Luck ×1.05, ×1.12, ×1.25, ×1.4, ×1.6; especial ×5 e ×2. A Title Luck
+  final é Upgrade × trail.
+- Divisão: **6a** servidor (dados v10, comprar, equipar, tirar, bônus no
+  clique e na Title Luck, atributo `Trail` para todos desenharem, testes) e
+  **6b** tela (painel TRAILS, cabeçalho laranja, cartões com a cor da trail;
+  o rastro atrás de cada personagem). Sem quadro novo no canvas.
+
+### Etapa 6a pronta (12/12/2026): trails no servidor
+- `Balance.trails` (5 do Mundo 1 nos preços dos Stages 7, 14, 21, 28 e 35, hoje
+  168, 4,5K, 120K, 3,24M e 87,1M troféus; e a especial `special01`, sem preço),
+  `shared/rules/Trails` com as regras.
+- Dados v10: seção `trails` (`owned`, `equipped`); fica depois do Rebirth.
+- `server/features/Trailing`: comprar (à venda, ainda não sua, com os
+  troféus; já fica equipada; avisa com `TrailUnlocked`), equipar, tirar. A
+  especial nunca é vendida, mas pode ser equipada quando for sua.
+- A trail equipada multiplica o clique e a Title Luck (Upgrade × trail), e é
+  publicada no atributo `Trail` de cada jogador, para todos desenharem (6b).
 - Testado no jogo pelo usuário: tudo funcionou.
 
 ## 2. Etapas (proposta)

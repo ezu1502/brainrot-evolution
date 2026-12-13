@@ -22,6 +22,7 @@ local Walking = require(script.Parent.features.Walking)
 local Brainrotting = require(script.Parent.features.Brainrotting)
 local Petting = require(script.Parent.features.Petting)
 local Titling = require(script.Parent.features.Titling)
+local Trailing = require(script.Parent.features.Trailing)
 local WorldEggs = require(script.Parent.platform.WorldEggs)
 local Pets = require(ReplicatedStorage.Shared.rules.Pets)
 local WorldBrainrots = require(script.Parent.platform.WorldBrainrots)
@@ -301,4 +302,21 @@ local titling = Titling.new({
 	end,
 })
 titling.init()
+
+-- Trails: bought from the TRAILS panel; the worn one shows behind everyone
+-- (attribute "Trail", drawn by every client).
+local trailing = Trailing.new({
+	net = Net,
+	playerData = PlayerDataService,
+	players = function()
+		return Players:GetPlayers()
+	end,
+	onHeartbeat = onHeartbeat,
+	setTrail = function(player: Player, id: string)
+		if player:GetAttribute("Trail") ~= id then
+			player:SetAttribute("Trail", id)
+		end
+	end,
+})
+trailing.init()
 print(`[Server] started ({#modules} modules)`)

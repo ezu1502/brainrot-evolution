@@ -38,7 +38,7 @@ Atualizado em 12/12/2026.
   Title Luck e catálogo). Em 12/12 ficaram prontos: TELEPORT no menu da
   esquerda, animação do ovo, teste da 4b e a etapa 5 (títulos: 5a servidor,
   5b tela). Pedido para depois: animação do roll de títulos.
-- **GitHub:** tudo até `252fc33` (etapa 4b) foi enviado em 12/12. Commits
+- **GitHub:** tudo até `55a4c30` (etapa 5b) foi enviado em 12/12. Commits
   novos ficam locais até o usuário autorizar o envio.
 - Suíte: **571 de 571** em 12/12.
 - Ferramentas de teste (só na Dev Test, nada é salvo): `TestPower`,

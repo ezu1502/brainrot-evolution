@@ -16,7 +16,7 @@
 	                                 Rebirth x the Training Pad the player is
 	                                 on (a locked pad counts as none) x the
 	                                 Global Multiplier Upgrade x the pets x
-	                                 the title
+	                                 the title x the trail
 	  Stats.clickGain(data, pad?)    Power earned by one click:
 	                                 base x clickMultiplier; the base is the
 	                                 equipped Brainrot's (none: click.power)
@@ -55,7 +55,16 @@
 	  Stats.equippedTitleOf(data) -> id?
 	  Stats.equipTitle(data, id?)      equips one owned (nil: none)
 	  Stats.titleMultiplierOf(data)    the equipped title's (1 with none)
-	  Stats.titleLuckOf(data)          Luck for rolls (1 without the Upgrade)
+	  Stats.titleLuckOf(data)          Luck for rolls: the Title Luck Upgrade
+	                                   x the trail's (1 with neither)
+
+	Trails (Phase 7; the `trails` section):
+	  Stats.trailsOf(data) -> { [id]: true }   owned trails
+	  Stats.ownsTrail(data, id) / Stats.addTrail(data, id)
+	  Stats.equippedTrailOf(data) -> id?
+	  Stats.equipTrail(data, id?)      equips one owned (nil: none)
+	  Stats.trailMultiplierOf(data) / Stats.trailTitleLuckOf(data)
+	                                   the equipped trail's (1 with none)
 
 	What the Upgrades change (Phase 5), the one place both sides read:
 	  Stats.damageFactorOf(data)       strike damage x this (Damage)
@@ -81,6 +90,7 @@ local Upgrades = require(script.Parent.Upgrades)
 local Brainrots = require(script.Parent.Brainrots)
 local Pets = require(script.Parent.Pets)
 local Titles = require(script.Parent.Titles)
+local Trails = require(script.Parent.Trails)
 
 type BigNum = BigNum.BigNum
 
@@ -95,6 +105,9 @@ Stats.PET_AND_STATS_SECTIONS = table.freeze({ "pets", "stats" })
 -- For changes to the titles alone, and to the titles with the Trophies.
 Stats.TITLE_SECTIONS = table.freeze({ "titles" })
 Stats.TITLE_AND_STATS_SECTIONS = table.freeze({ "titles", "stats" })
+-- For changes to the trails alone, and to the trails with the Trophies.
+Stats.TRAIL_SECTIONS = table.freeze({ "trails" })
+Stats.TRAIL_AND_STATS_SECTIONS = table.freeze({ "trails", "stats" })
 
 local CLICK_POWER = Balance.click.power
 assert(
@@ -130,7 +143,8 @@ function Stats.clickMultiplier(data: any, pad: number?): BigNum
 	local multiplier = BigNum.mul(Rebirth.default.multiplierOf(rebirths), Pads.default.multiplierFor(pad, rebirths))
 	multiplier = BigNum.mul(multiplier, BigNum.fromNumber(Stats.upgradeValue(data, "globalMultiplier")))
 	multiplier = BigNum.mul(multiplier, BigNum.fromNumber(Stats.petsMultiplierOf(data)))
-	return BigNum.mul(multiplier, BigNum.fromNumber(Stats.titleMultiplierOf(data)))
+	multiplier = BigNum.mul(multiplier, BigNum.fromNumber(Stats.titleMultiplierOf(data)))
+	return BigNum.mul(multiplier, BigNum.fromNumber(Stats.trailMultiplierOf(data)))
 end
 
 function Stats.ownsBrainrot(data: any, id: string): boolean
@@ -301,7 +315,56 @@ function Stats.titleMultiplierOf(data: any): number
 end
 
 function Stats.titleLuckOf(data: any): number
-	return if Upgrades.default.has("titleLuck") then Stats.upgradeValue(data, "titleLuck") else 1
+	local upgrade = if Upgrades.default.has("titleLuck") then Stats.upgradeValue(data, "titleLuck") else 1
+	return upgrade * Stats.trailTitleLuckOf(data)
+end
+
+-- Trails ----------------------------------------------------------------------
+
+local function trailsSection(data: any): any
+	local trails = data.trails
+	return if type(trails) == "table" then trails else nil
+end
+
+function Stats.trailsOf(data: any): { [string]: boolean }
+	local trails = trailsSection(data)
+	return if trails then trails.owned else {}
+end
+
+function Stats.ownsTrail(data: any, id: string): boolean
+	return Stats.trailsOf(data)[id] == true
+end
+
+function Stats.addTrail(data: any, id: string)
+	data.trails.owned[id] = true
+end
+
+function Stats.equippedTrailOf(data: any): string?
+	local trails = trailsSection(data)
+	local equipped = if trails then trails.equipped else nil
+	return if type(equipped) == "string" then equipped else nil
+end
+
+-- Equips one the player owns (nil: none). Equipping one not owned is a bug.
+function Stats.equipTrail(data: any, id: string?)
+	assert(id == nil or Stats.ownsTrail(data, id), "Stats.equipTrail: not owned")
+	data.trails.equipped = id
+end
+
+-- The equipped trail that still exists in Balance (nil: none counts).
+local function wornTrail(data: any): string?
+	local equipped = Stats.equippedTrailOf(data)
+	return if equipped and Trails.default.has(equipped) then equipped else nil
+end
+
+function Stats.trailMultiplierOf(data: any): number
+	local worn = wornTrail(data)
+	return if worn then Trails.default.multiplierOf(worn) else 1
+end
+
+function Stats.trailTitleLuckOf(data: any): number
+	local worn = wornTrail(data)
+	return if worn then Trails.default.titleLuckOf(worn) else 1
 end
 
 function Stats.announcementsOn(data: any): boolean

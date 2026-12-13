@@ -72,7 +72,7 @@ return function(t)
 		local names = {}
 		for name, definition in Contract.toServer do
 			table.insert(names, name)
-			if name == "SetAutoClick" or name == "CollectBubble" or name == "Strike" or name == "DeathChoice" or name == "Teleport" or name == "BuyUpgrade" or name == "PetEquip" or name == "PetUnequip" or name == "PetSell" or name == "PetFuse" or name == "OpenEgg" or name == "SetAutoHatch" or name == "SetAutoRoll" or name == "TitleEquip" then
+			if name == "SetAutoClick" or name == "CollectBubble" or name == "Strike" or name == "DeathChoice" or name == "Teleport" or name == "BuyUpgrade" or name == "PetEquip" or name == "PetUnequip" or name == "PetSell" or name == "PetFuse" or name == "OpenEgg" or name == "SetAutoHatch" or name == "SetAutoRoll" or name == "TitleEquip" or name == "BuyTrail" or name == "TrailEquip" then
 				continue -- checked below
 			end
 			expect.truthy(definition.validate())
@@ -80,7 +80,7 @@ return function(t)
 			expect.falsy(definition.validate({ status = "ready" }))
 		end
 		table.sort(names)
-		expect.equal(table.concat(names, ","), "BuyUpgrade,Click,CollectBubble,DeathChoice,OpenEgg,PetEquip,PetEquipBest,PetFuse,PetSell,PetUnequip,Rebirth,RequestSync,RetryLoad,RollTitle,SetAutoClick,SetAutoHatch,SetAutoRoll,Strike,Teleport,TitleEquip,TitleUnequip")
+		expect.equal(table.concat(names, ","), "BuyTrail,BuyUpgrade,Click,CollectBubble,DeathChoice,OpenEgg,PetEquip,PetEquipBest,PetFuse,PetSell,PetUnequip,Rebirth,RequestSync,RetryLoad,RollTitle,SetAutoClick,SetAutoHatch,SetAutoRoll,Strike,Teleport,TitleEquip,TitleUnequip,TrailEquip,TrailUnequip")
 	end)
 
 	t.test("DeathChoice takes exactly one known choice", function()
@@ -98,6 +98,10 @@ return function(t)
 	t.test("title remotes take a short id, or a true or false", function()
 		local equip = Contract.toServer.TitleEquip.validate
 		expect.truthy(equip("title01"))
+		expect.truthy(Contract.toServer.BuyTrail.validate("trail01"))
+		expect.falsy(Contract.toServer.BuyTrail.validate(1))
+		expect.truthy(Contract.toServer.TrailEquip.validate("trail01"))
+		expect.falsy(Contract.toServer.TrailEquip.validate())
 		for _, bad in { "", string.rep("a", 33), 1, true, { id = "title01" } } do
 			expect.falsy(equip(bad))
 		end
