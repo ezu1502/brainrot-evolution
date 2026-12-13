@@ -48,7 +48,7 @@ return function(t)
 		expect.equal(table.concat(rules.ids(), ","), table.concat(expected, ","))
 		expect.equal(Upgrades.validate(Balance.upgrades), nil)
 		-- The Upgrades the game uses must exist (Phase 5 decision).
-		for _, id in { "damage", "attackSpeed", "maxHealth", "moveSpeed", "trophyBonus", "globalMultiplier" } do
+		for _, id in { "damage", "attackSpeed", "maxHealth", "moveSpeed", "trophyBonus", "globalMultiplier", "petSlots", "petLuck", "titleLuck" } do
 			expect.truthy(rules.has(id))
 		end
 	end)
@@ -238,6 +238,45 @@ return function(t)
 		expect.equal(Stats.lightCooldownOf(data), rules.valueAt("attackSpeed", 3))
 		expect.equal(Stats.walkSpeedOf(data), rules.valueAt("moveSpeed", 5))
 		expectBig(Stats.trophyRewardOf(data, N(100)), Stats.withTrophyBonus(N(100), rules.valueAt("trophyBonus", 1)))
+	end)
+
+	t.test("Equipped Pet Slots go from 1 to 5, whole at every level (Phase 7)", function()
+		local data = Schema.default(1)
+		expect.equal(Stats.petSlotsOf(data), 1)
+		for level = 1, rules.maxLevel("petSlots") do
+			Stats.setUpgradeLevel(data, "petSlots", level)
+			local slots = Stats.petSlotsOf(data)
+			expect.equal(slots % 1, 0)
+			expect.equal(slots, 1 + level)
+		end
+		expect.equal(Stats.petSlotsOf(data), 5)
+	end)
+
+	t.test("Pet Luck and Title Luck read their Upgrades; the trail multiplies Title Luck", function()
+		local data = Schema.default(1)
+		expect.equal(Stats.petLuckOf(data), 1)
+		expect.equal(Stats.titleLuckOf(data), 1)
+		Stats.setUpgradeLevel(data, "petLuck", 10)
+		Stats.setUpgradeLevel(data, "titleLuck", 20)
+		expect.equal(Stats.petLuckOf(data), rules.valueAt("petLuck", 10))
+		expect.equal(Stats.titleLuckOf(data), rules.valueAt("titleLuck", 20))
+		local trail = Balance.trails.list[1]
+		Stats.addTrail(data, trail.id)
+		Stats.equipTrail(data, trail.id)
+		expect.near(Stats.titleLuckOf(data), rules.valueAt("titleLuck", 20) * trail.titleLuck, 1e-9)
+		-- Luck changes the chances an egg shows (Secret never).
+		local Draw = require(shared.rules.Draw)
+		local Pets = require(shared.rules.Pets)
+		local entries = Pets.default.eggEntries(Pets.default.eggAt(1) :: string)
+		local plain = Draw.chances(entries, 1)
+		local lucky = Draw.chances(entries, Stats.petLuckOf(data))
+		for index, entry in plain do
+			if entry.rarity == "secret" then
+				expect.equal(lucky[index].chance, entry.chance)
+			elseif entry.rarity ~= "common" then
+				expect.truthy(lucky[index].chance > entry.chance)
+			end
+		end
 	end)
 
 	t.test("a Trophy Bonus reward is whole below 1e15, exact above", function()

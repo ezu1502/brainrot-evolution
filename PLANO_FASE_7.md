@@ -268,6 +268,19 @@ Cada etapa só começa com autorização. Números provisórios em `Balance`.
 - **Para depois (pedido do usuário, 12/12/2026):** o rastro está quase
   invisível; deixar mais visível (largura, brilho, transparência, duração),
   sem pressa. Os números ficam em `Theme.trails`.
+
+### Etapa 7a pronta (13/12/2026): Upgrades da Phase 7
+- Três linhas novas em `Balance.upgrades`, no painel de Upgrades entre Trophy
+  Bonus e Global Multiplier (o painel é feito da tabela, então nada mais
+  mudou nele):
+  - **Equipped Pet Slots** (nome pedido pelo usuário em 13/12/2026, para não
+    confundir com o inventário): de 1 a 5 pets equipados, 4 níveis; hoje 869,
+    18,4K, 391K e 8,3M troféus. Os slots 6 e 7 virão por Robux (Phase 9).
+  - **Pet Luck**: ×1 a ×3 em 40 níveis (+0,05 por nível); de 35 a 8,3M.
+  - **Title Luck**: ×1 a ×3 em 40 níveis; de 22 a 3,24M. A trail equipada
+    multiplica por cima.
+- Todos ficam depois do Rebirth, como os outros Upgrades. Números
+  provisórios.
 - Testado no jogo pelo usuário: tudo funcionou.
 
 ## 2. Etapas (proposta)

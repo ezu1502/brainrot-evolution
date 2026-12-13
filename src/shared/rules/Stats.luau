@@ -203,9 +203,13 @@ function Stats.equippedPetsOf(data: any): { string }
 	return if pets then pets.equipped else {}
 end
 
--- How many pets can be equipped: the Pet Slots Upgrade, 1 without it.
+-- How many pets can be equipped: the Pet Slots Upgrade ("Equipped Pet
+-- Slots"), 1 without it. Whole, whatever the rounding of the steps.
 function Stats.petSlotsOf(data: any): number
-	return if Upgrades.default.has("petSlots") then Stats.upgradeValue(data, "petSlots") else 1
+	if not Upgrades.default.has("petSlots") then
+		return 1
+	end
+	return math.floor(Stats.upgradeValue(data, "petSlots") + 1e-6)
 end
 
 function Stats.petLuckOf(data: any): number

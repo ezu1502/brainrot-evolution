@@ -478,6 +478,30 @@ return table.freeze({
 			price = table.freeze({ table.freeze({ at = 1, stage = 4 }), table.freeze({ at = 11, stage = 37 }) }),
 		}),
 		table.freeze({
+			id = "petSlots",
+			-- Phase 7 (decided 2026-12-11): how many pets can be equipped,
+			-- 1 to 5; slots 6 and 7 come with Robux (Phase 9). Shown as
+			-- "Equipped Pet Slots" (user, 2026-12-13).
+			levels = 4,
+			effect = table.freeze({ kind = "add", from = 1, to = 5 }),
+			price = table.freeze({ table.freeze({ at = 1, stage = 4 }), table.freeze({ at = 5, stage = 30 }) }),
+		}),
+		table.freeze({
+			id = "petLuck",
+			-- Phase 7: multiplies the chances of the rarer pets (never Secret).
+			levels = 40,
+			effect = table.freeze({ kind = "add", from = 1, to = 3 }),
+			price = table.freeze({ table.freeze({ at = 1, stage = 3 }), table.freeze({ at = 3, stage = 30 }) }),
+		}),
+		table.freeze({
+			id = "titleLuck",
+			-- Phase 7: multiplies the chances of the rarer titles (never
+			-- Secret); the worn trail multiplies it again.
+			levels = 40,
+			effect = table.freeze({ kind = "add", from = 1, to = 3 }),
+			price = table.freeze({ table.freeze({ at = 1, stage = 2 }), table.freeze({ at = 3, stage = 28 }) }),
+		}),
+		table.freeze({
 			id = "globalMultiplier",
 			-- Doubles every level; very expensive: a goal for later worlds.
 			levels = 40,
