@@ -21,7 +21,15 @@
 	                                 base x clickMultiplier; the base is the
 	                                 equipped Brainrot's (none: click.power)
 	  Stats.addClicks(data, count, pad?)  adds that many clicks to the Power:
-	                                 the one way clicks of any source count
+	                                 the one way clicks of any source count.
+	                                 The Power stays WHOLE (decided
+	                                 2026-12-13): the fraction of a gain is
+	                                 kept (stats.powerCarry) and joins the
+	                                 next one, so x1.2 gives 1, 1, 1, 1, 2
+	  Stats.clicksGain(data, count, pad?, carry?) -> (whole, carry)
+	                                 what addClicks would add, and the
+	                                 fraction left (client prediction)
+	  Stats.powerCarryOf(data)       the fraction kept, in [0, 1)
 	  Stats.trophiesOf(data)         Trophies owned, as a BigNum
 	  Stats.setTrophies(data, amount)
 	  Stats.addTrophies(data, amount)  adds a BigNum of Trophies
@@ -380,10 +388,34 @@ function Stats.clickGain(data: any, pad: number?): BigNum
 	return BigNum.mul(Stats.clickBaseOf(data), Stats.clickMultiplier(data, pad))
 end
 
--- Adds `count` clicks (by hand, automatic or passive) to (a draft of) the data.
-function Stats.addClicks(data: any, count: number, pad: number?)
+-- Beyond this the Power has no fractions to keep (BigNum keeps 15 digits).
+local CARRY_LIMIT = 15
+
+function Stats.powerCarryOf(data: any): number
+	local carry = data.stats.powerCarry
+	return if type(carry) == "number" then carry else 0
+end
+
+-- The whole Power `count` clicks give now, starting from `carry` (the
+-- data's by default), and the fraction left for the next gain.
+function Stats.clicksGain(data: any, count: number, pad: number?, carry: number?): (BigNum, number)
 	local gain = BigNum.mul(Stats.clickGain(data, pad), BigNum.fromNumber(count))
-	Stats.setPower(data, BigNum.add(Stats.powerOf(data), gain))
+	local kept = carry or Stats.powerCarryOf(data)
+	if gain.e >= CARRY_LIMIT then
+		return gain, kept
+	end
+	local total = BigNum.toNumber(gain) + kept
+	-- The tiny allowance absorbs rounding such as 0.2 x 5 = 0.99999...
+	local whole = math.floor(total + 1e-9)
+	return BigNum.fromNumber(whole), math.clamp(total - whole, 0, 0.999999)
+end
+
+-- Adds `count` clicks (by hand, automatic or passive) to (a draft of) the
+-- data: the Power gains a whole number and keeps the fraction for later.
+function Stats.addClicks(data: any, count: number, pad: number?)
+	local whole, carry = Stats.clicksGain(data, count, pad)
+	Stats.setPower(data, BigNum.add(Stats.powerOf(data), whole))
+	data.stats.powerCarry = carry
 end
 
 function Stats.trophiesOf(data: any): BigNum

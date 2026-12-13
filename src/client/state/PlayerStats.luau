@@ -33,6 +33,9 @@ function PlayerStats.new(clock: () -> number, publish: (shown: ShownState.Shown)
 	local prediction = ClickPrediction.new(clock, PREDICTION_TTL)
 	local current: Replica.State? = nil
 	local pad: number? = nil
+	-- The fraction kept between predicted gains (the Power stays whole):
+	-- the server's, then carried along by each prediction.
+	local carry = 0
 
 	local function render()
 		local state = current
@@ -50,6 +53,7 @@ function PlayerStats.new(clock: () -> number, publish: (shown: ShownState.Shown)
 		current = state
 		if state.data then
 			prediction.serverUpdate(Stats.powerOf(state.data))
+			carry = Stats.powerCarryOf(state.data)
 		end
 		if state.status ~= "ready" then
 			prediction.reset()
@@ -72,7 +76,8 @@ function PlayerStats.new(clock: () -> number, publish: (shown: ShownState.Shown)
 		if not state or state.status ~= "ready" or not state.data then
 			return nil
 		end
-		local gain = BigNum.mul(Stats.clickGain(state.data, pad), BigNum.fromNumber(count))
+		local gain, left = Stats.clicksGain(state.data, count, pad, carry)
+		carry = left
 		prediction.predict(gain)
 		render()
 		return gain

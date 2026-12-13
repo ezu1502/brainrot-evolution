@@ -34,10 +34,12 @@ Atualizado em 12/12/2026.
   cartão do ovo, inventário, Fuser automático, revelação, avisos, bolinhas),
   5 (títulos: rolagem, Auto Roll, painel com catálogo, título acima da
   cabeça) e 6 (trails sem raridade: escada de 5 por mundo, painel e rastro).
-- **Próximo:** a etapa 7 (Upgrades Pet Slots, Pet Luck, Title Luck e
-  catálogo), a última da Phase 7. Em 12/12 ficaram prontos: TELEPORT no menu da
-  esquerda, animação do ovo, teste da 4b e a etapa 5 (títulos: 5a servidor,
-  5b tela). Pedido para depois: animação do roll de títulos.
+- **Próximo:** a etapa 7b (o catálogo de pets, títulos e trails no
+  CATALOGO.md, a pensar com o usuário), a última da Phase 7; depois fechar a
+  fase (README, tag com autorização). Em 13/12 ficaram prontos: a 7a
+  (Upgrades Equipped Pet Slots, Pet Luck e Title Luck) e o **Power sempre
+  inteiro** (a fração de cada ganho fica guardada para o próximo; dados v11).
+  Pedidos para depois: animação do roll de títulos e rastro mais visível.
 - **GitHub:** tudo até `55a4c30` (etapa 5b) foi enviado em 12/12. Commits
   novos ficam locais até o usuário autorizar o envio.
 - Suíte: **571 de 571** em 12/12.

@@ -19,7 +19,7 @@ return function(t)
 	end
 
 	t.test("every older version has a migration to the next", function()
-		expect.equal(Schema.VERSION, 10)
+		expect.equal(Schema.VERSION, 11)
 		for from = 1, Schema.VERSION - 1 do
 			expect.equal(type(Schema.migrations[from]), "function")
 		end
@@ -184,6 +184,29 @@ return function(t)
 		expect.throws(function()
 			Schema.migrations[9](Schema.default(1))
 		end)
+	end)
+
+	t.test("version 10 data migrates to version 11: the Power becomes whole, its fraction kept", function()
+		local v10 = Schema.default(1)
+		v10.stats.powerCarry = nil
+		v10.stats.power = BigNum.serialize(BigNum.fromNumber(105.6))
+		local data = Schema.migrations[10](v10)
+		expect.equal(Schema.validate(data), nil)
+		expect.truthy(BigNum.eq(BigNum.deserialize(data.stats.power) :: any, BigNum.fromNumber(105)))
+		expect.near(data.stats.powerCarry, 0.6, 1e-9)
+		-- A huge Power has no fraction.
+		local huge = Schema.default(1)
+		huge.stats.powerCarry = nil
+		huge.stats.power = BigNum.serialize(BigNum.new(4.2, 300))
+		expect.equal(Schema.migrations[10](huge).stats.powerCarry, 0)
+		expect.throws(function()
+			Schema.migrations[10](Schema.default(1))
+		end)
+		for _, bad in { -0.1, 1, 0 / 0, "0" } do
+			local wrong = Schema.default(1)
+			wrong.stats.powerCarry = bad
+			expect.equal(Schema.validate(wrong), "stats.powerCarry is invalid")
+		end
 	end)
 
 	t.test("refuses malformed trails", function()

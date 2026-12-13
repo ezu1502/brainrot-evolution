@@ -281,6 +281,18 @@ Cada etapa só começa com autorização. Números provisórios em `Balance`.
     multiplica por cima.
 - Todos ficam depois do Rebirth, como os outros Upgrades. Números
   provisórios.
+- Testado pelo usuário: gostou do mecanismo.
+
+### Power sempre inteiro (decisão do usuário, 13/12/2026)
+- Pets, títulos e trails têm multiplicadores quebrados, e o Power passou a
+  ganhar frações ("37.4"). O usuário não gostou; escolheu, entre três opções,
+  o **Power inteiro com sobra**: cada ganho soma só a parte inteira e a fração
+  fica guardada (`stats.powerCarry`, de 0 a 1) para o próximo; ×1.2 rende 1,
+  1, 1, 1, 2, exato na média. Um lugar só faz isso (`Stats.addClicks`, via
+  `Stats.clicksGain`), então vale para clique à mão, auto-clickers, pad e
+  bolhas; a previsão do cliente usa a mesma conta.
+- Dados v11: a migração deixa inteiro o Power de quem já tinha fração e guarda
+  a fração como sobra. Registrado na especificação (seção 4).
 - Testado no jogo pelo usuário: tudo funcionou.
 
 ## 2. Etapas (proposta)

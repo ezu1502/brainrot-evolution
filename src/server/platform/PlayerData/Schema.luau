@@ -6,12 +6,14 @@
 	turns data of that version into the next one. Never edit a migration that
 	has already run against real players.
 
-	Version 10 (phase 7):
+	Version 11 (phase 7):
 	  meta.createdAt     Unix time the profile was created
 	  meta.sessionCount  sessions opened so far
 	  stats.power        the player's Power, a BigNum in its serialized text
-	                     form ("0e0" for zero). The Level is derived from it
-	                     and never stored.
+	                     form ("0e0" for zero), always whole (version 11). The
+	                     Level is derived from it and never stored.
+	  stats.powerCarry   the fraction of the click gains not added yet, in
+	                     [0, 1): it joins the next gain (version 11).
 	  stats.rebirths     Rebirths done so far, a whole number (version 3).
 	  stats.trophies     Trophies owned, a BigNum in text form (version 4).
 	  stats.highestStageCleared  the highest Stage ever cleared, 0 for none
@@ -49,7 +51,7 @@ local BigNum = require(ReplicatedStorage.Shared.core.BigNum)
 
 local Schema = {}
 
-Schema.VERSION = 10
+Schema.VERSION = 11
 
 local ZERO_TEXT = BigNum.serialize(BigNum.ZERO)
 
@@ -123,6 +125,22 @@ Schema.migrations = {
 		data.trails = { owned = {} }
 		return data
 	end,
+	-- 10 -> 11: the Power becomes whole; its fraction is kept as the carry.
+	[10] = function(data: any): any
+		assert(type(data.stats) == "table", "version 10 data has no stats")
+		assert(data.stats.powerCarry == nil, "version 10 data already has powerCarry")
+		local power = BigNum.deserialize(data.stats.power)
+		assert(power, "version 10 data has an invalid power")
+		local carry = 0
+		if power.e < 15 then
+			local plain = BigNum.toNumber(power)
+			local whole = math.floor(plain + 1e-9)
+			carry = math.clamp(plain - whole, 0, 0.999999)
+			data.stats.power = BigNum.serialize(BigNum.fromNumber(whole))
+		end
+		data.stats.powerCarry = carry
+		return data
+	end,
 } :: { [number]: (data: any) -> any }
 
 -- Only for a player confirmed to have no save.
@@ -134,6 +152,7 @@ function Schema.default(now: number): any
 		},
 		stats = {
 			power = ZERO_TEXT,
+			powerCarry = 0,
 			rebirths = 0,
 			trophies = ZERO_TEXT,
 			highestStageCleared = 0,
@@ -210,6 +229,10 @@ local function validateStats(stats: any): string?
 	-- deserialize accepts only canonical, non-negative BigNum text.
 	if BigNum.deserialize(stats.power) == nil then
 		return "stats.power is invalid"
+	end
+	local carry = stats.powerCarry
+	if type(carry) ~= "number" or carry ~= carry or carry < 0 or carry >= 1 then
+		return "stats.powerCarry is invalid"
 	end
 	if not isCount(stats.rebirths) then
 		return "stats.rebirths is invalid"
