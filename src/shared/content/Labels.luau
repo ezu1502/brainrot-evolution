@@ -178,6 +178,28 @@ return table.freeze({
 		}),
 		eggs = table.freeze({ egg1 = "Egg 1", egg2 = "Egg 2", egg3 = "Egg 3" }),
 	}),
+	-- Trails (Phase 7). `names`: provisional until the user's list.
+	trails = table.freeze({
+		title = "TRAILS",
+		wornHint = "Worn: follows you everywhere",
+		none = "No trail yet",
+		bonus = "x%s Power  -  x%s Title Luck",
+		buy = "BUY",
+		equip = "EQUIP",
+		equipped = "EQUIPPED",
+		world = "WORLD %d",
+		special = "SPECIAL",
+		hint = "Each trail is a step up. Buy in any order: the one you buy is worn.",
+		unlocked = "Unlocked trail: %s!",
+		names = table.freeze({
+			trail01 = "Trail 1",
+			trail02 = "Trail 2",
+			trail03 = "Trail 3",
+			trail04 = "Trail 4",
+			trail05 = "Trail 5",
+			special01 = "Special Trail",
+		}),
+	}),
 	-- Titles (Phase 7). `names`: provisional until the user's list.
 	titles = table.freeze({
 		title = "TITLES",

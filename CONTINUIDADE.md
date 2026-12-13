@@ -31,11 +31,11 @@ Atualizado em 12/12/2026.
   em [PLANO_FASE_7.md](PLANO_FASE_7.md). Feitas: etapa 0 (quadros 20 a 22),
   1 (sorteio com Luck), 2 (pets no servidor), 3 (totem Pet Fuser no mapa,
   publicado na Dev Test), 4a (abrir 1/3/10, Auto Hatch), 4b (pets na tela:
-  cartão do ovo, inventário, Fuser automático, revelação, avisos, bolinhas)
-  e 5 (títulos: rolagem, Auto Roll, painel com catálogo, título acima da
-  cabeça).
-- **Próximo:** as etapas 6 (trails) e 7 (Upgrades Pet Slots, Pet Luck,
-  Title Luck e catálogo). Em 12/12 ficaram prontos: TELEPORT no menu da
+  cartão do ovo, inventário, Fuser automático, revelação, avisos, bolinhas),
+  5 (títulos: rolagem, Auto Roll, painel com catálogo, título acima da
+  cabeça) e 6 (trails sem raridade: escada de 5 por mundo, painel e rastro).
+- **Próximo:** a etapa 7 (Upgrades Pet Slots, Pet Luck, Title Luck e
+  catálogo), a última da Phase 7. Em 12/12 ficaram prontos: TELEPORT no menu da
   esquerda, animação do ovo, teste da 4b e a etapa 5 (títulos: 5a servidor,
   5b tela). Pedido para depois: animação do roll de títulos.
 - **GitHub:** tudo até `55a4c30` (etapa 5b) foi enviado em 12/12. Commits
@@ -199,6 +199,9 @@ também entra na lista do `InboundGate_Test`.
 - Barreira da saída mais visível durante a luta; placas físicas "STAGE N" viram
   texto 2D "STAGE X - Recommended Power: Y" (pedido em 10/12/2026).
 - Painel do TELEPORT: só a primeira versão do visual (pedido em 10/12/2026).
+- Rastro das trails quase invisível: deixar mais visível (largura, brilho,
+  transparência, duração em `Theme.trails`), sem pressa (pedido em 12/12/2026).
+- Animação para o roll de títulos (pedido em 12/12/2026).
 - Ideias não aplicadas: STAGES e Rewards/Quests/Settings na barra do topo (há um
   rascunho do STAGES em `brainrot-backups/codigo/2026-12-07_ideia-stages-na-barra`,
   na pasta de documentos do OneDrive; nunca rodou no jogo).

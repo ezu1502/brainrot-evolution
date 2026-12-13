@@ -11,6 +11,8 @@
 	      /  "Stage 10 clear  -  Return Pad: +687 Trophies"
 	  Banner.titleUnlocked(name, multiplier)
 	      "New best title: <name>!"  /  "x1.6 Power"  (Phase 7)
+	  Banner.trailUnlocked(name, multiplier, titleLuck)
+	      "Unlocked trail: <name>!"  /  "x1.2 Power  -  x1.05 Title Luck"
 	  Banner.showsBoss(stage) -> boolean   a boss banner of that Stage is up
 	      (its Stage clear needs no banner of its own)
 	A new banner replaces the one on screen. It never takes clicks.
@@ -157,6 +159,21 @@ function Banner.titleUnlocked(name: string, multiplier: number)
 		string.format(Labels.titles.unlocked, name),
 		LOOK.clearTitleSize,
 		string.format(Labels.titles.power, NumberFormat.short(BigNum.fromNumber(multiplier))),
+		nil,
+		LOOK.clearDuration
+	)
+end
+
+-- A trail was bought (Phase 7): it is worn at once.
+function Banner.trailUnlocked(name: string, multiplier: number, titleLuck: number)
+	show(
+		string.format(Labels.trails.unlocked, name),
+		LOOK.clearTitleSize,
+		string.format(
+			Labels.trails.bonus,
+			NumberFormat.short(BigNum.fromNumber(multiplier)),
+			NumberFormat.short(BigNum.fromNumber(titleLuck))
+		),
 		nil,
 		LOOK.clearDuration
 	)

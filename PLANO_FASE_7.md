@@ -1,7 +1,7 @@
 # Phase 7 — coleções aleatórias (pets, títulos, trails)
 
-Plano de 11/12/2026, aprovado pelo usuário. Etapas 0 a 5 feitas (ver o
-histórico); próximas: 6 (trails) e 7 (Upgrades e catálogo). Ler
+Plano de 11/12/2026, aprovado pelo usuário. Etapas 0 a 6 feitas (ver o
+histórico); próxima: 7 (Upgrades e catálogo). Ler
 antes: [CONTINUIDADE.md](CONTINUIDADE.md), a
 [especificação](brainrot_evolution_scope.txt) (seções 4, 5, 6, 18 e a adição
 sobre Pet Requiem e Galaxy no fim) e o [catálogo](CATALOGO.md).
@@ -254,6 +254,20 @@ Cada etapa só começa com autorização. Números provisórios em `Balance`.
   especial nunca é vendida, mas pode ser equipada quando for sua.
 - A trail equipada multiplica o clique e a Title Luck (Upgrade × trail), e é
   publicada no atributo `Trail` de cada jogador, para todos desenharem (6b).
+
+### Etapa 6b pronta (12/12/2026): trails na tela
+- `client/state/TrailsView`, `ui/TrailsPanel` (painel TRAILS, cabeçalho
+  laranja: a trail equipada e os bônus; cartões agrupados por mundo, depois as
+  especiais que o jogador tem; cada cartão com as cores da trail, nome, "x1.2
+  Power - x1.05 Title Luck" e um botão: BUY com o preço, cinza sem os troféus;
+  EQUIP; ou EQUIPPED, que tira ao clicar), `world/TrailVisuals` (o rastro: um
+  `Trail` do Roblox entre dois pontos no corpo de cada jogador, nas cores da
+  trail; a especial em várias cores), `features/Trailing` (cliente) e a faixa
+  "Unlocked trail: X!" ao comprar.
+- Testado no jogo pelo usuário: funcionou.
+- **Para depois (pedido do usuário, 12/12/2026):** o rastro está quase
+  invisível; deixar mais visível (largura, brilho, transparência, duração),
+  sem pressa. Os números ficam em `Theme.trails`.
 - Testado no jogo pelo usuário: tudo funcionou.
 
 ## 2. Etapas (proposta)

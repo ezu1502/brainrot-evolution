@@ -59,6 +59,10 @@ local modules = {
 	{ name = "TitlesPanel", module = require(root:WaitForChild("ui"):WaitForChild("TitlesPanel")) :: any },
 	{ name = "Titling", module = require(root:WaitForChild("features"):WaitForChild("Titling")) :: any },
 	{ name = "TitleTags", module = require(root:WaitForChild("world"):WaitForChild("TitleTags")) :: any },
+	-- Trails (Phase 7): the panel first, then the feature; the ribbons.
+	{ name = "TrailsPanel", module = require(root:WaitForChild("ui"):WaitForChild("TrailsPanel")) :: any },
+	{ name = "Trailing", module = require(root:WaitForChild("features"):WaitForChild("Trailing")) :: any },
+	{ name = "TrailVisuals", module = require(root:WaitForChild("world"):WaitForChild("TrailVisuals")) :: any },
 	-- Cosmetic only: no other module reads the day/night state.
 	{ name = "DayNight", module = require(root:WaitForChild("world"):WaitForChild("DayNight")) :: any },
 }

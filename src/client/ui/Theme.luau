@@ -315,6 +315,33 @@ return table.freeze({
 		tagBigTextSize = 28, -- Legendary and above
 		tagDistance = 90,
 	}),
+	-- Trails (pixels unless said; no board: like the other panels).
+	trails = table.freeze({
+		header = hex("FF8A2A"),
+		width = 760,
+		cardHeight = 76,
+		listHeight = 380,
+		buy = hex("16A9E0"),
+		buyOff = hex("CFC8D6"), -- BUY without the Trophies
+		equip = hex("2FBF71"),
+		equipped = hex("8A8494"),
+		-- Each trail's colours (start, end), by id; others use `fallback`.
+		-- PROVISIONAL looks until the real trails.
+		colors = table.freeze({
+			trail01 = table.freeze({ hex("FFFFFF"), hex("9FD8FF") }),
+			trail02 = table.freeze({ hex("2FBF71"), hex("C8FF5A") }),
+			trail03 = table.freeze({ hex("16A9E0"), hex("A64DFF") }),
+			trail04 = table.freeze({ hex("FFB400"), hex("FF3D7F") }),
+			trail05 = table.freeze({ hex("FF3D7F"), hex("7B2FFF") }),
+			special01 = table.freeze({ hex("FF3D7F"), hex("FFB400") }),
+		}),
+		fallback = table.freeze({ hex("FFFFFF"), hex("CFC8D6") }),
+		rainbow = table.freeze({ special01 = true }), -- drawn in many colours
+		-- The ribbon behind the character (studs and seconds).
+		height = 1.6, -- between its two edges, centred on the body
+		lifetime = 0.6,
+		lightEmission = 0.4,
+	}),
 	-- The TELEPORT panel (pixels): a first version, to be polished.
 	teleport = table.freeze({
 		width = 780,
