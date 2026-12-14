@@ -27,19 +27,22 @@ acompanha o arquivo: se o mapa mudar, é preciso publicar de novo.
 Atualizado em 14/12/2026.
 
 - **Fases 0 a 7 concluídas** (a Phase 7 terminou em 14/12/2026; tag
-  `phase-7-completed`, se o usuário autorizar). Plano, decisões e histórico
+  `phase-7-completed` no GitHub). Plano, decisões e histórico
   em [PLANO_FASE_7.md](PLANO_FASE_7.md); nomes e números de pets, títulos e
   trails em [CATALOGO.md](CATALOGO.md). A Phase 7 também deixou o **Power
   sempre inteiro** (a fração de cada ganho fica guardada; dados v11).
-- **Próximo:** a Phase 8 (retenção). Antes de implementar, apresentar o plano
-  e esperar a aprovação do usuário.
+- **Phase 8 (retenção) em andamento:** plano aprovado em 14/12/2026 em
+  [PLANO_FASE_8.md](PLANO_FASE_8.md) (poções, login diário, recompensas de 5,
+  15 e 60 minutos com AFK, missões, Settings com avisos e códigos). A etapa 0
+  (canvas: quadros 23 a 25 e a nota n14) foi aprovada em 15/12; próxima, a
+  etapa 1 (poções no servidor).
 - **Pedidos para depois** (da Phase 7): animação do roll de títulos; rastro
   das trails mais visível; desconto no Open 3 e Open 10 (fase de números);
   ovos e Auto Hatch por Robux e os slots 6 e 7 (Phase 9, com PolicyService e
   todas as chances à mostra); o interruptor dos avisos no menu Settings;
   Trading (ideia futura); os nomes Gerald e Margaret guardados.
-- **GitHub:** tudo até `cb54cac` (Power inteiro) foi enviado em 13/12; o
-  fechamento da Phase 7 vai com a autorização do usuário.
+- **GitHub:** tudo até `85c0368` (fechamento da Phase 7) e a tag
+  `phase-7-completed` foram enviados em 14/12.
 - Suíte: **616 de 616** em 14/12.
 - Ferramentas de teste (só na Dev Test, nada é salvo): `TestPower`,
   `TestRebirths`, `TestHighestStage`, `TestTrophies` e `TestUpgrade`. Rodar

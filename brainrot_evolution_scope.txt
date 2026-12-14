@@ -243,6 +243,7 @@ DURAÇÃO E ACÚMULO
 OBTENÇÃO E OBJETIVO
 - Poções podem vir de recompensas diárias, roleta e outras recompensas.
 - Não devem ser o motivo principal para jogar; servem como um boost de experiência e como incentivo para continuar jogando.
+- Decisão (14/12/2026), Phase 8: Power ×2 no clique, Trophy ×2 nos troféus e Luck ×2 na Pet Luck e na Title Luck (Secret nunca muda); não são guardáveis (valem ao receber); a mesma poção soma tempo; o tempo corre só enquanto joga e fica salvo ao sair; durações provisórias de 5, 10 e 15 minutos. Detalhes em PLANO_FASE_8.md.
 
 ======================================================================
 8. MONETIZAÇÃO
@@ -262,6 +263,7 @@ OBTENÇÃO E OBJETIVO
 - Giros extras da roleta por Robux.
 - Poções permanentes por Robux.
 - Valores, produtos exatos, limites e balanceamento da monetização ainda não foram definidos.
+- Ideia do usuário (14/12/2026), para a Phase 9: pagar em Robux para recuperar a sequência perdida do login diário.
 
 ======================================================================
 9. RECOMPENSAS POR TEMPO DE JOGO
@@ -282,6 +284,7 @@ AFK
 - Ideia proposta pelo usuário: quando o jogador estiver AFK, o timer não precisa parar completamente; pode avançar mais devagar, fazendo com que ele receba recompensas mais lentamente.
 - Esta é uma direção desejada, mas ainda falta definir o critério técnico de AFK e a velocidade reduzida.
 - Tempo desconectado não foi definido como tempo válido de jogo.
+- Decisão (14/12/2026), Phase 8: cada recompensa de 5, 15 e 60 minutos espera o Claim no painel Rewards (selo no botão); o cronômetro pela metade fica salvo ao sair; tempo desconectado não conta. AFK = 10 minutos sem ação do próprio jogador (o auto-clicker não conta); em AFK os cronômetros andam a 25%. Para depois (não implementar agora): em AFK sobre um Training Pad, o Power passivo do pad também fica mais lento. Login diário: ciclo de 7 dias com recompensas crescentes; perder um dia volta ao dia 1; o dia vira à meia-noite UTC (21h no Brasil). Detalhes em PLANO_FASE_8.md.
 
 ======================================================================
 10. ROLETA — FUNCIONALIDADE FUTURA
@@ -308,6 +311,7 @@ AFK
   - Históricas (one-time): objetivos únicos que podem ser concluídos uma única vez.
 - Exemplos de objetivos possíveis: derrotar inimigos, completar estágios, obter Power, coletar troféus ou conseguir pets.
 - Recompensas e quantidades ainda não foram definidas.
+- Decisão (14/12/2026), Phase 8: 4 missões diárias, 10 semanais e as históricas (aparecem conforme o jogador avança); objetivos contados pelo servidor; recompensas em troféus e poções; as diárias viram à meia-noite UTC e as semanais na segunda-feira. Detalhes em PLANO_FASE_8.md.
 
 ======================================================================
 12. EVENTOS E CONTEÚDO FUTURO
@@ -513,6 +517,7 @@ CÓDIGOS E INTERAÇÃO COM A COMUNIDADE
 - Também haverá recompensas associadas a interações com a comunidade, como seguir o desenvolvedor, curtir o jogo e entrar na comunidade oficial.
 - As recompensas poderão incluir bônus/recursos do jogo, como Power, troféus, poções, spins ou outros itens.
 - A forma de validar cada interação dependerá dos recursos e das APIs que o Roblox disponibilizar; não presumir que toda ação poderá ser verificada automaticamente.
+- Decisão (14/12/2026), Phase 8: a infraestrutura dos códigos entra na Phase 8, no fim do painel Settings (cada código vale uma vez por jogador; lista numa tabela fácil de editar), junto com o interruptor dos avisos de Mythic e Secret.
 
 BÔNUS POR JOGAR COM AMIGOS
 - Cada amigo do jogador que estiver presente no mesmo servidor/mapa concede +20% de Power.

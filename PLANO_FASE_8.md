@@ -1,0 +1,105 @@
+# Phase 8 — retenção (poções, login diário, recompensas por tempo, missões, Settings)
+
+Plano de 14/12/2026, aprovado pelo usuário. Ler antes:
+[CONTINUIDADE.md](CONTINUIDADE.md), a
+[especificação](brainrot_evolution_scope.txt) (seções 7, 9, 11 e 19) e o
+[catálogo](CATALOGO.md).
+
+Cada etapa só começa com autorização. Números provisórios em `Balance`.
+
+**Objetivo:** dar ao jogador motivo para ficar mais tempo e para voltar no dia
+seguinte, sem que ficar parado valha mais do que jogar.
+
+## 1. Decidido (14/12/2026)
+
+### Escopo
+- **Entram:** poções, login diário, recompensas por tempo de jogo (5, 15 e 60
+  minutos), missões (diárias, semanais e históricas) e o painel Settings (o
+  interruptor dos avisos e o resgate de códigos).
+- **Ficam de fora:** a roleta (a especificação diz que é futura), o bônus de
+  amigos, a oferta ao sair e o totem de feedback com recompensa (Phase 10),
+  tudo que é Robux (Phase 9) e as recompensas offline (não entram).
+
+### Poções (seção 7)
+- Três tipos: **Power** (×2 no clique), **Trophy** (×2 nos troféus) e **Luck**
+  (×2 na Pet Luck e na Title Luck; o Secret nunca muda).
+- **Não são guardáveis** (decisão da Phase 7): valem na hora em que o jogador
+  ganha.
+- Uma poção igual à que está ativa **soma tempo**, sem empilhar o efeito (5
+  min + 10 min = 15 min).
+- O tempo só corre enquanto o jogador joga e fica salvo quando ele sai.
+- Durações provisórias: 5, 10 e 15 minutos, conforme a recompensa.
+- Um mostrador pequeno na HUD com as poções ativas e o tempo restante.
+
+### Login diário
+- **Ciclo de 7 dias**, com recompensas crescentes e uma grande no 7º dia;
+  depois recomeça.
+- **Perder um dia volta a sequência ao dia 1.**
+- **Para a Phase 9 (ideia do usuário):** pagar em Robux para recuperar a
+  sequência perdida.
+
+### Recompensas por tempo de jogo (seção 9; botão Rewards)
+- **Três cronômetros independentes e recorrentes:** 5, 15 e 60 minutos. Por
+  serem independentes, no marco de 1 hora as três chegam juntas (e no de 15
+  minutos, a de 5 e a de 15).
+- Cada recompensa **espera o Claim** no painel Rewards, com um selo no botão.
+  (Escolha minha, fácil de trocar: um cronômetro pronto espera o Claim antes de
+  começar de novo, para ninguém acumular recompensas longe do computador.)
+- **O cronômetro pela metade fica salvo** quando o jogador sai; tempo
+  desconectado não conta.
+- Recompensas: troféus **proporcionais ao progresso** (múltiplos do que paga o
+  Return Pad do maior Stage concluído, para nunca ficarem inúteis) e poções.
+
+### AFK (seção 9; critério decidido por mim, com autorização do usuário)
+- **AFK = 10 minutos sem nenhuma ação do próprio jogador:** clicar à mão,
+  golpear, andar ou apertar qualquer botão. O **auto-clicker não conta** como
+  ação (senão quem o deixa ligado nunca seria AFK). 10 minutos dá tempo de
+  ler e conversar, e fica antes dos 20 em que o Roblox desconecta quem está
+  parado.
+- Em AFK, os **cronômetros das recompensas por tempo andam a 25%**: não param,
+  só demoram mais (a de 5 minutos leva 20). A recompensa é a mesma. Os dois
+  números ficam no `Balance`.
+- **Para depois (usuário, 14/12/2026), não implementar agora:** quem fica AFK
+  em cima de um Training Pad também ganha o Power passivo do pad mais devagar,
+  para incentivar a atividade.
+
+### Missões (seção 11; botão Quests)
+- **4 diárias, 10 semanais e as históricas** (uma vez só; aparecem conforme o
+  jogador avança).
+- Objetivos contados pelo servidor: derrotar inimigos, concluir Stages, abrir
+  ovos, rolar títulos, ganhar Power, juntar troféus, entre outros.
+- Recompensas em troféus e poções.
+
+### Virada do dia e da semana
+- O login diário e as missões diárias viram à **meia-noite UTC** (21h no
+  Brasil); as semanais, na **segunda-feira** nesse mesmo horário. O painel
+  mostra quanto falta.
+
+### Settings e códigos (seção 19; botão Settings)
+- O **interruptor dos avisos** de Mythic e Secret (a opção já é guardada desde
+  a Phase 7).
+- O **resgate de códigos fica no fim** da página. Cada código vale uma vez
+  por jogador; a lista fica numa tabela fácil de editar. A infraestrutura
+  entra agora (pedido do usuário).
+
+### Etapa 0 aprovada (15/12/2026)
+- Canvas: quadros 23 (painel Rewards: login diário em 7 cartões e os três
+  cronômetros com CLAIM), 24 (painel Quests: abas DAILY, WEEKLY e HISTORY) e
+  25 (poções ativas na HUD, o aviso ao ganhar uma e os selos de CLAIM nos
+  botões Rewards e Quests); o Settings descrito em texto na nota n14 (o
+  interruptor dos avisos e, no fim da página, CODES). Aprovados pelo usuário
+  sem mudanças.
+
+## 2. Etapas
+
+| Etapa | Entrega | O usuário confere |
+|---|---|---|
+| 0 | Canvas: painel Rewards (login diário e os três cronômetros), painel Quests e o mostrador de poções desenhados; Settings descrito em texto | o desenho |
+| 1 | Poções no servidor: dados, efeitos, tempo que soma | testes |
+| 2 | Poções na tela: o mostrador na HUD | jogar |
+| 3 | Login diário, recompensas por tempo e AFK no servidor | testes |
+| 4 | Painel Rewards | jogar |
+| 5 | Missões no servidor: contadores, renovação, recompensas | testes |
+| 6 | Painel Quests | jogar |
+| 7 | Painel Settings: o interruptor dos avisos e os códigos | jogar |
+| 8 | Catálogo (missões, recompensas, poções, códigos) e fechamento | revisar |
