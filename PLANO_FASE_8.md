@@ -140,6 +140,19 @@ seguinte, sem que ficar parado valha mais do que jogar.
   "login=yesterday" (o último login foi ontem: hoje continua a sequência) ou
   "login=missed" (perdeu um dia).
 
+### Etapa 4 pronta (15/12/2026): painel Rewards
+- `client/state/RewardsView` (os cartões do login, os cronômetros andando
+  entre as contagens do servidor, mais lentos em AFK, e quantas recompensas
+  esperam CLAIM), `ui/RewardsPanel` (quadro 23) e `features/Rewarding`
+  (cliente): o botão Rewards abre o painel; CLAIM pede ao servidor.
+- **Selo vermelho** no botão Rewards com quantas recompensas esperam CLAIM
+  (`Hud.setAlert`, que também servirá ao Quests); "+N Trophies" ao pegar uma
+  recompensa, seguido dos avisos das poções (os avisos agora esperam a vez
+  numa fila curta).
+- Testado no jogo pelo usuário (15/12/2026): painel, CLAIM, selo, cronômetro
+  adiantado, sequência (`login=yesterday`) e sequência perdida
+  (`login=missed`); tudo funcionou.
+
 ## 2. Etapas
 
 | Etapa | Entrega | O usuário confere |

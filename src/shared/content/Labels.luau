@@ -186,6 +186,26 @@ return table.freeze({
 		}),
 		eggs = table.freeze({ egg1 = "Egg 1", egg2 = "Egg 2", egg3 = "Egg 3" }),
 	}),
+	-- The REWARDS panel (Phase 8, board 23). %d and %s are replaced.
+	rewards = table.freeze({
+		title = "REWARDS",
+		login = "DAILY LOGIN",
+		loginInfo = "Day %d of %d  -  miss a day and it starts over  -  next day in %s",
+		day = "DAY %d",
+		claim = "CLAIM",
+		claimed = "CLAIMED",
+		playtime = "PLAYTIME REWARDS",
+		playtimeInfo = "Three timers, each on its own",
+		afk = "Away for a while (AFK): the timers run at %d%%",
+		ready = "READY",
+		progress = "%s / %s",
+		trophies = "%s Trophies",
+		potion = "%s %s",
+		join = " + ",
+		note = "A ready timer waits for CLAIM before it starts again. Trophies follow your best Stage.",
+		gained = "+%s Trophies",
+		timers = table.freeze({ every5 = "Every 5 min", every15 = "Every 15 min", every60 = "Every hour" }),
+	}),
 	-- Potions (Phase 8): their names and what they boost.
 	potions = table.freeze({
 		names = table.freeze({ power = "Power Potion", trophy = "Trophy Potion", luck = "Luck Potion" }),

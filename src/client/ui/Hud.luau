@@ -314,6 +314,37 @@ function Hud.isLocked(id: string): boolean
 	return locks[id] ~= nil
 end
 
+-- A red count on a button (Phase 8: rewards or quests waiting for CLAIM);
+-- 0 or nil hides it.
+local alerts: { [string]: TextLabel } = {}
+function Hud.setAlert(id: string, count: number?)
+	local button = buttons[id]
+	assert(button, `no HUD button "{id}"`)
+	local label = alerts[id]
+	if label == nil or label.Parent == nil then
+		local made = Widgets.text({ name = "Alert", text = "", size = 14 })
+		made.AnchorPoint = Vector2.new(1, 0)
+		made.Position = UDim2.new(1, 10, 0, -12)
+		made.BackgroundColor3 = Theme.rewards.alert
+		made.BackgroundTransparency = 0
+		made.ZIndex = 4
+		Widgets.corner(made, UDim.new(0.5, 0))
+		Widgets.border(made, 3)
+		Widgets.padding(made, 7, 7, 3, 3)
+		made.Parent = button
+		alerts[id] = made
+		label = made
+	end
+	local shown = label :: TextLabel
+	shown.Visible = count ~= nil and count > 0
+	shown.Text = if count then tostring(count) else ""
+end
+
+function Hud.alertOf(id: string): string?
+	local label = alerts[id]
+	return if label and label.Visible then label.Text else nil
+end
+
 function Hud.setText(id: string, text: string)
 	local label = texts[id]
 	assert(label, `no HUD text "{id}"`)

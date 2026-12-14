@@ -66,6 +66,9 @@ local modules = {
 	-- Potions (Phase 8): the pills under the counters, then the feature.
 	{ name = "PotionHud", module = require(root:WaitForChild("ui"):WaitForChild("PotionHud")) :: any },
 	{ name = "Boosting", module = require(root:WaitForChild("features"):WaitForChild("Boosting")) :: any },
+	-- Daily login and playtime rewards (Phase 8): the panel, then the feature.
+	{ name = "RewardsPanel", module = require(root:WaitForChild("ui"):WaitForChild("RewardsPanel")) :: any },
+	{ name = "Rewarding", module = require(root:WaitForChild("features"):WaitForChild("Rewarding")) :: any },
 	-- Cosmetic only: no other module reads the day/night state.
 	{ name = "DayNight", module = require(root:WaitForChild("world"):WaitForChild("DayNight")) :: any },
 }

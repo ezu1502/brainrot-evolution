@@ -7,7 +7,9 @@
 	feeds it.
 
 	  PotionHud.render(list)           list from PotionsView.active
-	  PotionHud.notice(text)           the short notice, gone by itself
+	  PotionHud.notice(text)           the short notice, gone by itself; a
+	                                   notice while one shows waits its
+	                                   turn (a reward and its potions)
 	  PotionHud.build(row?, toast?)    (tests: frames of their own) else the
 	                                   HUD's regions
 	  PotionHud.texts() -> { pills, notice }   (tests) what is drawn
@@ -38,6 +40,9 @@ local toast: Frame? = nil
 local toastText: TextLabel? = nil
 local toastScale: UIScale? = nil
 local toastToken = 0
+local queue: { string } = {}
+local showing = false
+local MAX_QUEUED = 4
 
 local function makePill(kind: string, order: number): Pill
 	local color = (LOOK.colors :: { [string]: Color3 })[kind] or Theme.colors.white
@@ -106,22 +111,40 @@ function PotionHud.render(list: { PotionsView.Active })
 	end
 end
 
-function PotionHud.notice(text: string)
+local function showNext()
 	local frame, label, scale = toast, toastText, toastScale
-	if not frame or not label or not scale then
+	local text = table.remove(queue, 1)
+	if not frame or not label or not scale or text == nil then
+		showing = false
+		if frame then
+			frame.Visible = false
+		end
 		return
 	end
+	showing = true
 	label.Text = text
 	frame.Visible = true
 	scale.Scale = 0.7
 	TweenService:Create(scale, TweenInfo.new(0.25, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
 	toastToken += 1
 	local mine = toastToken
-	task.delay(LOOK.toastDuration, function()
-		if toastToken == mine and toast then
-			toast.Visible = false
+	-- Shorter when more are waiting.
+	local duration = if #queue > 0 then LOOK.toastDuration * 0.6 else LOOK.toastDuration
+	task.delay(duration, function()
+		if toastToken == mine then
+			showNext()
 		end
 	end)
+end
+
+function PotionHud.notice(text: string)
+	if #queue >= MAX_QUEUED then
+		table.remove(queue, 1)
+	end
+	table.insert(queue, text)
+	if not showing then
+		showNext()
+	end
 end
 
 function PotionHud.texts(): { pills: string, notice: string }
@@ -150,6 +173,8 @@ end
 
 function PotionHud.build(rowFrame: Frame?, toastFrame: Frame?)
 	table.clear(pills)
+	table.clear(queue)
+	showing = false
 	local madeRow = rowFrame or Hud.region("Potions", Vector2.new(0, 0), UDim2.fromOffset(HudLayout.margin, HudLayout.potionsTop))
 	local layout = Widgets.list(madeRow, Enum.FillDirection.Horizontal, LOOK.gap)
 	layout.HorizontalAlignment = Enum.HorizontalAlignment.Left

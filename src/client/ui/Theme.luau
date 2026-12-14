@@ -318,6 +318,23 @@ return table.freeze({
 		tagBigTextSize = 28, -- Legendary and above
 		tagDistance = 90,
 	}),
+	-- The REWARDS panel (canvas board 23; pixels).
+	rewards = table.freeze({
+		header = hex("FFC21C"),
+		width = 960,
+		daySize = Vector2.new(104, 150),
+		bigDayWidth = 200, -- the last day of the cycle
+		today = hex("FFF4CC"),
+		claimedTransparency = 0.5,
+		rowHeight = 60,
+		claim = hex("2FBF71"),
+		claimOff = hex("CFC8D6"),
+		-- The bar of each playtime timer, by id; others use the first.
+		bars = table.freeze({ every5 = hex("2FBF71"), every15 = hex("16A9E0"), every60 = hex("E5338C") }),
+		trophyIcon = "🏆",
+		-- The red count on a HUD button with rewards waiting (board 25).
+		alert = hex("E0472E"),
+	}),
 	-- Potions on the HUD (canvas board 25; pixels unless said).
 	potions = table.freeze({
 		colors = table.freeze({ power = hex("FF8A2A"), trophy = hex("FFC21C"), luck = hex("2FBF71") }),
