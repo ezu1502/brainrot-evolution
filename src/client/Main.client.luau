@@ -63,6 +63,9 @@ local modules = {
 	{ name = "TrailsPanel", module = require(root:WaitForChild("ui"):WaitForChild("TrailsPanel")) :: any },
 	{ name = "Trailing", module = require(root:WaitForChild("features"):WaitForChild("Trailing")) :: any },
 	{ name = "TrailVisuals", module = require(root:WaitForChild("world"):WaitForChild("TrailVisuals")) :: any },
+	-- Potions (Phase 8): the pills under the counters, then the feature.
+	{ name = "PotionHud", module = require(root:WaitForChild("ui"):WaitForChild("PotionHud")) :: any },
+	{ name = "Boosting", module = require(root:WaitForChild("features"):WaitForChild("Boosting")) :: any },
 	-- Cosmetic only: no other module reads the day/night state.
 	{ name = "DayNight", module = require(root:WaitForChild("world"):WaitForChild("DayNight")) :: any },
 }

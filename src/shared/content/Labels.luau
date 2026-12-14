@@ -186,6 +186,13 @@ return table.freeze({
 		}),
 		eggs = table.freeze({ egg1 = "Egg 1", egg2 = "Egg 2", egg3 = "Egg 3" }),
 	}),
+	-- Potions (Phase 8): their names and what they boost.
+	potions = table.freeze({
+		names = table.freeze({ power = "Power Potion", trophy = "Trophy Potion", luck = "Luck Potion" }),
+		boosts = table.freeze({ power = "Power", trophy = "Trophies", luck = "Luck" }),
+		-- "Luck Potion! x2 Luck +5:00"
+		granted = "%s! x%s %s +%s",
+	}),
 	-- Trails (Phase 7).
 	trails = table.freeze({
 		title = "TRAILS",

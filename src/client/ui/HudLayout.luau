@@ -79,6 +79,8 @@ return table.freeze({
 	stageTop = 56,
 
 	counters = table.freeze({ gap = 12, items = counters }),
+	-- Under the counters: one pill per active potion (Phase 8, board 25).
+	potionsTop = 94,
 	corner = table.freeze({ tileSize = 84, gap = 12, items = corner }),
 	menu = table.freeze({
 		tileSize = 96,

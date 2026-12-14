@@ -20,7 +20,9 @@
 	"1.5e30"). TestUpgrade is one or more "id=level" separated by commas (ids
 	in Balance.upgrades; each level kept within 0..its maximum). TestPotion
 	is "kind=seconds" (kinds in Balance.potions) and gives that potion as the
-	game would (Phase 8).
+	game would (Phase 8), POTION_DELAY seconds later (time to switch Studio
+	back to the client view and see the notice); it then clears itself, so
+	the same command works again.
 
 	Set each attribute ONCE per command: Roblox reports attribute changes
 	after the command ends, so setting the same one twice in a command only
@@ -62,6 +64,7 @@ TestTools.HIGHEST_STAGE = "TestHighestStage"
 TestTools.TROPHIES = "TestTrophies"
 TestTools.UPGRADE = "TestUpgrade"
 TestTools.POTION = "TestPotion"
+TestTools.POTION_DELAY = 3
 
 -- A Power from a number or its text; nil when it is not one.
 function TestTools.parsePower(value: unknown): BigNum.BigNum?
@@ -246,7 +249,11 @@ function TestTools.new(dependencies: Dependencies)
 			player:GetAttributeChangedSignal(TestTools.POTION):Connect(function()
 				local value = player:GetAttribute(TestTools.POTION)
 				if value ~= nil then
-					feature.givePotion(player, value)
+					-- Cleared at once, so the same command can be given again.
+					player:SetAttribute(TestTools.POTION, nil)
+					task.delay(TestTools.POTION_DELAY, function()
+						feature.givePotion(player, value)
+					end)
 				end
 			end)
 		end)

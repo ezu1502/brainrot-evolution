@@ -104,6 +104,20 @@ seguinte, sem que ficar parado valha mais do que jogar.
   elas vêm das etapas 3 e 5.
 - Ferramenta de teste `TestPotion` ("luck=300"), só na Dev Test.
 
+### Etapa 2 pronta (15/12/2026): poções na tela
+- `client/state/PotionsView` (as poções ainda ativas, contadas desde os últimos
+  dados; o relógio "12:30"; o texto do aviso), `ui/PotionHud` (uma pílula por
+  poção ativa embaixo dos contadores do topo, com ícone, "x2" e o tempo; o
+  aviso curto "Luck Potion! x2 Luck +5:00") e `features/Boosting` (cliente;
+  o relógio anda a cada meio segundo entre as contagens do servidor).
+- Os selos de CLAIM nos botões Rewards e Quests (quadro 25) entram nas etapas
+  4 e 6, junto com os painéis.
+- Testado pelo usuário: funcionou. Ajuste na ferramenta de teste: o
+  `TestPotion` se limpa depois de usado (repetir o mesmo comando funciona) e
+  dá a poção 3 s depois, para dar tempo de voltar à visão do cliente e ver o
+  aviso. O atraso é só da ferramenta de teste; no jogo, as poções chegam na
+  hora.
+
 ## 2. Etapas
 
 | Etapa | Entrega | O usuário confere |

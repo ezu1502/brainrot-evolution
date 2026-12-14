@@ -318,6 +318,16 @@ return table.freeze({
 		tagBigTextSize = 28, -- Legendary and above
 		tagDistance = 90,
 	}),
+	-- Potions on the HUD (canvas board 25; pixels unless said).
+	potions = table.freeze({
+		colors = table.freeze({ power = hex("FF8A2A"), trophy = hex("FFC21C"), luck = hex("2FBF71") }),
+		-- PROVISIONAL emoji, like the HUD's other icons.
+		icons = table.freeze({ power = "⚡", trophy = "🏆", luck = "🍀" }),
+		height = 44,
+		gap = 8,
+		toastTop = 150, -- the "Luck Potion! ..." notice, from the top
+		toastDuration = 2.5,
+	}),
 	-- Trails (pixels unless said; no board: like the other panels).
 	trails = table.freeze({
 		header = hex("FF8A2A"),
