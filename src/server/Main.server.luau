@@ -23,6 +23,7 @@ local Brainrotting = require(script.Parent.features.Brainrotting)
 local Petting = require(script.Parent.features.Petting)
 local Titling = require(script.Parent.features.Titling)
 local Trailing = require(script.Parent.features.Trailing)
+local Boosting = require(script.Parent.features.Boosting)
 local WorldEggs = require(script.Parent.platform.WorldEggs)
 local Pets = require(ReplicatedStorage.Shared.rules.Pets)
 local WorldBrainrots = require(script.Parent.platform.WorldBrainrots)
@@ -110,6 +111,17 @@ local fighting = Fighting.new({
 	onPlayerLeft = onPlayerLeft,
 })
 
+-- Potions (Phase 8): given by the game, counted down while playing. Made
+-- before the modules, as the test tools give potions through it.
+local boosting = Boosting.new({
+	net = Net,
+	playerData = PlayerDataService,
+	players = function()
+		return Players:GetPlayers()
+	end,
+	onHeartbeat = onHeartbeat,
+})
+
 local modules: { Bootstrap.Entry } = {
 	{ name = "Net", module = Net :: any },
 	{ name = "PlayerData", module = PlayerDataService :: any },
@@ -145,8 +157,10 @@ local modules: { Bootstrap.Entry } = {
 			entitlements = Entitlements,
 			onPlayer = onPlayer,
 			log = print,
+			grantPotion = boosting.grant,
 		}) :: any,
 	},
+	{ name = "Boosting", module = boosting :: any },
 	{ name = "Upgrading", module = Upgrading.new({ net = Net, playerData = PlayerDataService }) :: any },
 	{
 		name = "Walking",

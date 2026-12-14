@@ -15,9 +15,12 @@
 	  game.Players:GetPlayers()[1]:SetAttribute("TestHighestStage", 6)
 	  game.Players:GetPlayers()[1]:SetAttribute("TestTrophies", "1e6")
 	  game.Players:GetPlayers()[1]:SetAttribute("TestUpgrade", "damage=5, moveSpeed=12")
+	  game.Players:GetPlayers()[1]:SetAttribute("TestPotion", "luck=300")
 	A Power or a Trophy count is a number or its text ("400000", "4e5",
 	"1.5e30"). TestUpgrade is one or more "id=level" separated by commas (ids
-	in Balance.upgrades; each level kept within 0..its maximum).
+	in Balance.upgrades; each level kept within 0..its maximum). TestPotion
+	is "kind=seconds" (kinds in Balance.potions) and gives that potion as the
+	game would (Phase 8).
 
 	Set each attribute ONCE per command: Roblox reports attribute changes
 	after the command ends, so setting the same one twice in a command only
@@ -28,6 +31,8 @@
 	  entitlements  { has(player, name) -> boolean }
 	  onPlayer      (callback(player))   every player, present and joining
 	  log           (message)
+	  grantPotion   (player, kind, seconds) -> boolean   (optional) the game's
+	                way of giving a potion
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -46,6 +51,7 @@ export type Dependencies = {
 	},
 	read onPlayer: (callback: (player: Player) -> ()) -> (),
 	read log: (message: string) -> (),
+	read grantPotion: ((player: Player, kind: string, seconds: number) -> boolean)?,
 }
 
 local TestTools = {}
@@ -55,6 +61,7 @@ TestTools.REBIRTHS = "TestRebirths"
 TestTools.HIGHEST_STAGE = "TestHighestStage"
 TestTools.TROPHIES = "TestTrophies"
 TestTools.UPGRADE = "TestUpgrade"
+TestTools.POTION = "TestPotion"
 
 -- A Power from a number or its text; nil when it is not one.
 function TestTools.parsePower(value: unknown): BigNum.BigNum?
@@ -178,6 +185,32 @@ function TestTools.new(dependencies: Dependencies)
 		end)
 	end
 
+	-- "kind=seconds": the potion, as the game gives it.
+	function feature.givePotion(player: Player, value: unknown): boolean
+		local text = if type(value) == "string" then value else ""
+		local kind, number = string.match(text, "^%s*([%w_]+)%s*=%s*(%d+%.?%d*)%s*$")
+		local seconds = tonumber(number)
+		local grant = dependencies.grantPotion
+		if kind == nil or seconds == nil or seconds <= 0 or grant == nil then
+			dependencies.log(`[TestTools] not "kind=seconds": {tostring(value)}`)
+			return false
+		end
+		if not allowed(player) then
+			dependencies.log(`[TestTools] refused for {player.Name}: not the test experience`)
+			return false
+		end
+		if not dependencies.playerData.freeze(player) then
+			dependencies.log(`[TestTools] {player.Name} has no data session yet`)
+			return false
+		end
+		if not grant(player, kind, seconds) then
+			dependencies.log(`[TestTools] no potion "{kind}" for {player.Name}`)
+			return false
+		end
+		dependencies.log(`[TestTools] {kind} potion +{seconds}s for {player.Name}. This session will NOT be saved.`)
+		return true
+	end
+
 	function feature.init()
 		dependencies.onPlayer(function(player: Player)
 			player:GetAttributeChangedSignal(TestTools.POWER):Connect(function()
@@ -208,6 +241,12 @@ function TestTools.new(dependencies: Dependencies)
 				local value = player:GetAttribute(TestTools.UPGRADE)
 				if value ~= nil then
 					feature.setUpgrade(player, value)
+				end
+			end)
+			player:GetAttributeChangedSignal(TestTools.POTION):Connect(function()
+				local value = player:GetAttribute(TestTools.POTION)
+				if value ~= nil then
+					feature.givePotion(player, value)
 				end
 			end)
 		end)

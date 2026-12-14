@@ -43,6 +43,14 @@ return function(t)
 			log = function(message)
 				table.insert(env.logs, message)
 			end,
+			grantPotion = function(_player, kind, seconds)
+				if kind ~= "luck" and kind ~= "power" and kind ~= "trophy" then
+					return false
+				end
+				env.potions = env.potions or {}
+				table.insert(env.potions, { kind = kind, seconds = seconds })
+				return true
+			end,
 		})
 		return env
 	end
@@ -121,6 +129,21 @@ return function(t)
 		expect.equal(Stats.upgradeLevelOf(env.data, "damage"), 2)
 		expect.falsy(env.tools.setUpgrade(PLAYER :: any, "damage=7, jetpack=1"))
 		expect.equal(Stats.upgradeLevelOf(env.data, "damage"), 2)
+	end)
+
+	t.test("gives a potion the game's way, after freezing the session", function()
+		local env = setup()
+		expect.truthy(env.tools.givePotion(PLAYER :: any, "luck=300"))
+		expect.truthy(env.frozen)
+		expect.equal(env.potions[1].kind, "luck")
+		expect.equal(env.potions[1].seconds, 300)
+		expect.falsy(env.tools.givePotion(PLAYER :: any, "jetpack=10"))
+		expect.falsy(env.tools.givePotion(PLAYER :: any, "luck"))
+		expect.falsy(env.tools.givePotion(PLAYER :: any, "luck=0"))
+		expect.falsy(env.tools.givePotion(PLAYER :: any, 5))
+		local outside = setup({ allowed = false })
+		expect.falsy(outside.tools.givePotion(PLAYER :: any, "luck=300"))
+		expect.equal(outside.potions, nil)
 	end)
 
 	t.test("does nothing outside the test experience", function()

@@ -6,7 +6,7 @@
 	turns data of that version into the next one. Never edit a migration that
 	has already run against real players.
 
-	Version 11 (phase 7):
+	Version 12 (phase 8):
 	  meta.createdAt     Unix time the profile was created
 	  meta.sessionCount  sessions opened so far
 	  stats.power        the player's Power, a BigNum in its serialized text
@@ -37,6 +37,9 @@
 	  trails             a section of its own (version 10): { owned = { [id] =
 	                     true }, equipped = id? }: the trails bought and the one
 	                     worn. Kept after a Rebirth.
+	  potions            a section of its own (version 12): { [kind] = seconds
+	                     left }, counted down only while the player plays; a
+	                     missing kind is not active. Kept after a Rebirth.
 
 	The top level holds SECTIONS under text keys (tables like meta and stats;
 	a plain value counts as a section too). An update declares which sections
@@ -51,7 +54,7 @@ local BigNum = require(ReplicatedStorage.Shared.core.BigNum)
 
 local Schema = {}
 
-Schema.VERSION = 11
+Schema.VERSION = 12
 
 local ZERO_TEXT = BigNum.serialize(BigNum.ZERO)
 
@@ -141,6 +144,12 @@ Schema.migrations = {
 		data.stats.powerCarry = carry
 		return data
 	end,
+	-- 11 -> 12: adds the potions, none active.
+	[11] = function(data: any): any
+		assert(data.potions == nil, "version 11 data already has potions")
+		data.potions = {}
+		return data
+	end,
 } :: { [number]: (data: any) -> any }
 
 -- Only for a player confirmed to have no save.
@@ -163,6 +172,7 @@ function Schema.default(now: number): any
 		settings = { announcements = true },
 		titles = { owned = {} },
 		trails = { owned = {} },
+		potions = {},
 	}
 end
 
@@ -324,6 +334,16 @@ local function validateTrails(trails: any): string?
 	return validateOwnedSet("trails", trails)
 end
 
+-- Seconds left by kind; a kind no longer in Balance is kept (harmless).
+local function validatePotions(potions: any): string?
+	for kind, seconds in potions do
+		if type(kind) ~= "string" or type(seconds) ~= "number" or seconds ~= seconds or seconds < 0 or seconds == math.huge then
+			return "potions is invalid"
+		end
+	end
+	return nil
+end
+
 local function validateSettings(settings: any): string?
 	if type(settings.announcements) ~= "boolean" then
 		return "settings.announcements is invalid"
@@ -338,10 +358,11 @@ local CHECKS: { [string]: (section: any) -> string? } = {
 	settings = validateSettings,
 	titles = validateTitles,
 	trails = validateTrails,
+	potions = validatePotions,
 }
 
 -- The sections every profile has, in the order they are checked.
-Schema.REQUIRED = table.freeze({ "meta", "stats", "pets", "settings", "titles", "trails" })
+Schema.REQUIRED = table.freeze({ "meta", "stats", "pets", "settings", "titles", "trails", "potions" })
 
 local function validateSection(name: string, section: any): string?
 	local check = CHECKS[name]

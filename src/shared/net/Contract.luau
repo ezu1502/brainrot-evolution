@@ -268,5 +268,8 @@ return table.freeze({
 		"AutoRollState",
 		-- { id } the receiving player bought this trail (and wears it).
 		"TrailUnlocked",
+		-- { kind, seconds, left } the receiving player got a potion (Phase 8):
+		-- `seconds` added, `left` now in total.
+		"PotionGranted",
 	}),
 })

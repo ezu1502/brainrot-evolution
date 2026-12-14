@@ -26,7 +26,7 @@ end
 local function bonusNow(): number
 	local shown = ShownState.current()
 	local data = shown and shown.data
-	return if data then Stats.upgradeValue(data, "trophyBonus") else 1
+	return if data then Stats.trophyBonusOf(data) else 1
 end
 
 local function onCatalog(payload: any)

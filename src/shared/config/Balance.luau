@@ -160,6 +160,19 @@
 	  titles added later get the next number wherever they sit.
 	PROVISIONAL numbers; names from the user (2026-12-14), 37 titles.
 
+	potions       (Phase 8, decided 2026-12-14) short boosts the game gives
+	              (rewards, daily login, quests): used at once, never kept;
+	              the same potion again adds its time, never its effect.
+	              Their time runs only while the player plays.
+	  kinds       one row per potion: id (saved: never change it) and
+	              factor, what it multiplies while active:
+	                power   the click
+	                trophy  the Trophies rewards pay (with Trophy Bonus)
+	                luck    Pet Luck and Title Luck (Secret never changes)
+	  tickEvery   seconds between the server's countdowns of the time left
+	              (the saved time is at most this late)
+	PROVISIONAL numbers.
+
 	trails        (Phase 7, decided 2026-12-12) bought with Trophies, once
 	              each, kept after a Rebirth; one is equipped at a time and a
 	              trail just bought is equipped. NO rarity: a ladder of 5
@@ -416,6 +429,14 @@ return table.freeze({
 			table.freeze({ id = "title28", rarity = "mythic", multiplier = 15 }),
 			table.freeze({ id = "title29", rarity = "mythic", multiplier = 20 }),
 			table.freeze({ id = "title30", rarity = "secret", multiplier = 50 }),
+		}),
+	}),
+	potions = table.freeze({
+		tickEvery = 5,
+		kinds = table.freeze({
+			table.freeze({ id = "power", factor = 2 }),
+			table.freeze({ id = "trophy", factor = 2 }),
+			table.freeze({ id = "luck", factor = 2 }),
 		}),
 	}),
 	trails = table.freeze({

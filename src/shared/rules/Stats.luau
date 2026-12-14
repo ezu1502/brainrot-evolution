@@ -16,7 +16,7 @@
 	                                 Rebirth x the Training Pad the player is
 	                                 on (a locked pad counts as none) x the
 	                                 Global Multiplier Upgrade x the pets x
-	                                 the title x the trail
+	                                 the title x the trail x a Power potion
 	  Stats.clickGain(data, pad?)    Power earned by one click:
 	                                 base x clickMultiplier; the base is the
 	                                 equipped Brainrot's (none: click.power)
@@ -66,6 +66,13 @@
 	  Stats.titleLuckOf(data)          Luck for rolls: the Title Luck Upgrade
 	                                   x the trail's (1 with neither)
 
+	Potions (Phase 8; the `potions` section: { [kind] = seconds left }):
+	  Stats.potionSecondsOf(data, kind)  time left (0: not active)
+	  Stats.potionFactorOf(data, kind)   its factor while active, else 1
+	  Stats.addPotion(data, kind, seconds)  adds time (never stacks the effect)
+	  Stats.trophyBonusOf(data)        what rewards' Trophies are multiplied
+	                                   by: Trophy Bonus x a Trophy potion
+
 	Trails (Phase 7; the `trails` section):
 	  Stats.trailsOf(data) -> { [id]: true }   owned trails
 	  Stats.ownsTrail(data, id) / Stats.addTrail(data, id)
@@ -99,6 +106,7 @@ local Brainrots = require(script.Parent.Brainrots)
 local Pets = require(script.Parent.Pets)
 local Titles = require(script.Parent.Titles)
 local Trails = require(script.Parent.Trails)
+local Potions = require(script.Parent.Potions)
 
 type BigNum = BigNum.BigNum
 
@@ -116,6 +124,8 @@ Stats.TITLE_AND_STATS_SECTIONS = table.freeze({ "titles", "stats" })
 -- For changes to the trails alone, and to the trails with the Trophies.
 Stats.TRAIL_SECTIONS = table.freeze({ "trails" })
 Stats.TRAIL_AND_STATS_SECTIONS = table.freeze({ "trails", "stats" })
+-- For changes to the potions alone.
+Stats.POTION_SECTIONS = table.freeze({ "potions" })
 
 local CLICK_POWER = Balance.click.power
 assert(
@@ -152,7 +162,8 @@ function Stats.clickMultiplier(data: any, pad: number?): BigNum
 	multiplier = BigNum.mul(multiplier, BigNum.fromNumber(Stats.upgradeValue(data, "globalMultiplier")))
 	multiplier = BigNum.mul(multiplier, BigNum.fromNumber(Stats.petsMultiplierOf(data)))
 	multiplier = BigNum.mul(multiplier, BigNum.fromNumber(Stats.titleMultiplierOf(data)))
-	return BigNum.mul(multiplier, BigNum.fromNumber(Stats.trailMultiplierOf(data)))
+	multiplier = BigNum.mul(multiplier, BigNum.fromNumber(Stats.trailMultiplierOf(data)))
+	return BigNum.mul(multiplier, BigNum.fromNumber(Stats.potionFactorOf(data, "power")))
 end
 
 function Stats.ownsBrainrot(data: any, id: string): boolean
@@ -221,7 +232,8 @@ function Stats.petSlotsOf(data: any): number
 end
 
 function Stats.petLuckOf(data: any): number
-	return if Upgrades.default.has("petLuck") then Stats.upgradeValue(data, "petLuck") else 1
+	local upgrade = if Upgrades.default.has("petLuck") then Stats.upgradeValue(data, "petLuck") else 1
+	return upgrade * Stats.potionFactorOf(data, "luck")
 end
 
 -- A pet's multiplier; 0 for one no longer in Balance (it gives nothing).
@@ -328,7 +340,33 @@ end
 
 function Stats.titleLuckOf(data: any): number
 	local upgrade = if Upgrades.default.has("titleLuck") then Stats.upgradeValue(data, "titleLuck") else 1
-	return upgrade * Stats.trailTitleLuckOf(data)
+	return upgrade * Stats.trailTitleLuckOf(data) * Stats.potionFactorOf(data, "luck")
+end
+
+-- Potions ----------------------------------------------------------------------
+
+function Stats.potionSecondsOf(data: any, kind: string): number
+	local potions = data.potions
+	local seconds = if type(potions) == "table" then potions[kind] else nil
+	return if type(seconds) == "number" and seconds > 0 then seconds else 0
+end
+
+-- A potion that is not (or no longer) in Balance does nothing.
+function Stats.potionFactorOf(data: any, kind: string): number
+	if Stats.potionSecondsOf(data, kind) <= 0 or not Potions.default.has(kind) then
+		return 1
+	end
+	return Potions.default.factorOf(kind)
+end
+
+function Stats.addPotion(data: any, kind: string, seconds: number)
+	assert(Potions.default.has(kind), "Stats.addPotion: unknown potion")
+	assert(type(seconds) == "number" and seconds > 0 and seconds < math.huge, "Stats.addPotion: seconds must be > 0")
+	data.potions[kind] = Stats.potionSecondsOf(data, kind) + seconds
+end
+
+function Stats.trophyBonusOf(data: any): number
+	return Stats.upgradeValue(data, "trophyBonus") * Stats.potionFactorOf(data, "trophy")
 end
 
 -- Trails ----------------------------------------------------------------------
@@ -496,7 +534,7 @@ function Stats.withTrophyBonus(amount: BigNum, bonus: number): BigNum
 end
 
 function Stats.trophyRewardOf(data: any, amount: BigNum): BigNum
-	return Stats.withTrophyBonus(amount, Stats.upgradeValue(data, "trophyBonus"))
+	return Stats.withTrophyBonus(amount, Stats.trophyBonusOf(data))
 end
 
 return table.freeze(Stats)

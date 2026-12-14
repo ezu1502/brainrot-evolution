@@ -90,6 +90,20 @@ seguinte, sem que ficar parado valha mais do que jogar.
   interruptor dos avisos e, no fim da página, CODES). Aprovados pelo usuário
   sem mudanças.
 
+### Etapa 1 pronta (15/12/2026): poções no servidor
+- `Balance.potions` (Power, Trophy e Luck, ×2; o servidor desconta o tempo a
+  cada `tickEvery` = 5 s) e `shared/rules/Potions`.
+- Dados v12: seção `potions` ({ tipo = segundos que faltam }; uma poção que
+  acaba sai da seção). Fica depois do Rebirth.
+- `Stats`: `potionFactorOf` entra no clique (Power), na Trophy Bonus
+  (`trophyBonusOf`, usado pelas recompensas e pelos números de troféus na
+  tela) e na Pet Luck e Title Luck (Luck; o Secret nunca muda).
+- `server/features/Boosting`: `grant` (soma tempo, avisa o cliente com
+  `PotionGranted`) e a contagem regressiva só de quem está no servidor e tem
+  poção ativa (só a seção `potions` muda). Ninguém ganha poção no jogo ainda:
+  elas vêm das etapas 3 e 5.
+- Ferramenta de teste `TestPotion` ("luck=300"), só na Dev Test.
+
 ## 2. Etapas
 
 | Etapa | Entrega | O usuário confere |
