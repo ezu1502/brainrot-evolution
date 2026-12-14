@@ -366,6 +366,16 @@ return table.freeze({
 		}),
 		fallback = "⭐",
 	}),
+	-- The SETTINGS panel (note n14; pixels).
+	settings = table.freeze({
+		header = hex("8A8494"),
+		width = 640,
+		on = hex("2FBF71"),
+		off = hex("8A8494"),
+		redeem = hex("16A9E0"),
+		good = hex("2FBF71"),
+		bad = hex("E0472E"),
+	}),
 	-- Potions on the HUD (canvas board 25; pixels unless said).
 	potions = table.freeze({
 		colors = table.freeze({ power = hex("FF8A2A"), trophy = hex("FFC21C"), luck = hex("2FBF71") }),

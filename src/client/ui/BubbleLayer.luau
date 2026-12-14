@@ -19,6 +19,7 @@ local Debris = game:GetService("Debris")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local SoundService = game:GetService("SoundService")
+local Sfx = require(script.Parent.Sfx)
 local TweenService = game:GetService("TweenService")
 
 local Labels = require(ReplicatedStorage.Shared.content.Labels)
@@ -311,6 +312,7 @@ function BubbleLayer.init()
 		result.SoundId = spec.id
 		result.Volume = spec.volume
 		result.PlaybackSpeed = spec.speed
+		result.SoundGroup = Sfx.group() -- the Settings' SFX switch
 		result.Parent = SoundService
 		sound = result
 	end

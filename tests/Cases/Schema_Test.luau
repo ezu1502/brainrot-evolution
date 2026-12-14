@@ -19,7 +19,7 @@ return function(t)
 	end
 
 	t.test("every older version has a migration to the next", function()
-		expect.equal(Schema.VERSION, 14)
+		expect.equal(Schema.VERSION, 16)
 		for from = 1, Schema.VERSION - 1 do
 			expect.equal(type(Schema.migrations[from]), "function")
 		end
@@ -141,7 +141,8 @@ return function(t)
 		v6.pets = nil
 		v6.settings = nil
 		local data = Schema.migrations[7](Schema.migrations[6](v6))
-		expect.equal(Schema.validate(data), nil)
+		-- The settings made here also go through their later migration.
+		expect.equal(Schema.validate(Schema.migrations[15](table.clone(data))), nil)
 		expect.equal(next(data.pets.owned), nil)
 		expect.equal(#data.pets.equipped, 0)
 		expect.equal(data.pets.next, 1)

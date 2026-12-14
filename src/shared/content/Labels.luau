@@ -242,6 +242,27 @@ return table.freeze({
 			upgradeLevels = "Buy %d Upgrade levels",
 		}),
 	}),
+	-- The SETTINGS panel (Phase 8, note n14 of the canvas).
+	settings = table.freeze({
+		title = "SETTINGS",
+		-- The switches, by name (their order is Stats.SETTINGS').
+		switches = table.freeze({
+			music = "Music",
+			sfx = "Sound effects",
+			lowDetail = "Low Detail Mode (for slower devices)",
+			announcements = "Show other players' big rolls",
+		}),
+		on = "ON",
+		off = "OFF",
+		codes = "CODES",
+		codeHint = "Enter a code",
+		redeem = "REDEEM",
+		results = table.freeze({
+			ok = "Code redeemed!",
+			invalid = "Invalid code",
+			used = "Already used",
+		}),
+	}),
 	-- Potions (Phase 8): their names and what they boost.
 	potions = table.freeze({
 		names = table.freeze({ power = "Power Potion", trophy = "Trophy Potion", luck = "Luck Potion" }),

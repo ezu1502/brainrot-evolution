@@ -193,6 +193,37 @@ seguinte, sem que ficar parado valha mais do que jogar.
 - Testado no jogo pelo usuário (15/12/2026): a missão de 500 cliques (o
   auto-clicker não conta), CLAIM, selo, semanais e históricas; tudo certo.
 
+### Etapa 7 pronta (15/12/2026): painel Settings
+- `ui/SettingsPanel` (nota n14): a linha "Show other players' big rolls" com
+  ON/OFF e, no FIM da página, CODES (caixa de texto, REDEEM, a resposta
+  embaixo: "Code redeemed!", "Invalid code", "Already used");
+  `features/Configuring` (cliente).
+- Servidor: `server/features/Settings` (o interruptor salva
+  `settings.announcements`, que os avisos já respeitam; o código vale uma vez
+  por jogador, sem ligar para maiúsculas e espaços, enquanto durar; dá a
+  recompensa como as outras) e dados v15: seção `codes` (`redeemed`).
+- **Segurança:** a lista de códigos fica em `src/server/config/Codes.luau`,
+  **só no servidor** (o `Balance` vai para o computador dos jogadores, e um
+  código secreto ali poderia ser lido). O REDEEM tem limite lento (1 a cada
+  5 s, com folga de 3), para ninguém adivinhar códigos tentando muitos.
+- Códigos provisórios para teste: `BRAINROT` e `SAHUR`; os de verdade vêm com
+  o lançamento.
+- **Mais interruptores (pedido do usuário, 15/12/2026):** Music, Sound
+  effects (SFX) e Low Detail Mode, além dos avisos; na ordem Music, SFX, Low
+  Detail e avisos, com os CODES no fim. Começam Music ON, SFX ON, Low Detail
+  OFF. Ficam salvos na conta (o Roblox não deixa guardar nada no aparelho; o
+  ideal seria o Low Detail valer só no aparelho fraco). Um pedido só para
+  todos (`SetSetting`, nome e ligado/desligado; a lista em `Stats.SETTINGS`).
+  Dados v16: os três com os valores iniciais.
+- **O SFX já funciona** (recomendação aceita): os sons de efeito tocam num
+  grupo só (`ui/Sfx`), zerado com OFF; todo som novo entra nele. **Music e
+  Low Detail só guardam a escolha** por enquanto: a música, quando existir,
+  vai respeitá-la; o Low Detail vai desligar o que é nosso e pesa (bolinhas
+  dos pets e rastros dos outros, títulos de quem está longe, efeitos,
+  sombras).
+- Testado no jogo pelo usuário (15/12/2026): interruptores, SFX desligando
+  os sons, escolhas salvas e códigos; tudo certo.
+
 ## 2. Etapas
 
 | Etapa | Entrega | O usuário confere |

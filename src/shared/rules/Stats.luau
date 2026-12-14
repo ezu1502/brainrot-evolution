@@ -56,6 +56,10 @@
 	  Stats.equipPet(data, uid) / Stats.unequipPet(data, uid)
 	  Stats.petLuckOf(data)            Luck for eggs (1 without the Upgrade)
 	  Stats.announcementsOn(data)      sees other players' big rolls
+	  Stats.SETTINGS                   the player's switches and their
+	                                   defaults (Phase 8): announcements,
+	                                   music, sfx, lowDetail
+	  Stats.settingOf(data, name) -> boolean
 
 	Titles (Phase 7; the `titles` section):
 	  Stats.titlesOf(data) -> { [id]: true }   owned titles
@@ -140,6 +144,9 @@ Stats.REWARD_GIVE_SECTIONS = table.freeze({ "rewards", "stats", "potions" })
 -- For the quests' own progress, and for giving a quest's reward.
 Stats.QUEST_SECTIONS = table.freeze({ "quests" })
 Stats.QUEST_GIVE_SECTIONS = table.freeze({ "quests", "stats", "potions" })
+-- For the player's choices, and for giving a code's reward.
+Stats.SETTINGS_SECTIONS = table.freeze({ "settings" })
+Stats.CODE_GIVE_SECTIONS = table.freeze({ "codes", "stats", "potions" })
 
 local CLICK_POWER = Balance.click.power
 assert(
@@ -451,9 +458,31 @@ function Stats.trailTitleLuckOf(data: any): number
 	return if worn then Trails.default.titleLuckOf(worn) else 1
 end
 
-function Stats.announcementsOn(data: any): boolean
+-- The switches of the Settings panel, in its order, with their defaults
+-- (decided 2026-12-15).
+Stats.SETTINGS = table.freeze({
+	table.freeze({ name = "music", default = true }),
+	table.freeze({ name = "sfx", default = true }),
+	table.freeze({ name = "lowDetail", default = false }),
+	table.freeze({ name = "announcements", default = true }),
+})
+
+function Stats.settingOf(data: any, name: string): boolean
 	local settings = data.settings
-	return not (type(settings) == "table" and settings.announcements == false)
+	local value = if type(settings) == "table" then settings[name] else nil
+	if type(value) == "boolean" then
+		return value
+	end
+	for _, entry in Stats.SETTINGS do
+		if entry.name == name then
+			return entry.default
+		end
+	end
+	return false
+end
+
+function Stats.announcementsOn(data: any): boolean
+	return Stats.settingOf(data, "announcements")
 end
 
 function Stats.clickGain(data: any, pad: number?): BigNum

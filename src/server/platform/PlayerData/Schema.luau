@@ -6,7 +6,7 @@
 	turns data of that version into the next one. Never edit a migration that
 	has already run against real players.
 
-	Version 14 (phase 8):
+	Version 16 (phase 8):
 	  meta.createdAt     Unix time the profile was created
 	  meta.sessionCount  sessions opened so far
 	  stats.power        the player's Power, a BigNum in its serialized text
@@ -30,7 +30,8 @@
 	                     true } (version 8: every pet ever had, so eggs show
 	                     the others censored) }. Kept after a Rebirth.
 	  settings           the player's choices (version 7): { announcements =
-	                     whether to see other players' big rolls }.
+	                     whether to see other players' big rolls; music, sfx,
+	                     lowDetail (version 16): the Settings switches }.
 	  titles             a section of its own (version 9): { owned = { [id] =
 	                     true }, equipped = id? }: the titles rolled (each
 	                     once) and the one shown. Kept after a Rebirth.
@@ -48,6 +49,8 @@
 	                     UTC day / week the progress belongs to (-1: none),
 	                     daily, weekly = { [id] = count }, dailyClaimed,
 	                     weeklyClaimed, history = { [id] = true } }.
+	  codes              a section of its own (version 15): { redeemed = {
+	                     [code] = true } }, the codes this player has used.
 
 	The top level holds SECTIONS under text keys (tables like meta and stats;
 	a plain value counts as a section too). An update declares which sections
@@ -62,7 +65,7 @@ local BigNum = require(ReplicatedStorage.Shared.core.BigNum)
 
 local Schema = {}
 
-Schema.VERSION = 14
+Schema.VERSION = 16
 
 local ZERO_TEXT = BigNum.serialize(BigNum.ZERO)
 
@@ -170,6 +173,21 @@ Schema.migrations = {
 		data.quests = { day = -1, week = -1, daily = {}, weekly = {}, dailyClaimed = {}, weeklyClaimed = {}, history = {} }
 		return data
 	end,
+	-- 14 -> 15: adds the codes, none redeemed yet.
+	[14] = function(data: any): any
+		assert(data.codes == nil, "version 14 data already has codes")
+		data.codes = { redeemed = {} }
+		return data
+	end,
+	-- 15 -> 16: the Settings switches, at their defaults.
+	[15] = function(data: any): any
+		assert(type(data.settings) == "table", "version 15 data has no settings")
+		assert(data.settings.music == nil, "version 15 data already has music")
+		data.settings.music = true
+		data.settings.sfx = true
+		data.settings.lowDetail = false
+		return data
+	end,
 } :: { [number]: (data: any) -> any }
 
 -- Only for a player confirmed to have no save.
@@ -189,12 +207,13 @@ function Schema.default(now: number): any
 			brainrots = { owned = {} },
 		},
 		pets = { owned = {}, equipped = {}, next = 1, seen = {} },
-		settings = { announcements = true },
+		settings = { announcements = true, music = true, sfx = true, lowDetail = false },
 		titles = { owned = {} },
 		trails = { owned = {} },
 		potions = {},
 		rewards = { login = { next = 1, last = -1 }, timers = {} },
 		quests = { day = -1, week = -1, daily = {}, weekly = {}, dailyClaimed = {}, weeklyClaimed = {}, history = {} },
+		codes = { redeemed = {} },
 	}
 end
 
@@ -416,9 +435,26 @@ local function validateQuests(quests: any): string?
 	return nil
 end
 
+local function validateCodes(codes: any): string?
+	if type(codes.redeemed) ~= "table" then
+		return "codes is invalid"
+	end
+	for code, flag in codes.redeemed do
+		if type(code) ~= "string" or flag ~= true then
+			return "codes is invalid"
+		end
+	end
+	return nil
+end
+
 local function validateSettings(settings: any): string?
 	if type(settings.announcements) ~= "boolean" then
 		return "settings.announcements is invalid"
+	end
+	for _, name in { "music", "sfx", "lowDetail" } do
+		if type(settings[name]) ~= "boolean" then
+			return `settings.{name} is invalid`
+		end
 	end
 	return nil
 end
@@ -433,10 +469,11 @@ local CHECKS: { [string]: (section: any) -> string? } = {
 	potions = validatePotions,
 	rewards = validateRewards,
 	quests = validateQuests,
+	codes = validateCodes,
 }
 
 -- The sections every profile has, in the order they are checked.
-Schema.REQUIRED = table.freeze({ "meta", "stats", "pets", "settings", "titles", "trails", "potions", "rewards", "quests" })
+Schema.REQUIRED = table.freeze({ "meta", "stats", "pets", "settings", "titles", "trails", "potions", "rewards", "quests", "codes" })
 
 local function validateSection(name: string, section: any): string?
 	local check = CHECKS[name]

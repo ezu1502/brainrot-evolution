@@ -26,6 +26,7 @@ local Trailing = require(script.Parent.features.Trailing)
 local Boosting = require(script.Parent.features.Boosting)
 local Rewarding = require(script.Parent.features.Rewarding)
 local Questing = require(script.Parent.features.Questing)
+local Settings = require(script.Parent.features.Settings)
 local WorldEggs = require(script.Parent.platform.WorldEggs)
 local Pets = require(ReplicatedStorage.Shared.rules.Pets)
 local WorldBrainrots = require(script.Parent.platform.WorldBrainrots)
@@ -387,6 +388,16 @@ Net.onOutbound(function(name: string, player: Player, payload: unknown)
 	questing.observe(name, player, payload)
 end)
 countQuest = questing.count
+
+-- The Settings panel (Phase 8): the announcements switch and the codes.
+local settings = Settings.new({
+	net = Net,
+	playerData = PlayerDataService,
+	now = function(): number
+		return os.time()
+	end,
+})
+settings.init()
 
 Net.onInbound(function(player: Player, name: string)
 	if name ~= "RequestSync" then

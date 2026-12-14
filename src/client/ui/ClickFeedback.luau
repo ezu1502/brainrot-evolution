@@ -16,6 +16,7 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local SoundService = game:GetService("SoundService")
+local Sfx = require(script.Parent.Sfx)
 local TweenService = game:GetService("TweenService")
 
 local BigNum = require(ReplicatedStorage.Shared.core.BigNum)
@@ -74,6 +75,7 @@ local function sound(spec: any): Sound?
 	local result = Instance.new("Sound")
 	result.SoundId = spec.id
 	result.Volume = spec.volume
+	result.SoundGroup = Sfx.group() -- the Settings' SFX switch
 	result.Parent = SoundService
 	return result
 end

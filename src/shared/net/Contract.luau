@@ -192,6 +192,24 @@ local toServer: { [string]: Inbound } = {
 	-- Claim a finished quest: its id (the server checks it is open, done and
 	-- not claimed yet).
 	ClaimQuest = { burst = 6, perSecond = 3, validate = oneShortId },
+	-- Settings (Phase 8): one switch (its name) on or off (true / false); the
+	-- server checks the name.
+	SetSetting = { burst = 6, perSecond = 3, validate = function(...: unknown): boolean
+		if select("#", ...) ~= 2 then
+			return false
+		end
+		local name, on = ...
+		return type(name) == "string" and #name >= 1 and #name <= 32 and type(on) == "boolean"
+	end },
+	-- A code typed by the player. A slow limit, so codes cannot be guessed
+	-- by trying many.
+	RedeemCode = { burst = 3, perSecond = 0.2, validate = function(...: unknown): boolean
+		if select("#", ...) ~= 1 then
+			return false
+		end
+		local text = ...
+		return type(text) == "string" and #text >= 1 and #text <= 32
+	end },
 }
 
 for name, definition in toServer do
@@ -278,6 +296,9 @@ return table.freeze({
 		-- { source, trophies, potions } the receiving player claimed a reward
 		-- (source "login" or a playtime timer's id; Phase 8).
 		"RewardClaimed",
+		-- { status, trophies?, potions? } the answer to the receiving player's
+		-- code: status "ok", "invalid" or "used" (Phase 8).
+		"CodeResult",
 		-- { kind, seconds, left } the receiving player got a potion (Phase 8):
 		-- `seconds` added, `left` now in total.
 		"PotionGranted",
