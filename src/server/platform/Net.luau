@@ -12,6 +12,7 @@ local remotes: { [string]: RemoteEvent } = {}
 local gates: { [string]: any } = {}
 local bound: { [string]: boolean } = {}
 local inboundListeners: { (player: Player, name: string) -> () } = {}
+local outboundListeners: { (name: string, player: Player, payload: unknown) -> () } = {}
 
 function Net.init()
 	local folder = Instance.new("Folder")
@@ -65,8 +66,17 @@ function Net.onInbound(listener: (player: Player, name: string) -> ())
 	table.insert(inboundListeners, listener)
 end
 
+-- Called with every message the server sends (Phase 8: the quests count
+-- what happened by what the game tells the player).
+function Net.onOutbound(listener: (name: string, player: Player, payload: unknown) -> ())
+	table.insert(outboundListeners, listener)
+end
+
 function Net.send(name: string, player: Player, payload: unknown)
 	assert(table.find(Contract.toClient, name), `Net.send: {name} is not an outbound remote`)
+	for _, listener in outboundListeners do
+		listener(name, player, payload)
+	end
 	remotes[name]:FireClient(player, payload)
 end
 

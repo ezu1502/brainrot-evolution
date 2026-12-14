@@ -173,6 +173,21 @@
 	              (the saved time is at most this late)
 	PROVISIONAL numbers.
 
+	quests        (Phase 8, decided 2026-12-14/15) the QUESTS panel:
+	  daily / weekly  pools: every UTC day (week, from Monday) the same
+	              `dailyCount` (`weeklyCount`) are drawn for everyone. A row:
+	              id (saved: never change it), counter (what is counted:
+	              enemies, stages, bosses, padRewards, eggs, titleRolls,
+	              clicks, fusions, playtime), goal and reward. Goals are
+	              numbers of actions, never amounts that grow with progress.
+	  history     one-time milestones, in order: id, stat (read from the
+	              data: rebirths, highestStage, brainrots, pets, titles,
+	              trails, upgradeLevels), goal and reward; the panel shows
+	              the next `historyShown` not claimed
+	  flushEvery  seconds between the server's saves of the counts
+	  A reward is as in `rewards` (Trophies from the best Stage, potions).
+	PROVISIONAL numbers.
+
 	rewards       (Phase 8, decided 2026-12-14) the daily login and the
 	              playtime rewards. A reward is { trophies?, potions? }:
 	                trophies  how many times what the Return Pad of the
@@ -448,6 +463,65 @@ return table.freeze({
 			table.freeze({ id = "title28", rarity = "mythic", multiplier = 15 }),
 			table.freeze({ id = "title29", rarity = "mythic", multiplier = 20 }),
 			table.freeze({ id = "title30", rarity = "secret", multiplier = 50 }),
+		}),
+	}),
+	quests = table.freeze({
+		dailyCount = 4,
+		weeklyCount = 10,
+		historyShown = 3,
+		flushEvery = 2,
+		daily = table.freeze({
+			table.freeze({ id = "d_enemies1", counter = "enemies", goal = 50, reward = table.freeze({ trophies = 1 }) }),
+			table.freeze({ id = "d_enemies2", counter = "enemies", goal = 100, reward = table.freeze({ trophies = 2 }) }),
+			table.freeze({ id = "d_stages1", counter = "stages", goal = 3, reward = table.freeze({ trophies = 2 }) }),
+			table.freeze({ id = "d_stages2", counter = "stages", goal = 5, reward = table.freeze({ trophies = 3 }) }),
+			table.freeze({ id = "d_bosses", counter = "bosses", goal = 1, reward = table.freeze({ trophies = 3 }) }),
+			table.freeze({ id = "d_pads", counter = "padRewards", goal = 3, reward = table.freeze({ trophies = 1, potions = table.freeze({ table.freeze({ kind = "trophy", seconds = 300 }) }) }) }),
+			table.freeze({ id = "d_eggs1", counter = "eggs", goal = 10, reward = table.freeze({ trophies = 1 }) }),
+			table.freeze({ id = "d_eggs2", counter = "eggs", goal = 25, reward = table.freeze({ trophies = 2 }) }),
+			table.freeze({ id = "d_titles1", counter = "titleRolls", goal = 25, reward = table.freeze({ trophies = 1, potions = table.freeze({ table.freeze({ kind = "luck", seconds = 300 }) }) }) }),
+			table.freeze({ id = "d_titles2", counter = "titleRolls", goal = 50, reward = table.freeze({ trophies = 2 }) }),
+			table.freeze({ id = "d_clicks", counter = "clicks", goal = 500, reward = table.freeze({ trophies = 1, potions = table.freeze({ table.freeze({ kind = "power", seconds = 300 }) }) }) }),
+			table.freeze({ id = "d_playtime", counter = "playtime", goal = 2, reward = table.freeze({ trophies = 2 }) }),
+		}),
+		weekly = table.freeze({
+			table.freeze({ id = "w_enemies1", counter = "enemies", goal = 500, reward = table.freeze({ trophies = 5 }) }),
+			table.freeze({ id = "w_enemies2", counter = "enemies", goal = 1000, reward = table.freeze({ trophies = 8 }) }),
+			table.freeze({ id = "w_enemies3", counter = "enemies", goal = 2000, reward = table.freeze({ trophies = 12 }) }),
+			table.freeze({ id = "w_stages1", counter = "stages", goal = 20, reward = table.freeze({ trophies = 6 }) }),
+			table.freeze({ id = "w_stages2", counter = "stages", goal = 40, reward = table.freeze({ trophies = 10 }) }),
+			table.freeze({ id = "w_stages3", counter = "stages", goal = 60, reward = table.freeze({ trophies = 14 }) }),
+			table.freeze({ id = "w_bosses1", counter = "bosses", goal = 5, reward = table.freeze({ trophies = 8 }) }),
+			table.freeze({ id = "w_bosses2", counter = "bosses", goal = 10, reward = table.freeze({ trophies = 12 }) }),
+			table.freeze({ id = "w_pads1", counter = "padRewards", goal = 20, reward = table.freeze({ trophies = 5, potions = table.freeze({ table.freeze({ kind = "trophy", seconds = 900 }) }) }) }),
+			table.freeze({ id = "w_pads2", counter = "padRewards", goal = 40, reward = table.freeze({ trophies = 8 }) }),
+			table.freeze({ id = "w_eggs1", counter = "eggs", goal = 100, reward = table.freeze({ trophies = 5 }) }),
+			table.freeze({ id = "w_eggs2", counter = "eggs", goal = 250, reward = table.freeze({ trophies = 8, potions = table.freeze({ table.freeze({ kind = "luck", seconds = 900 }) }) }) }),
+			table.freeze({ id = "w_titles1", counter = "titleRolls", goal = 250, reward = table.freeze({ trophies = 5 }) }),
+			table.freeze({ id = "w_titles2", counter = "titleRolls", goal = 500, reward = table.freeze({ trophies = 8, potions = table.freeze({ table.freeze({ kind = "luck", seconds = 900 }) }) }) }),
+			table.freeze({ id = "w_clicks1", counter = "clicks", goal = 5000, reward = table.freeze({ trophies = 5, potions = table.freeze({ table.freeze({ kind = "power", seconds = 900 }) }) }) }),
+			table.freeze({ id = "w_clicks2", counter = "clicks", goal = 10000, reward = table.freeze({ trophies = 8 }) }),
+			table.freeze({ id = "w_fusions1", counter = "fusions", goal = 5, reward = table.freeze({ trophies = 6 }) }),
+			table.freeze({ id = "w_fusions2", counter = "fusions", goal = 10, reward = table.freeze({ trophies = 10 }) }),
+			table.freeze({ id = "w_playtime1", counter = "playtime", goal = 15, reward = table.freeze({ trophies = 6 }) }),
+			table.freeze({ id = "w_playtime2", counter = "playtime", goal = 30, reward = table.freeze({ trophies = 10 }) }),
+		}),
+		history = table.freeze({
+			table.freeze({ id = "h_rebirth1", stat = "rebirths", goal = 1, reward = table.freeze({ trophies = 3 }) }),
+			table.freeze({ id = "h_stage5", stat = "highestStage", goal = 5, reward = table.freeze({ trophies = 3 }) }),
+			table.freeze({ id = "h_brainrot1", stat = "brainrots", goal = 1, reward = table.freeze({ trophies = 3 }) }),
+			table.freeze({ id = "h_pets3", stat = "pets", goal = 3, reward = table.freeze({ trophies = 3, potions = table.freeze({ table.freeze({ kind = "luck", seconds = 600 }) }) }) }),
+			table.freeze({ id = "h_titles5", stat = "titles", goal = 5, reward = table.freeze({ trophies = 4 }) }),
+			table.freeze({ id = "h_trail1", stat = "trails", goal = 1, reward = table.freeze({ trophies = 5 }) }),
+			table.freeze({ id = "h_stage10", stat = "highestStage", goal = 10, reward = table.freeze({ trophies = 6 }) }),
+			table.freeze({ id = "h_rebirth5", stat = "rebirths", goal = 5, reward = table.freeze({ trophies = 6 }) }),
+			table.freeze({ id = "h_brainrot5", stat = "brainrots", goal = 5, reward = table.freeze({ trophies = 8 }) }),
+			table.freeze({ id = "h_stage20", stat = "highestStage", goal = 20, reward = table.freeze({ trophies = 10 }) }),
+			table.freeze({ id = "h_upgrades25", stat = "upgradeLevels", goal = 25, reward = table.freeze({ trophies = 10, potions = table.freeze({ table.freeze({ kind = "power", seconds = 900 }) }) }) }),
+			table.freeze({ id = "h_titles15", stat = "titles", goal = 15, reward = table.freeze({ trophies = 12 }) }),
+			table.freeze({ id = "h_rebirth20", stat = "rebirths", goal = 20, reward = table.freeze({ trophies = 15 }) }),
+			table.freeze({ id = "h_trail3", stat = "trails", goal = 3, reward = table.freeze({ trophies = 15 }) }),
+			table.freeze({ id = "h_stage35", stat = "highestStage", goal = 35, reward = table.freeze({ trophies = 20 }) }),
 		}),
 	}),
 	rewards = table.freeze({

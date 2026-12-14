@@ -137,6 +137,9 @@ Stats.POTION_SECTIONS = table.freeze({ "potions" })
 -- For the rewards' own state, and for giving a reward (Trophies, potions).
 Stats.REWARD_SECTIONS = table.freeze({ "rewards" })
 Stats.REWARD_GIVE_SECTIONS = table.freeze({ "rewards", "stats", "potions" })
+-- For the quests' own progress, and for giving a quest's reward.
+Stats.QUEST_SECTIONS = table.freeze({ "quests" })
+Stats.QUEST_GIVE_SECTIONS = table.freeze({ "quests", "stats", "potions" })
 
 local CLICK_POWER = Balance.click.power
 assert(

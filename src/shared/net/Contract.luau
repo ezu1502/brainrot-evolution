@@ -189,6 +189,9 @@ local toServer: { [string]: Inbound } = {
 	-- (its id). The server checks it is due.
 	ClaimLogin = { burst = 2, perSecond = 1, validate = noArguments },
 	ClaimPlaytime = { burst = 4, perSecond = 2, validate = oneShortId },
+	-- Claim a finished quest: its id (the server checks it is open, done and
+	-- not claimed yet).
+	ClaimQuest = { burst = 6, perSecond = 3, validate = oneShortId },
 }
 
 for name, definition in toServer do

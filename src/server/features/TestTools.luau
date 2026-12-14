@@ -18,6 +18,7 @@
 	  game.Players:GetPlayers()[1]:SetAttribute("TestPotion", "luck=300")
 	  game.Players:GetPlayers()[1]:SetAttribute("TestReward", "every60=3590")
 	  game.Players:GetPlayers()[1]:SetAttribute("TestReward", "login=yesterday")
+	  game.Players:GetPlayers()[1]:SetAttribute("TestQuest", "enemies=50")
 	A Power or a Trophy count is a number or its text ("400000", "4e5",
 	"1.5e30"). TestUpgrade is one or more "id=level" separated by commas (ids
 	in Balance.upgrades; each level kept within 0..its maximum). TestPotion
@@ -27,7 +28,8 @@
 	the same command works again. TestReward sets a playtime timer's seconds
 	("every60=3590") or pretends the last login claim was yesterday
 	("login=yesterday": today continues the streak) or longer ago
-	("login=missed": today starts over at day 1).
+	("login=missed": today starts over at day 1). TestQuest counts
+	"counter=amount" for the quests as the game would (Phase 8).
 
 	Set each attribute ONCE per command: Roblox reports attribute changes
 	after the command ends, so setting the same one twice in a command only
@@ -40,6 +42,8 @@
 	  log           (message)
 	  grantPotion   (player, kind, seconds) -> boolean   (optional) the game's
 	                way of giving a potion
+	  countQuest    (player, counter, amount) -> boolean   (optional) the
+	                game's way of counting for the quests
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -60,6 +64,7 @@ export type Dependencies = {
 	read onPlayer: (callback: (player: Player) -> ()) -> (),
 	read log: (message: string) -> (),
 	read grantPotion: ((player: Player, kind: string, seconds: number) -> boolean)?,
+	read countQuest: ((player: Player, counter: string, amount: number) -> boolean)?,
 }
 
 local TestTools = {}
@@ -72,6 +77,7 @@ TestTools.UPGRADE = "TestUpgrade"
 TestTools.POTION = "TestPotion"
 TestTools.POTION_DELAY = 3
 TestTools.REWARD = "TestReward"
+TestTools.QUEST = "TestQuest"
 
 -- A Power from a number or its text; nil when it is not one.
 function TestTools.parsePower(value: unknown): BigNum.BigNum?
@@ -219,6 +225,31 @@ function TestTools.new(dependencies: Dependencies)
 		end, Stats.REWARD_SECTIONS)
 	end
 
+	-- "counter=amount": counted for the quests, as the game would.
+	function feature.countQuest(player: Player, value: unknown): boolean
+		local text = if type(value) == "string" then value else ""
+		local counter, number = string.match(text, "^%s*([%w_]+)%s*=%s*(%d+)%s*$")
+		local amount = tonumber(number)
+		local count = dependencies.countQuest
+		if counter == nil or amount == nil or amount <= 0 or count == nil then
+			dependencies.log(`[TestTools] not "counter=amount": {tostring(value)}`)
+			return false
+		end
+		if not allowed(player) then
+			dependencies.log(`[TestTools] refused for {player.Name}: not the test experience`)
+			return false
+		end
+		if not dependencies.playerData.freeze(player) then
+			dependencies.log(`[TestTools] {player.Name} has no data session yet`)
+			return false
+		end
+		if not count(player, counter, amount) then
+			return false
+		end
+		dependencies.log(`[TestTools] quests: {counter} +{amount} for {player.Name}. This session will NOT be saved.`)
+		return true
+	end
+
 	-- "kind=seconds": the potion, as the game gives it.
 	function feature.givePotion(player: Player, value: unknown): boolean
 		local text = if type(value) == "string" then value else ""
@@ -275,6 +306,13 @@ function TestTools.new(dependencies: Dependencies)
 				local value = player:GetAttribute(TestTools.UPGRADE)
 				if value ~= nil then
 					feature.setUpgrade(player, value)
+				end
+			end)
+			player:GetAttributeChangedSignal(TestTools.QUEST):Connect(function()
+				local value = player:GetAttribute(TestTools.QUEST)
+				if value ~= nil then
+					player:SetAttribute(TestTools.QUEST, nil) -- the same command works again
+					feature.countQuest(player, value)
 				end
 			end)
 			player:GetAttributeChangedSignal(TestTools.REWARD):Connect(function()

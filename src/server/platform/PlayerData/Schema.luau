@@ -6,7 +6,7 @@
 	turns data of that version into the next one. Never edit a migration that
 	has already run against real players.
 
-	Version 13 (phase 8):
+	Version 14 (phase 8):
 	  meta.createdAt     Unix time the profile was created
 	  meta.sessionCount  sessions opened so far
 	  stats.power        the player's Power, a BigNum in its serialized text
@@ -44,6 +44,10 @@
 	                     the day of the 7-day cycle to claim next, last = the
 	                     UTC day number last claimed (-1: never) }, timers = {
 	                     [id] = seconds the playtime timer has run } }.
+	  quests             a section of its own (version 14): { day, week = the
+	                     UTC day / week the progress belongs to (-1: none),
+	                     daily, weekly = { [id] = count }, dailyClaimed,
+	                     weeklyClaimed, history = { [id] = true } }.
 
 	The top level holds SECTIONS under text keys (tables like meta and stats;
 	a plain value counts as a section too). An update declares which sections
@@ -58,7 +62,7 @@ local BigNum = require(ReplicatedStorage.Shared.core.BigNum)
 
 local Schema = {}
 
-Schema.VERSION = 13
+Schema.VERSION = 14
 
 local ZERO_TEXT = BigNum.serialize(BigNum.ZERO)
 
@@ -160,6 +164,12 @@ Schema.migrations = {
 		data.rewards = { login = { next = 1, last = -1 }, timers = {} }
 		return data
 	end,
+	-- 13 -> 14: adds the quests, nothing done yet.
+	[13] = function(data: any): any
+		assert(data.quests == nil, "version 13 data already has quests")
+		data.quests = { day = -1, week = -1, daily = {}, weekly = {}, dailyClaimed = {}, weeklyClaimed = {}, history = {} }
+		return data
+	end,
 } :: { [number]: (data: any) -> any }
 
 -- Only for a player confirmed to have no save.
@@ -184,6 +194,7 @@ function Schema.default(now: number): any
 		trails = { owned = {} },
 		potions = {},
 		rewards = { login = { next = 1, last = -1 }, timers = {} },
+		quests = { day = -1, week = -1, daily = {}, weekly = {}, dailyClaimed = {}, weeklyClaimed = {}, history = {} },
 	}
 end
 
@@ -375,6 +386,36 @@ local function validateRewards(rewards: any): string?
 	return nil
 end
 
+local function validateQuests(quests: any): string?
+	for _, key in { "day", "week" } do
+		local value = quests[key]
+		if type(value) ~= "number" or value % 1 ~= 0 or value < -1 or value == math.huge then
+			return "quests is invalid"
+		end
+	end
+	for _, key in { "daily", "weekly" } do
+		if type(quests[key]) ~= "table" then
+			return "quests is invalid"
+		end
+		for id, count in quests[key] do
+			if type(id) ~= "string" or not isCount(count) then
+				return "quests is invalid"
+			end
+		end
+	end
+	for _, key in { "dailyClaimed", "weeklyClaimed", "history" } do
+		if type(quests[key]) ~= "table" then
+			return "quests is invalid"
+		end
+		for id, flag in quests[key] do
+			if type(id) ~= "string" or flag ~= true then
+				return "quests is invalid"
+			end
+		end
+	end
+	return nil
+end
+
 local function validateSettings(settings: any): string?
 	if type(settings.announcements) ~= "boolean" then
 		return "settings.announcements is invalid"
@@ -391,10 +432,11 @@ local CHECKS: { [string]: (section: any) -> string? } = {
 	trails = validateTrails,
 	potions = validatePotions,
 	rewards = validateRewards,
+	quests = validateQuests,
 }
 
 -- The sections every profile has, in the order they are checked.
-Schema.REQUIRED = table.freeze({ "meta", "stats", "pets", "settings", "titles", "trails", "potions", "rewards" })
+Schema.REQUIRED = table.freeze({ "meta", "stats", "pets", "settings", "titles", "trails", "potions", "rewards", "quests" })
 
 local function validateSection(name: string, section: any): string?
 	local check = CHECKS[name]

@@ -70,6 +70,18 @@ seguinte, sem que ficar parado valha mais do que jogar.
   ovos, rolar títulos, ganhar Power, juntar troféus, entre outros.
 - Recompensas em troféus e poções.
 
+- **Como funcionam (decidido em 15/12/2026, recomendação aceita):**
+  - as 4 diárias e as 10 semanais são **sorteadas** de listas maiores a cada
+    renovação, e são **iguais para todos** no mesmo dia (na mesma semana): o
+    sorteio sai da data, então os dados guardam só o progresso;
+  - objetivos por **quantidade de ações** (derrotar inimigos, concluir
+    Stages, abrir ovos, rolar títulos...), nunca por valores que dependem do
+    progresso (como "ganhe 1M de Power"); quem acompanha o progresso é a
+    recompensa (troféus pelo maior Stage concluído);
+  - as **históricas** são marcos em ordem (primeiro Rebirth, Stage 10, 5
+    pets...); o painel mostra só as **3 próximas** ainda não pegas, e cada
+    uma pega libera a seguinte.
+
 ### Virada do dia e da semana
 - O login diário e as missões diárias viram à **meia-noite UTC** (21h no
   Brasil); as semanais, na **segunda-feira** nesse mesmo horário. O painel
@@ -152,6 +164,24 @@ seguinte, sem que ficar parado valha mais do que jogar.
 - Testado no jogo pelo usuário (15/12/2026): painel, CLAIM, selo, cronômetro
   adiantado, sequência (`login=yesterday`) e sequência perdida
   (`login=missed`); tudo funcionou.
+
+### Etapa 5 pronta (15/12/2026): missões no servidor
+- `Balance.quests` (provisório): 12 diárias e 20 semanais nas listas (4 e 10
+  sorteadas), 15 históricas em ordem (3 abertas por vez); contadores:
+  inimigos, Stages, bosses, Return Pads, ovos, rolagens de título, cliques à
+  mão, fusões e recompensas por tempo pegas; marcos lidos dos dados:
+  Rebirths, maior Stage, Brainrots, pets, títulos, trails, níveis de
+  Upgrade.
+- `shared/rules/Quests`: o sorteio do dia (e da semana, que começa na
+  segunda) sai da data, igual para todos; a renovação; as históricas
+  abertas. Dados v14: seção `quests` (dia, semana, progresso e o que foi
+  pego).
+- `server/features/Questing`: conta pelo que o jogo já avisa ao jogador (o
+  novo `Net.onOutbound`: inimigos derrotados, Stage concluído, boss, Return
+  Pad, ovos, rolagens, fusões, recompensas por tempo) e pelos cliques à mão;
+  guarda as contas a cada 2 s numa mudança só (e ao sair); CLAIM só de missão
+  aberta, feita e não pega (RewardClaimed com source "quest").
+- Ferramenta de teste `TestQuest` ("enemies=50"): conta como o jogo contaria.
 
 ## 2. Etapas
 

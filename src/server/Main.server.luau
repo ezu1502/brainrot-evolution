@@ -25,6 +25,7 @@ local Titling = require(script.Parent.features.Titling)
 local Trailing = require(script.Parent.features.Trailing)
 local Boosting = require(script.Parent.features.Boosting)
 local Rewarding = require(script.Parent.features.Rewarding)
+local Questing = require(script.Parent.features.Questing)
 local WorldEggs = require(script.Parent.platform.WorldEggs)
 local Pets = require(ReplicatedStorage.Shared.rules.Pets)
 local WorldBrainrots = require(script.Parent.platform.WorldBrainrots)
@@ -114,6 +115,10 @@ local fighting = Fighting.new({
 
 -- Potions (Phase 8): given by the game, counted down while playing. Made
 -- before the modules, as the test tools give potions through it.
+-- Set once the quests exist (they come after the modules); the test tools
+-- count through it.
+local countQuest: any = nil
+
 local boosting = Boosting.new({
 	net = Net,
 	playerData = PlayerDataService,
@@ -159,6 +164,13 @@ local modules: { Bootstrap.Entry } = {
 			onPlayer = onPlayer,
 			log = print,
 			grantPotion = boosting.grant,
+			countQuest = function(player: Player, counter: string, amount: number): boolean
+				if countQuest == nil then
+					return false
+				end
+				(countQuest :: any)(player, counter, amount)
+				return true
+			end,
 		}) :: any,
 	},
 	{ name = "Boosting", module = boosting :: any },
@@ -358,9 +370,30 @@ local rewarding = Rewarding.new({
 	end,
 })
 rewarding.init()
+
+-- Quests (Phase 8): counted from what the game tells each player (and their
+-- own clicks); claimed from the QUESTS panel.
+local questing = Questing.new({
+	net = Net,
+	playerData = PlayerDataService,
+	now = function(): number
+		return os.time()
+	end,
+	onHeartbeat = onHeartbeat,
+	onPlayerLeft = onPlayerLeft,
+})
+questing.init()
+Net.onOutbound(function(name: string, player: Player, payload: unknown)
+	questing.observe(name, player, payload)
+end)
+countQuest = questing.count
+
 Net.onInbound(function(player: Player, name: string)
 	if name ~= "RequestSync" then
 		rewarding.noteAction(player)
+	end
+	if name == "Click" then
+		questing.count(player, "clicks", 1)
 	end
 end)
 print(`[Server] started ({#modules} modules)`)
