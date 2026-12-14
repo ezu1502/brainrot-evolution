@@ -166,7 +166,45 @@ local function rebuild()
 			table.insert(tiles, tile)
 		end
 	end
+	-- Worlds still to come: grey tabs that do nothing (Labels.teleport.soon).
+	for order, text in TEXT.soon do
+		local soon, _, caption = Widgets.button({
+			name = `Soon{order}`,
+			size = Vector2.new(LOOK.soonWidth, 40),
+			color = LOOK.tabSoon,
+			text = text,
+			textSize = 14,
+			radius = 20,
+			border = 4,
+		})
+		soon.LayoutOrder = #catalog.worlds + order
+		soon.AutoButtonColor = false
+		caption.TextColor3 = Theme.colors.disabledText
+		soon.Parent = row
+	end
 	paint()
+end
+
+-- The texts of the world tabs, in order (tests).
+function TeleportPanel.tabs(): { string }
+	local list = {}
+	local row = tabsRow
+	if row then
+		local buttons: { GuiButton } = {}
+		for _, child in row:GetChildren() do
+			if child:IsA("GuiButton") then
+				table.insert(buttons, child)
+			end
+		end
+		table.sort(buttons, function(a: GuiButton, b: GuiButton): boolean
+			return a.LayoutOrder < b.LayoutOrder
+		end)
+		for _, button in buttons do
+			local text = button:FindFirstChild("Text")
+			table.insert(list, if text and text:IsA("TextLabel") then text.Text else "")
+		end
+	end
+	return list
 end
 
 function TeleportPanel.build(): Frame

@@ -1,6 +1,7 @@
 # Phase 8 — retenção (poções, login diário, recompensas por tempo, missões, Settings)
 
-Plano de 14/12/2026, aprovado pelo usuário. Ler antes:
+Plano de 14/12/2026, aprovado pelo usuário. **Fase concluída em 15/12/2026**
+(etapas 0 a 8; 663 de 663). Ler antes:
 [CONTINUIDADE.md](CONTINUIDADE.md), a
 [especificação](brainrot_evolution_scope.txt) (seções 7, 9, 11 e 19) e o
 [catálogo](CATALOGO.md).
@@ -237,3 +238,19 @@ seguinte, sem que ficar parado valha mais do que jogar.
 | 6 | Painel Quests | jogar |
 | 7 | Painel Settings: o interruptor dos avisos e os códigos | jogar |
 | 8 | Catálogo (missões, recompensas, poções, códigos) e fechamento | revisar |
+
+### Etapa 8 e fechamento (15/12/2026)
+- `CATALOGO.md`: seção "Retenção (Phase 8)" com as poções, o login diário, as
+  recompensas por tempo e as listas de missões (diárias, semanais e
+  históricas); os códigos **não** são listados ali (o documento vai para o
+  GitHub), só onde ficam.
+- Auditoria: sem sobras no código; README, CONTINUIDADE e este plano
+  atualizados.
+- **Pedido do usuário no fechamento (15/12/2026):** no painel TELEPORT, depois
+  das abas dos mundos de verdade, uma aba cinza **"WORLD 2 - COMING SOON"**,
+  sem ação. Vem de uma lista em `Labels.teleport.soon`: quando o Mundo 2
+  existir, tira-se a linha.
+- **Pendências para depois:** o pad mais lento em AFK; a Music e o Low Detail
+  Mode passarem a fazer efeito; os códigos de verdade (perto do lançamento);
+  recuperar a sequência do login com Robux (Phase 9); a questão do Roblox
+  desconectar quem fica 20 minutos parado (especificação, seção 16).

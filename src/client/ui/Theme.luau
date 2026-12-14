@@ -422,6 +422,8 @@ return table.freeze({
 		tileOpen = hex("FFFFFF"),
 		tileLocked = hex("CFC8D6"),
 		tabIdle = hex("8A8494"),
+		tabSoon = hex("CFC8D6"), -- a world still to come: no action
+		soonWidth = 260,
 		trophyText = hex("B8860B"),
 		bossBadge = hex("B0263F"),
 	}),

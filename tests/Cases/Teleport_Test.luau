@@ -188,6 +188,11 @@ return function(t)
 		expect.equal((panel:FindFirstChild("World1", true) :: TextButton) ~= nil, true)
 		TeleportPanel.render(1)
 		expect.equal((panel:FindFirstChild("RuleText", true) :: TextLabel).Text, "Clear Stage 2 to unlock teleports.")
+		-- After the real worlds, the ones still to come (user, 2026-12-15).
+		local Labels = require(game:GetService("ReplicatedStorage").Shared.content.Labels)
+		local tabs = TeleportPanel.tabs()
+		expect.equal(tabs[1], Labels.teleport.worlds.World1)
+		expect.equal(tabs[2], Labels.teleport.soon[1])
 		panel:Destroy()
 	end)
 

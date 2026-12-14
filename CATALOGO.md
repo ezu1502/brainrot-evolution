@@ -1,6 +1,6 @@
 # Catálogo de conteúdo
 
-Listas concretas do jogo (Brainrots, pets, títulos, trails e depois loja...),
+Listas concretas do jogo (Brainrots, pets, títulos, trails, retenção e depois loja...),
 como pede a seção 29 da [especificação](brainrot_evolution_scope.txt): aqui
 ficam os itens, nomes e números de cada um; as regras ficam na especificação.
 Começado em 11/12/2026 (Phase 6), com só o que cada fase precisa.
@@ -202,3 +202,136 @@ que sugeri. Números **provisórios**.
   salvo. Trocar o nome é só editar `Labels`.
 - Um item novo é uma linha nova no `Balance` (com um id novo) e o nome dele
   em `Labels`; os testes conferem que todo item tem nome.
+
+## Retenção (Phase 8)
+
+Números **provisórios** (14 e 15/12/2026). Em toda recompensa, **"×N Return
+Pad"** quer dizer N vezes o que paga o Return Pad do **maior Stage concluído**
+pelo jogador (Stage 1 se nenhum), sem Trophy Bonus nem poção de troféus em
+cima: assim a recompensa nunca fica pequena com o progresso.
+
+| O quê | Onde |
+|---|---|
+| Poções, login, recompensas por tempo, AFK, missões | `src/shared/config/Balance.luau` (`potions`, `rewards`, `quests`) |
+| Textos das missões e dos painéis | `src/shared/content/Labels.luau` (`quests`, `rewards`, `settings`, `potions`) |
+| Códigos (**só no servidor**) | `src/server/config/Codes.luau` |
+
+### Poções
+
+| id (permanente) | Nome | Efeito enquanto ativa |
+|---|---|---|
+| `power` | Power Potion | ×2 no clique |
+| `trophy` | Trophy Potion | ×2 nos troféus de Stages e bosses (junto com a Trophy Bonus) |
+| `luck` | Luck Potion | ×2 na Pet Luck e na Title Luck (o Secret nunca muda) |
+
+Não são guardáveis: valem ao receber. A mesma poção soma tempo, sem empilhar
+o efeito. O tempo só corre enquanto o jogador joga.
+
+### Login diário (ciclo de 7 dias)
+
+Perder um dia volta ao dia 1; o dia vira à meia-noite UTC (21h no Brasil).
+
+| Dia | Recompensa |
+|---|---|
+| 1 | ×1 Return Pad |
+| 2 | poção Power 5 min |
+| 3 | ×2 Return Pad |
+| 4 | poção Luck 10 min |
+| 5 | ×3 Return Pad |
+| 6 | poção Trophy 15 min |
+| 7 | ×10 Return Pad + poção Power 10 min + poção Trophy 10 min + poção Luck 10 min |
+
+### Recompensas por tempo de jogo
+
+Cronômetros independentes; um pronto espera o CLAIM e depois recomeça. **AFK**
+(10 minutos sem ação do próprio jogador; o auto-clicker não conta): os
+cronômetros andam a 25%.
+
+| id (permanente) | A cada | Recompensa |
+|---|---|---|
+| `every5` | 5 min | ×1 Return Pad |
+| `every15` | 15 min | ×2 Return Pad + poção Luck 5 min |
+| `every60` | 60 min | ×6 Return Pad + poção Power 15 min |
+
+### Missões
+
+Todo dia (UTC) são sorteadas **4 diárias** e toda segunda-feira **10 semanais**,
+as mesmas para todos; as **históricas** são marcos em ordem, 3 abertas por vez.
+O que conta: inimigos derrotados, Stages concluídos, bosses, Return Pads,
+ovos abertos, títulos rolados, **cliques à mão** (o auto-clicker não conta),
+fusões de pets e recompensas por tempo pegas.
+
+**Diárias (lista; 4 sorteadas por dia)**
+
+| id (permanente) | Missão | Recompensa |
+|---|---|---|
+| `d_enemies1` | Defeat 50 enemies | ×1 Return Pad |
+| `d_enemies2` | Defeat 100 enemies | ×2 Return Pad |
+| `d_stages1` | Clear 3 Stages | ×2 Return Pad |
+| `d_stages2` | Clear 5 Stages | ×3 Return Pad |
+| `d_bosses` | Defeat 1 bosses | ×3 Return Pad |
+| `d_pads` | Collect 3 Return Pad rewards | ×1 Return Pad + poção Trophy 5 min |
+| `d_eggs1` | Open 10 eggs | ×1 Return Pad |
+| `d_eggs2` | Open 25 eggs | ×2 Return Pad |
+| `d_titles1` | Roll 25 titles | ×1 Return Pad + poção Luck 5 min |
+| `d_titles2` | Roll 50 titles | ×2 Return Pad |
+| `d_clicks` | Click 500 times | ×1 Return Pad + poção Power 5 min |
+| `d_playtime` | Claim 2 playtime rewards | ×2 Return Pad |
+
+**Semanais (lista; 10 sorteadas por semana)**
+
+| id (permanente) | Missão | Recompensa |
+|---|---|---|
+| `w_enemies1` | Defeat 500 enemies | ×5 Return Pad |
+| `w_enemies2` | Defeat 1.000 enemies | ×8 Return Pad |
+| `w_enemies3` | Defeat 2.000 enemies | ×12 Return Pad |
+| `w_stages1` | Clear 20 Stages | ×6 Return Pad |
+| `w_stages2` | Clear 40 Stages | ×10 Return Pad |
+| `w_stages3` | Clear 60 Stages | ×14 Return Pad |
+| `w_bosses1` | Defeat 5 bosses | ×8 Return Pad |
+| `w_bosses2` | Defeat 10 bosses | ×12 Return Pad |
+| `w_pads1` | Collect 20 Return Pad rewards | ×5 Return Pad + poção Trophy 15 min |
+| `w_pads2` | Collect 40 Return Pad rewards | ×8 Return Pad |
+| `w_eggs1` | Open 100 eggs | ×5 Return Pad |
+| `w_eggs2` | Open 250 eggs | ×8 Return Pad + poção Luck 15 min |
+| `w_titles1` | Roll 250 titles | ×5 Return Pad |
+| `w_titles2` | Roll 500 titles | ×8 Return Pad + poção Luck 15 min |
+| `w_clicks1` | Click 5.000 times | ×5 Return Pad + poção Power 15 min |
+| `w_clicks2` | Click 10.000 times | ×8 Return Pad |
+| `w_fusions1` | Fuse pets 5 times | ×6 Return Pad |
+| `w_fusions2` | Fuse pets 10 times | ×10 Return Pad |
+| `w_playtime1` | Claim 15 playtime rewards | ×6 Return Pad |
+| `w_playtime2` | Claim 30 playtime rewards | ×10 Return Pad |
+
+**Históricas (em ordem; 3 abertas por vez)**
+
+| # | id (permanente) | Marco | Recompensa |
+|---|---|---|---|
+| 1 | `h_rebirth1` | Rebirth 1 times | ×3 Return Pad |
+| 2 | `h_stage5` | Clear Stage 5 | ×3 Return Pad |
+| 3 | `h_brainrot1` | Own 1 Brainrots | ×3 Return Pad |
+| 4 | `h_pets3` | Own 3 pets | ×3 Return Pad + poção Luck 10 min |
+| 5 | `h_titles5` | Own 5 titles | ×4 Return Pad |
+| 6 | `h_trail1` | Own 1 trails | ×5 Return Pad |
+| 7 | `h_stage10` | Clear Stage 10 | ×6 Return Pad |
+| 8 | `h_rebirth5` | Rebirth 5 times | ×6 Return Pad |
+| 9 | `h_brainrot5` | Own 5 Brainrots | ×8 Return Pad |
+| 10 | `h_stage20` | Clear Stage 20 | ×10 Return Pad |
+| 11 | `h_upgrades25` | Buy 25 Upgrade levels | ×10 Return Pad + poção Power 15 min |
+| 12 | `h_titles15` | Own 15 titles | ×12 Return Pad |
+| 13 | `h_rebirth20` | Rebirth 20 times | ×15 Return Pad |
+| 14 | `h_trail3` | Own 3 trails | ×15 Return Pad |
+| 15 | `h_stage35` | Clear Stage 35 | ×20 Return Pad |
+
+### Códigos
+
+Ficam em `src/server/config/Codes.luau`, **só no servidor**, e de propósito
+**não são listados aqui** (este documento vai para o GitHub). Cada código vale
+uma vez por jogador, sem ligar para maiúsculas e espaços, e pode ter data de
+fim. Os que existem hoje são provisórios, para teste.
+
+**Regras de manutenção (Phase 8)**
+- O **id nunca muda** (missões, cronômetros, poções): é o que fica salvo.
+- Missão nova é uma linha na lista do `Balance`; o texto sai do contador ou
+  do marco (`Labels.quests`). Um contador ou marco novo precisa de código.
+- Código novo é uma linha em `Codes.luau`; nunca mudar um código já lançado.

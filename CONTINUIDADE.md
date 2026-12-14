@@ -24,29 +24,36 @@ acompanha o arquivo: se o mapa mudar, é preciso publicar de novo.
 
 ## 2. Onde paramos
 
-Atualizado em 14/12/2026.
+Atualizado em 15/12/2026.
 
-- **Fases 0 a 7 concluídas** (a Phase 7 terminou em 14/12/2026; tag
-  `phase-7-completed` no GitHub). Plano, decisões e histórico
-  em [PLANO_FASE_7.md](PLANO_FASE_7.md); nomes e números de pets, títulos e
-  trails em [CATALOGO.md](CATALOGO.md). A Phase 7 também deixou o **Power
-  sempre inteiro** (a fração de cada ganho fica guardada; dados v11).
-- **Phase 8 (retenção) em andamento:** plano aprovado em 14/12/2026 em
-  [PLANO_FASE_8.md](PLANO_FASE_8.md) (poções, login diário, recompensas de 5,
-  15 e 60 minutos com AFK, missões, Settings com avisos e códigos). A etapa 0
-  (canvas: quadros 23 a 25 e a nota n14) foi aprovada em 15/12; próxima, a
-  etapa 1 (poções no servidor).
-- **Pedidos para depois** (da Phase 7): animação do roll de títulos; rastro
-  das trails mais visível; desconto no Open 3 e Open 10 (fase de números);
-  ovos e Auto Hatch por Robux e os slots 6 e 7 (Phase 9, com PolicyService e
-  todas as chances à mostra); o interruptor dos avisos no menu Settings;
-  Trading (ideia futura); os nomes Gerald e Margaret guardados.
-- **GitHub:** tudo até `85c0368` (fechamento da Phase 7) e a tag
-  `phase-7-completed` foram enviados em 14/12.
-- Suíte: **616 de 616** em 14/12.
+- **Fases 0 a 8 concluídas** (a Phase 8 terminou em 15/12/2026; tag
+  `phase-8-completed` no GitHub). Planos, decisões e histórico
+  em [PLANO_FASE_7.md](PLANO_FASE_7.md) e [PLANO_FASE_8.md](PLANO_FASE_8.md);
+  nomes e números em [CATALOGO.md](CATALOGO.md). A Phase 8 trouxe poções,
+  login diário, recompensas de 5, 15 e 60 minutos (com AFK), missões e o
+  painel Settings (Music, SFX, Low Detail, avisos e códigos).
+- **Próximo:** a Phase 9 (monetização). Antes de implementar, apresentar o
+  plano e esperar a aprovação do usuário.
+- **Retoques visuais (usuário, 15/12/2026):** ficam para uma **fase própria de
+  visual**; o usuário vai passar os detalhes. Junta-se a ela a lista de
+  polimento abaixo.
+- **Pedidos para depois:**
+  - da Phase 7: animação do roll de títulos; rastro das trails mais visível;
+    desconto no Open 3 e Open 10 (fase de números); ovos e Auto Hatch por
+    Robux e os slots 6 e 7 (Phase 9, com PolicyService e todas as chances à
+    mostra); Trading (ideia futura); os nomes Gerald e Margaret guardados;
+  - da Phase 8: o pad mais lento em AFK; Music e Low Detail Mode fazerem
+    efeito; os códigos de verdade (perto do lançamento); recuperar a
+    sequência do login com Robux (Phase 9); o Roblox desconectar quem fica
+    20 minutos parado (especificação, seção 16).
+- **GitHub:** tudo até o fechamento da Phase 8 e a tag `phase-8-completed`
+  foram enviados em 15/12 (com autorização).
+- Suíte: **663 de 663** em 15/12.
 - Ferramentas de teste (só na Dev Test, nada é salvo): `TestPower`,
-  `TestRebirths`, `TestHighestStage`, `TestTrophies` e `TestUpgrade`. Rodar
-  com a Command Bar no lado do **servidor**.
+  `TestRebirths`, `TestHighestStage`, `TestTrophies`, `TestUpgrade`,
+  `TestPotion` ("luck=300"), `TestReward` ("every60=3590",
+  "login=yesterday", "login=missed") e `TestQuest` ("enemies=50"). Rodar com a
+  Command Bar no lado do **servidor**.
 - **Mapa:** mudar o mapa é pelo gerador (`tools/mapbuild`, Rojo temporário na
   porta 34873, com o Rojo do jogo desligado); o usuário salva e publica na Dev
   Test. Backups em `brainrot-backups/mapa`.

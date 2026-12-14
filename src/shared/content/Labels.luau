@@ -367,6 +367,9 @@ return table.freeze({
 		ruleNone = "Clear Stage 2 to unlock teleports.",
 		-- Shown names of the worlds (the map's WorldId); others show the id.
 		worlds = table.freeze({ World1 = "WORLD 1" }),
+		-- Grey tabs after the real worlds, for worlds still to come (user,
+		-- 2026-12-15); take a line out when that world exists.
+		soon = table.freeze({ "WORLD 2 - COMING SOON" }),
 	}),
 	-- The "You Died!" screen.
 	death = table.freeze({
