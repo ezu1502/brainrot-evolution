@@ -11,6 +11,7 @@ local Net = {}
 local remotes: { [string]: RemoteEvent } = {}
 local gates: { [string]: any } = {}
 local bound: { [string]: boolean } = {}
+local inboundListeners: { (player: Player, name: string) -> () } = {}
 
 function Net.init()
 	local folder = Instance.new("Folder")
@@ -50,9 +51,18 @@ function Net.on(name: string, handler: (player: Player, ...any) -> ())
 
 	remotes[name].OnServerEvent:Connect(function(player: Player, ...: any)
 		if gate.allow(player, ...) then
+			for _, listener in inboundListeners do
+				listener(player, name)
+			end
 			handler(player, ...)
 		end
 	end)
+end
+
+-- Called with every inbound message a gate lets through, before its handler
+-- (Phase 8: a player's own actions, for AFK).
+function Net.onInbound(listener: (player: Player, name: string) -> ())
+	table.insert(inboundListeners, listener)
 end
 
 function Net.send(name: string, player: Player, payload: unknown)

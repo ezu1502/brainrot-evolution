@@ -73,6 +73,13 @@
 	  Stats.trophyBonusOf(data)        what rewards' Trophies are multiplied
 	                                   by: Trophy Bonus x a Trophy potion
 
+	Rewards (Phase 8; the `rewards` section, rules in shared/rules/Rewards):
+	  Stats.rewardTimerOf(data, id)    seconds that playtime timer has run
+	  Stats.giveReward(data, reward) -> Trophies   adds a reward's Trophies
+	                                   (from the best Stage cleared) and its
+	                                   potions; the update needs
+	                                   Stats.REWARD_GIVE_SECTIONS
+
 	Trails (Phase 7; the `trails` section):
 	  Stats.trailsOf(data) -> { [id]: true }   owned trails
 	  Stats.ownsTrail(data, id) / Stats.addTrail(data, id)
@@ -107,6 +114,7 @@ local Pets = require(script.Parent.Pets)
 local Titles = require(script.Parent.Titles)
 local Trails = require(script.Parent.Trails)
 local Potions = require(script.Parent.Potions)
+local Rewards = require(script.Parent.Rewards)
 
 type BigNum = BigNum.BigNum
 
@@ -126,6 +134,9 @@ Stats.TRAIL_SECTIONS = table.freeze({ "trails" })
 Stats.TRAIL_AND_STATS_SECTIONS = table.freeze({ "trails", "stats" })
 -- For changes to the potions alone.
 Stats.POTION_SECTIONS = table.freeze({ "potions" })
+-- For the rewards' own state, and for giving a reward (Trophies, potions).
+Stats.REWARD_SECTIONS = table.freeze({ "rewards" })
+Stats.REWARD_GIVE_SECTIONS = table.freeze({ "rewards", "stats", "potions" })
 
 local CLICK_POWER = Balance.click.power
 assert(
@@ -363,6 +374,26 @@ function Stats.addPotion(data: any, kind: string, seconds: number)
 	assert(Potions.default.has(kind), "Stats.addPotion: unknown potion")
 	assert(type(seconds) == "number" and seconds > 0 and seconds < math.huge, "Stats.addPotion: seconds must be > 0")
 	data.potions[kind] = Stats.potionSecondsOf(data, kind) + seconds
+end
+
+-- Rewards ----------------------------------------------------------------------
+
+function Stats.rewardTimerOf(data: any, id: string): number
+	local rewards = data.rewards
+	local timers = if type(rewards) == "table" then rewards.timers else nil
+	local seconds = if type(timers) == "table" then timers[id] else nil
+	return if type(seconds) == "number" and seconds > 0 then seconds else 0
+end
+
+function Stats.giveReward(data: any, reward: Rewards.Reward): BigNum
+	local trophies = Rewards.default.trophiesOf(reward, Stats.highestStageClearedOf(data))
+	if not BigNum.isZero(trophies) then
+		Stats.addTrophies(data, trophies)
+	end
+	for _, potion in reward.potions or {} do
+		Stats.addPotion(data, potion.kind, potion.seconds)
+	end
+	return trophies
 end
 
 function Stats.trophyBonusOf(data: any): number

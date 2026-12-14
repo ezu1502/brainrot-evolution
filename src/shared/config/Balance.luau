@@ -173,6 +173,25 @@
 	              (the saved time is at most this late)
 	PROVISIONAL numbers.
 
+	rewards       (Phase 8, decided 2026-12-14) the daily login and the
+	              playtime rewards. A reward is { trophies?, potions? }:
+	                trophies  how many times what the Return Pad of the
+	                          player's best Stage cleared pays (Stage 1 if
+	                          none), so it never gets small; no Trophy
+	                          Bonus and no potion on top
+	                potions   { { kind, seconds } }, given at once
+	  login       the 7 days of the cycle, in order; a missed day starts
+	              over at day 1; the day turns at midnight UTC
+	  timers      the playtime timers, independent and recurring: id
+	              (saved: never change it), every (seconds) and reward. A
+	              ready one waits for CLAIM before it starts again; the time
+	              is saved; offline time does not count
+	  afk         after `after` seconds with no action of the player's own
+	              (the auto-clicker does not count), the timers run at
+	              `speed`
+	  tickEvery   seconds between the server's timer counts
+	PROVISIONAL numbers.
+
 	trails        (Phase 7, decided 2026-12-12) bought with Trophies, once
 	              each, kept after a Rebirth; one is equipped at a time and a
 	              trail just bought is equipped. NO rarity: a ladder of 5
@@ -429,6 +448,39 @@ return table.freeze({
 			table.freeze({ id = "title28", rarity = "mythic", multiplier = 15 }),
 			table.freeze({ id = "title29", rarity = "mythic", multiplier = 20 }),
 			table.freeze({ id = "title30", rarity = "secret", multiplier = 50 }),
+		}),
+	}),
+	rewards = table.freeze({
+		tickEvery = 5,
+		afk = table.freeze({ after = 600, speed = 0.25 }),
+		timers = table.freeze({
+			table.freeze({ id = "every5", every = 300, reward = table.freeze({ trophies = 1 }) }),
+			table.freeze({
+				id = "every15",
+				every = 900,
+				reward = table.freeze({ trophies = 2, potions = table.freeze({ table.freeze({ kind = "luck", seconds = 300 }) }) }),
+			}),
+			table.freeze({
+				id = "every60",
+				every = 3600,
+				reward = table.freeze({ trophies = 6, potions = table.freeze({ table.freeze({ kind = "power", seconds = 900 }) }) }),
+			}),
+		}),
+		login = table.freeze({
+			table.freeze({ trophies = 1 }),
+			table.freeze({ potions = table.freeze({ table.freeze({ kind = "power", seconds = 300 }) }) }),
+			table.freeze({ trophies = 2 }),
+			table.freeze({ potions = table.freeze({ table.freeze({ kind = "luck", seconds = 600 }) }) }),
+			table.freeze({ trophies = 3 }),
+			table.freeze({ potions = table.freeze({ table.freeze({ kind = "trophy", seconds = 900 }) }) }),
+			table.freeze({
+				trophies = 10,
+				potions = table.freeze({
+					table.freeze({ kind = "power", seconds = 600 }),
+					table.freeze({ kind = "trophy", seconds = 600 }),
+					table.freeze({ kind = "luck", seconds = 600 }),
+				}),
+			}),
 		}),
 	}),
 	potions = table.freeze({

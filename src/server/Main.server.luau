@@ -24,6 +24,7 @@ local Petting = require(script.Parent.features.Petting)
 local Titling = require(script.Parent.features.Titling)
 local Trailing = require(script.Parent.features.Trailing)
 local Boosting = require(script.Parent.features.Boosting)
+local Rewarding = require(script.Parent.features.Rewarding)
 local WorldEggs = require(script.Parent.platform.WorldEggs)
 local Pets = require(ReplicatedStorage.Shared.rules.Pets)
 local WorldBrainrots = require(script.Parent.platform.WorldBrainrots)
@@ -333,4 +334,33 @@ local trailing = Trailing.new({
 	end,
 })
 trailing.init()
+
+-- The daily login and the playtime rewards (Phase 8). Every message from a
+-- player's client (but the automatic sync) and walking count as acting; the
+-- attribute "Afk" says when the timers run slow.
+local rewarding = Rewarding.new({
+	net = Net,
+	playerData = PlayerDataService,
+	players = function()
+		return Players:GetPlayers()
+	end,
+	positionOf = WorldPads.positionOf,
+	clock = os.clock,
+	now = function(): number
+		return os.time()
+	end,
+	onHeartbeat = onHeartbeat,
+	onPlayerLeft = onPlayerLeft,
+	setAfk = function(player: Player, afk: boolean)
+		if player:GetAttribute("Afk") ~= afk then
+			player:SetAttribute("Afk", afk)
+		end
+	end,
+})
+rewarding.init()
+Net.onInbound(function(player: Player, name: string)
+	if name ~= "RequestSync" then
+		rewarding.noteAction(player)
+	end
+end)
 print(`[Server] started ({#modules} modules)`)

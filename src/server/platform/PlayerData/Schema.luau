@@ -6,7 +6,7 @@
 	turns data of that version into the next one. Never edit a migration that
 	has already run against real players.
 
-	Version 12 (phase 8):
+	Version 13 (phase 8):
 	  meta.createdAt     Unix time the profile was created
 	  meta.sessionCount  sessions opened so far
 	  stats.power        the player's Power, a BigNum in its serialized text
@@ -40,6 +40,10 @@
 	  potions            a section of its own (version 12): { [kind] = seconds
 	                     left }, counted down only while the player plays; a
 	                     missing kind is not active. Kept after a Rebirth.
+	  rewards            a section of its own (version 13): { login = { next =
+	                     the day of the 7-day cycle to claim next, last = the
+	                     UTC day number last claimed (-1: never) }, timers = {
+	                     [id] = seconds the playtime timer has run } }.
 
 	The top level holds SECTIONS under text keys (tables like meta and stats;
 	a plain value counts as a section too). An update declares which sections
@@ -54,7 +58,7 @@ local BigNum = require(ReplicatedStorage.Shared.core.BigNum)
 
 local Schema = {}
 
-Schema.VERSION = 12
+Schema.VERSION = 13
 
 local ZERO_TEXT = BigNum.serialize(BigNum.ZERO)
 
@@ -150,6 +154,12 @@ Schema.migrations = {
 		data.potions = {}
 		return data
 	end,
+	-- 12 -> 13: adds the daily login and the playtime timers, none run yet.
+	[12] = function(data: any): any
+		assert(data.rewards == nil, "version 12 data already has rewards")
+		data.rewards = { login = { next = 1, last = -1 }, timers = {} }
+		return data
+	end,
 } :: { [number]: (data: any) -> any }
 
 -- Only for a player confirmed to have no save.
@@ -173,6 +183,7 @@ function Schema.default(now: number): any
 		titles = { owned = {} },
 		trails = { owned = {} },
 		potions = {},
+		rewards = { login = { next = 1, last = -1 }, timers = {} },
 	}
 end
 
@@ -344,6 +355,26 @@ local function validatePotions(potions: any): string?
 	return nil
 end
 
+local function validateRewards(rewards: any): string?
+	local login = rewards.login
+	if type(login) ~= "table" or not isCount(login.next) or login.next < 1 then
+		return "rewards.login is invalid"
+	end
+	if type(login.last) ~= "number" or login.last % 1 ~= 0 or login.last < -1 or login.last == math.huge then
+		return "rewards.login is invalid"
+	end
+	if type(rewards.timers) ~= "table" then
+		return "rewards.timers is missing"
+	end
+	-- A timer no longer in Balance is kept (harmless).
+	for id, seconds in rewards.timers do
+		if type(id) ~= "string" or type(seconds) ~= "number" or seconds ~= seconds or seconds < 0 or seconds == math.huge then
+			return "rewards.timers is invalid"
+		end
+	end
+	return nil
+end
+
 local function validateSettings(settings: any): string?
 	if type(settings.announcements) ~= "boolean" then
 		return "settings.announcements is invalid"
@@ -359,10 +390,11 @@ local CHECKS: { [string]: (section: any) -> string? } = {
 	titles = validateTitles,
 	trails = validateTrails,
 	potions = validatePotions,
+	rewards = validateRewards,
 }
 
 -- The sections every profile has, in the order they are checked.
-Schema.REQUIRED = table.freeze({ "meta", "stats", "pets", "settings", "titles", "trails", "potions" })
+Schema.REQUIRED = table.freeze({ "meta", "stats", "pets", "settings", "titles", "trails", "potions", "rewards" })
 
 local function validateSection(name: string, section: any): string?
 	local check = CHECKS[name]

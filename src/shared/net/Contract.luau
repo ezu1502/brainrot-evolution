@@ -185,6 +185,10 @@ local toServer: { [string]: Inbound } = {
 	BuyTrail = { burst = 3, perSecond = 2, validate = oneShortId },
 	TrailEquip = { burst = 6, perSecond = 4, validate = oneShortId },
 	TrailUnequip = { burst = 4, perSecond = 2, validate = noArguments },
+	-- Rewards (Phase 8): claim today's login day, or a ready playtime timer
+	-- (its id). The server checks it is due.
+	ClaimLogin = { burst = 2, perSecond = 1, validate = noArguments },
+	ClaimPlaytime = { burst = 4, perSecond = 2, validate = oneShortId },
 }
 
 for name, definition in toServer do
@@ -268,6 +272,9 @@ return table.freeze({
 		"AutoRollState",
 		-- { id } the receiving player bought this trail (and wears it).
 		"TrailUnlocked",
+		-- { source, trophies, potions } the receiving player claimed a reward
+		-- (source "login" or a playtime timer's id; Phase 8).
+		"RewardClaimed",
 		-- { kind, seconds, left } the receiving player got a potion (Phase 8):
 		-- `seconds` added, `left` now in total.
 		"PotionGranted",

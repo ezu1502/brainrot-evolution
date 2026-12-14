@@ -118,6 +118,28 @@ seguinte, sem que ficar parado valha mais do que jogar.
   aviso. O atraso é só da ferramenta de teste; no jogo, as poções chegam na
   hora.
 
+### Etapa 3 pronta (15/12/2026): login diário, recompensas por tempo e AFK no servidor
+- `Balance.rewards` (provisório): os 7 dias do login (troféus nos dias 1, 3 e
+  5; poções nos dias 2, 4 e 6; o 7º com troféus e as três poções), os
+  cronômetros de 5, 15 e 60 minutos (troféus; o de 15 com Luck e o de 60 com
+  Power), AFK depois de 600 s a 25%, contagem a cada 5 s. Os troféus de uma
+  recompensa são N vezes o que paga o Return Pad do maior Stage concluído.
+- `shared/rules/Rewards` (regras do login: dia a dia, um dia perdido volta ao
+  dia 1, uma vez por dia UTC; cronômetros; a conta dos troféus) e dados v13:
+  seção `rewards` (`login.next`, `login.last`, `timers`).
+- `server/features/Rewarding`: `claimLogin`, `claimTimer` (só pronto; volta a
+  0), a contagem dos cronômetros a cada 5 s (um pronto espera o CLAIM) e o
+  AFK: qualquer mensagem do cliente do jogador (menos a sincronização
+  automática, via o novo `Net.onInbound`) ou andar conta como ação; o
+  auto-clicker não. O atributo `Afk` do jogador diz quando os cronômetros
+  estão lentos. `RewardClaimed` e `PotionGranted` avisam o cliente.
+- **Escolha minha, fácil de trocar:** os troféus das recompensas não ganham
+  a Trophy Bonus nem a poção de troféus (elas valem para Stages e bosses),
+  para não empilhar bônus.
+- Ferramenta de teste `TestReward`: "every60=3590" (adianta um cronômetro),
+  "login=yesterday" (o último login foi ontem: hoje continua a sequência) ou
+  "login=missed" (perdeu um dia).
+
 ## 2. Etapas
 
 | Etapa | Entrega | O usuário confere |

@@ -16,13 +16,18 @@
 	  game.Players:GetPlayers()[1]:SetAttribute("TestTrophies", "1e6")
 	  game.Players:GetPlayers()[1]:SetAttribute("TestUpgrade", "damage=5, moveSpeed=12")
 	  game.Players:GetPlayers()[1]:SetAttribute("TestPotion", "luck=300")
+	  game.Players:GetPlayers()[1]:SetAttribute("TestReward", "every60=3590")
+	  game.Players:GetPlayers()[1]:SetAttribute("TestReward", "login=yesterday")
 	A Power or a Trophy count is a number or its text ("400000", "4e5",
 	"1.5e30"). TestUpgrade is one or more "id=level" separated by commas (ids
 	in Balance.upgrades; each level kept within 0..its maximum). TestPotion
 	is "kind=seconds" (kinds in Balance.potions) and gives that potion as the
 	game would (Phase 8), POTION_DELAY seconds later (time to switch Studio
 	back to the client view and see the notice); it then clears itself, so
-	the same command works again.
+	the same command works again. TestReward sets a playtime timer's seconds
+	("every60=3590") or pretends the last login claim was yesterday
+	("login=yesterday": today continues the streak) or longer ago
+	("login=missed": today starts over at day 1).
 
 	Set each attribute ONCE per command: Roblox reports attribute changes
 	after the command ends, so setting the same one twice in a command only
@@ -42,6 +47,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local BigNum = require(ReplicatedStorage.Shared.core.BigNum)
 local Stats = require(ReplicatedStorage.Shared.rules.Stats)
 local Upgrades = require(ReplicatedStorage.Shared.rules.Upgrades)
+local Rewards = require(ReplicatedStorage.Shared.rules.Rewards)
 
 export type Dependencies = {
 	read playerData: {
@@ -65,6 +71,7 @@ TestTools.TROPHIES = "TestTrophies"
 TestTools.UPGRADE = "TestUpgrade"
 TestTools.POTION = "TestPotion"
 TestTools.POTION_DELAY = 3
+TestTools.REWARD = "TestReward"
 
 -- A Power from a number or its text; nil when it is not one.
 function TestTools.parsePower(value: unknown): BigNum.BigNum?
@@ -98,7 +105,7 @@ function TestTools.new(dependencies: Dependencies)
 	end
 
 	-- Applies a change after freezing the session; returns whether it did.
-	local function apply(player: Player, what: string, mutator: (draft: any) -> ()): boolean
+	local function apply(player: Player, what: string, mutator: (draft: any) -> (), sections: { string }?): boolean
 		if not allowed(player) then
 			dependencies.log(`[TestTools] refused for {player.Name}: not the test experience`)
 			return false
@@ -107,7 +114,7 @@ function TestTools.new(dependencies: Dependencies)
 			dependencies.log(`[TestTools] {player.Name} has no data session yet`)
 			return false
 		end
-		if not dependencies.playerData.update(player, mutator, Stats.SECTIONS) then
+		if not dependencies.playerData.update(player, mutator, sections or Stats.SECTIONS) then
 			dependencies.log(`[TestTools] {player.Name}'s data cannot change right now`)
 			return false
 		end
@@ -188,6 +195,30 @@ function TestTools.new(dependencies: Dependencies)
 		end)
 	end
 
+	-- "timerId=seconds", "login=yesterday" or "login=missed".
+	function feature.setReward(player: Player, value: unknown): boolean
+		local text = if type(value) == "string" then value else ""
+		local key, setting = string.match(text, "^%s*([%w_]+)%s*=%s*([%w%.]+)%s*$")
+		local rules = Rewards.default
+		if key == "login" and (setting == "yesterday" or setting == "missed") then
+			local today = rules.dayOf(os.time())
+			local last = if setting == "yesterday" then today - 1 else today - 2
+			return apply(player, `last login claim set to {setting}`, function(draft: any)
+				draft.rewards.login.last = last
+			end, Stats.REWARD_SECTIONS)
+		end
+		local seconds = tonumber(setting)
+		local timer = if key then rules.timer(key) else nil
+		if timer == nil or seconds == nil or seconds < 0 then
+			dependencies.log(`[TestTools] not "timerId=seconds" or "login=yesterday|missed": {tostring(value)}`)
+			return false
+		end
+		local capped = math.min(seconds, timer.every)
+		return apply(player, `timer {timer.id} set to {capped}s`, function(draft: any)
+			draft.rewards.timers[timer.id] = capped
+		end, Stats.REWARD_SECTIONS)
+	end
+
 	-- "kind=seconds": the potion, as the game gives it.
 	function feature.givePotion(player: Player, value: unknown): boolean
 		local text = if type(value) == "string" then value else ""
@@ -244,6 +275,13 @@ function TestTools.new(dependencies: Dependencies)
 				local value = player:GetAttribute(TestTools.UPGRADE)
 				if value ~= nil then
 					feature.setUpgrade(player, value)
+				end
+			end)
+			player:GetAttributeChangedSignal(TestTools.REWARD):Connect(function()
+				local value = player:GetAttribute(TestTools.REWARD)
+				if value ~= nil then
+					player:SetAttribute(TestTools.REWARD, nil) -- the same command works again
+					feature.setReward(player, value)
 				end
 			end)
 			player:GetAttributeChangedSignal(TestTools.POTION):Connect(function()
