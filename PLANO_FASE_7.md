@@ -1,7 +1,8 @@
 # Phase 7 — coleções aleatórias (pets, títulos, trails)
 
-Plano de 11/12/2026, aprovado pelo usuário. Etapas 0 a 6 feitas (ver o
-histórico); próxima: 7 (Upgrades e catálogo). Ler
+Plano de 11/12/2026, aprovado pelo usuário. **Fase concluída em
+14/12/2026** (etapas 0 a 7; 616 de 616). Pendências para depois no fim do
+histórico e no CONTINUIDADE.md. Ler
 antes: [CONTINUIDADE.md](CONTINUIDADE.md), a
 [especificação](brainrot_evolution_scope.txt) (seções 4, 5, 6, 18 e a adição
 sobre Pet Requiem e Galaxy no fim) e o [catálogo](CATALOGO.md).
@@ -293,6 +294,74 @@ Cada etapa só começa com autorização. Números provisórios em `Balance`.
   bolhas; a previsão do cliente usa a mesma conta.
 - Dados v11: a migração deixa inteiro o Power de quem já tinha fração e guarda
   a fração como sobra. Registrado na especificação (seção 4).
+
+### Etapa 7b: nomes dos pets (14/12/2026, decisões do usuário; não implementado)
+- O usuário mandou 13 nomes de pets por raridade; eu completei os que
+  faltavam no mesmo estilo (marcados com *). Os nomes próprios (Jonathan,
+  Charles) são o humor absurdo do usuário e devem ser **raros**: não usar
+  nome de gente em toda raridade.
+- **Opção A escolhida:** dois Common por ovo (os 60% de Common divididos
+  30/30), então cada ovo tem 7 pets e o jogo 21. São 3 linhas novas no
+  `Balance` (pet19 a pet21); o resto do jogo já aceita.
+
+| Ovo | Common | Rare | Epic | Legendary | Mythic | Secret |
+|---|---|---|---|---|---|---|
+| 1 | Tiny Ladybug, Cockroach | Sleepy Owl | Crazy Squirrel | Golden Hamster* | Wise Unicorn* | Glitched Duck* |
+| 2 | Lazy Dog, Noisy Beetle | Quick Fox | Disco Frog* | Thunder Goat* | Cosmic Jellyfish* | Void Penguin* |
+| 3 | Happy Lizard, Furious Pigeon | Grumpy Turtle* | Jonathan | Neon Snake | Curious Fairy | Charles |
+
+- **Nomes guardados para depois** (o usuário gostou, 14/12/2026): **Gerald**
+  e **Margaret**, pets de nome próprio que propus para Secret; ficam para um
+  mundo futuro ou um evento, mantendo o nome de gente raro.
+- **Ideia para o futuro (usuário):** trocas de pets entre jogadores
+  (Trading), numa atualização futura.
+
+### Etapa 7b: nomes dos títulos (14/12/2026, decisões do usuário; não implementado)
+- Sugestões minhas aprovadas pelo usuário (com † os dele), sem "Touch Grass"
+  (não parece título; trocado por Fast Fingers). **As reservas também entram**
+  (pedido do usuário). Sem "Cappuccino Assassin" (já é o nome de um
+  Brainrot; tirado pelo usuário): são **37 títulos**, não 30. As chances por raridade
+  não mudam (são divididas entre os títulos de cada uma); os multiplicadores
+  das linhas novas seguem as faixas da raridade (provisórios).
+
+| Raridade | Títulos |
+|---|---|
+| Common (10) | Rookie, NPC, Clicker, Speedster†, Button Masher, Try Hard, Grinder, Snack Goblin, Fast Fingers, Main Character |
+| Rare (10) | Sigma, Aura Farmer, Rizzler, Big Brain, Combo King, Trophy Hunter, Stage Crusher, Brainrot Fan, Lowkey Cracked, Built Different |
+| Epic (9) | Boss Slayer, Pet Whisperer, Mewing Master, Ohio Survivor, Chaos Maker, Unstoppable, Absolute Cinema, Trippi Tropper, Lord of the Pads |
+| Legendary (5) | Sahur Legend†, Crocodillo Pilot, Brainrot Royalty, Certified Goat, Patapim Prodigy |
+| Mythic (2) | Infinite Aura, Final Boss |
+| Secret (1) | Charles's Best Friend |
+
+### Etapa 7b: nomes das trails (14/12/2026, decisões do usuário; não implementado)
+- No Mundo 1, nomes de materiais e elementos simples, nada "cósmico" (o
+  usuário não quer gastar nomes fortes como Supernova no primeiro mundo). As
+  cores de cada trail em `Theme.trails` passam a combinar com o nome.
+
+| Degrau | Nome | Cores |
+|---|---|---|
+| 1 (Stage 7) | Wooden | marrom-madeira |
+| 2 (Stage 14) | Marble | branco e cinza |
+| 3 (Stage 21) | Wind | branco e azul-claro |
+| 4 (Stage 28) | Mysterious Green | verde-escuro e verde-neon |
+| 5 (Stage 35) | Ember | laranja e vermelho |
+| Especial | Prism | arco-íris |
+
+- **Guardados para os mundos futuros**, do mais fraco ao mais forte: Ice
+  Crystal, Thunderstorm, Lava, Golden, Diamond, Aurora, Plasma, Comet, Void
+  e, por último, **Supernova**.
+
+### Etapa 7b pronta (14/12/2026): nomes no jogo e catálogo
+- `Balance.pets`: 3 pets novos (`pet19` a `pet21`, o segundo Common de cada
+  ovo, um pouco mais fraco que o primeiro) e as chances de Common em 30/30;
+  `Balance.titles`: 7 títulos novos (`title31` a `title37`, as reservas), a
+  lista em ordem de raridade e, dentro dela, do mais fraco ao mais forte.
+- `Labels`: os nomes de pets, títulos e trails; `Theme.trails.colors`: as cores
+  de cada trail combinando com o nome.
+- `CATALOGO.md`: tabelas de ovos e pets (chance, Power, Requiem, Galaxy,
+  venda), títulos (chance, Power) e trails (preço, Stage, Power, Title Luck),
+  com os números tirados do jogo, os nomes guardados e as regras de
+  manutenção.
 - Testado no jogo pelo usuário: tudo funcionou.
 
 ## 2. Etapas (proposta)

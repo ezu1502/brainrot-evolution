@@ -10,7 +10,7 @@
 	    pets!") over the pets in a grid, each with its rarity colour; it goes
 	    away by itself or with a click;
 	  * the announcement of someone's big roll: "Ezu got a MYTHIC pet:
-	    Pet 5!" in a small band at the top, in the rarity's colour; a Secret's
+	    Wise Unicorn!" in a small band at the top, in the rarity's colour; a Secret's
 	    name stays "?????".
 
 	  PetMoments.hatch(color, pets, quick)   the opening, then the reveal

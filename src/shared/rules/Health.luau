@@ -19,7 +19,8 @@
 	        `sinceStrike` seconds ago at the END of that time (nil: no strike
 	        yet). Only the part of dt past the delay heals; never above max.
 
-	TODO(Max Health upgrade): a multiplier on maxOf, when Upgrades exist.
+	The Max Health Upgrade (Phase 5) multiplies maxOf where the server uses
+	it (features/Fighting, Stats.healthFactorOf).
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")

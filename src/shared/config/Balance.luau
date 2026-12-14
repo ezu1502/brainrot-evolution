@@ -156,7 +156,9 @@
 	              but Common and Secret (shared/rules/Draw)
 	  list        one row per title: id (saved: never change it), rarity and
 	              multiplier; its shown name is in Labels
-	PROVISIONAL numbers: 30 titles until the user's list.
+	  The list is in shown order (rarity by rarity); ids are permanent, so
+	  titles added later get the next number wherever they sit.
+	PROVISIONAL numbers; names from the user (2026-12-14), 37 titles.
 
 	trails        (Phase 7, decided 2026-12-12) bought with Trophies, once
 	              each, kept after a Rebirth; one is equipped at a time and a
@@ -317,13 +319,19 @@ return table.freeze({
 			table.freeze({ id = "pet16", rarity = "legendary", multiplier = 48 }),
 			table.freeze({ id = "pet17", rarity = "mythic", multiplier = 80 }),
 			table.freeze({ id = "pet18", rarity = "secret", multiplier = 128 }),
+			-- The second Common of each egg (decided 2026-12-14: two Commons
+			-- per egg, sharing the Common chance).
+			table.freeze({ id = "pet19", rarity = "common", multiplier = 1.1 }),
+			table.freeze({ id = "pet20", rarity = "common", multiplier = 4.4 }),
+			table.freeze({ id = "pet21", rarity = "common", multiplier = 17.6 }),
 		}),
 		eggs = table.freeze({
 			table.freeze({
 				id = "egg1",
 				price = 3,
 				chances = table.freeze({
-					table.freeze({ pet = "pet01", chance = 60 }),
+					table.freeze({ pet = "pet01", chance = 30 }),
+					table.freeze({ pet = "pet19", chance = 30 }),
 					table.freeze({ pet = "pet02", chance = 25 }),
 					table.freeze({ pet = "pet03", chance = 10 }),
 					table.freeze({ pet = "pet04", chance = 4 }),
@@ -335,7 +343,8 @@ return table.freeze({
 				id = "egg2",
 				price = 14,
 				chances = table.freeze({
-					table.freeze({ pet = "pet07", chance = 60 }),
+					table.freeze({ pet = "pet07", chance = 30 }),
+					table.freeze({ pet = "pet20", chance = 30 }),
 					table.freeze({ pet = "pet08", chance = 25 }),
 					table.freeze({ pet = "pet09", chance = 10 }),
 					table.freeze({ pet = "pet10", chance = 4 }),
@@ -347,7 +356,8 @@ return table.freeze({
 				id = "egg3",
 				price = 26,
 				chances = table.freeze({
-					table.freeze({ pet = "pet13", chance = 60 }),
+					table.freeze({ pet = "pet13", chance = 30 }),
+					table.freeze({ pet = "pet21", chance = 30 }),
 					table.freeze({ pet = "pet14", chance = 25 }),
 					table.freeze({ pet = "pet15", chance = 10 }),
 					table.freeze({ pet = "pet16", chance = 4 }),
@@ -387,14 +397,21 @@ return table.freeze({
 			table.freeze({ id = "title16", rarity = "rare", multiplier = 2.1 }),
 			table.freeze({ id = "title17", rarity = "rare", multiplier = 2.2 }),
 			table.freeze({ id = "title18", rarity = "rare", multiplier = 2.3 }),
+			table.freeze({ id = "title31", rarity = "rare", multiplier = 2.4 }),
+			table.freeze({ id = "title32", rarity = "rare", multiplier = 2.45 }),
 			table.freeze({ id = "title19", rarity = "epic", multiplier = 2.5 }),
+			table.freeze({ id = "title33", rarity = "epic", multiplier = 2.75 }),
 			table.freeze({ id = "title20", rarity = "epic", multiplier = 3 }),
+			table.freeze({ id = "title34", rarity = "epic", multiplier = 3.25 }),
 			table.freeze({ id = "title21", rarity = "epic", multiplier = 3.5 }),
+			table.freeze({ id = "title35", rarity = "epic", multiplier = 3.75 }),
 			table.freeze({ id = "title22", rarity = "epic", multiplier = 4 }),
 			table.freeze({ id = "title23", rarity = "epic", multiplier = 4.5 }),
 			table.freeze({ id = "title24", rarity = "epic", multiplier = 5 }),
 			table.freeze({ id = "title25", rarity = "legendary", multiplier = 6 }),
+			table.freeze({ id = "title36", rarity = "legendary", multiplier = 7 }),
 			table.freeze({ id = "title26", rarity = "legendary", multiplier = 8 }),
+			table.freeze({ id = "title37", rarity = "legendary", multiplier = 9 }),
 			table.freeze({ id = "title27", rarity = "legendary", multiplier = 10 }),
 			table.freeze({ id = "title28", rarity = "mythic", multiplier = 15 }),
 			table.freeze({ id = "title29", rarity = "mythic", multiplier = 20 }),

@@ -24,25 +24,23 @@ acompanha o arquivo: se o mapa mudar, é preciso publicar de novo.
 
 ## 2. Onde paramos
 
-Atualizado em 12/12/2026.
+Atualizado em 14/12/2026.
 
-- **Fases 0 a 6 concluídas** (tag `phase-6-completed` no GitHub).
-- **Phase 7 (coleções aleatórias) em andamento:** plano, decisões e histórico
-  em [PLANO_FASE_7.md](PLANO_FASE_7.md). Feitas: etapa 0 (quadros 20 a 22),
-  1 (sorteio com Luck), 2 (pets no servidor), 3 (totem Pet Fuser no mapa,
-  publicado na Dev Test), 4a (abrir 1/3/10, Auto Hatch), 4b (pets na tela:
-  cartão do ovo, inventário, Fuser automático, revelação, avisos, bolinhas),
-  5 (títulos: rolagem, Auto Roll, painel com catálogo, título acima da
-  cabeça) e 6 (trails sem raridade: escada de 5 por mundo, painel e rastro).
-- **Próximo:** a etapa 7b (o catálogo de pets, títulos e trails no
-  CATALOGO.md, a pensar com o usuário), a última da Phase 7; depois fechar a
-  fase (README, tag com autorização). Em 13/12 ficaram prontos: a 7a
-  (Upgrades Equipped Pet Slots, Pet Luck e Title Luck) e o **Power sempre
-  inteiro** (a fração de cada ganho fica guardada para o próximo; dados v11).
-  Pedidos para depois: animação do roll de títulos e rastro mais visível.
-- **GitHub:** tudo até `55a4c30` (etapa 5b) foi enviado em 12/12. Commits
-  novos ficam locais até o usuário autorizar o envio.
-- Suíte: **571 de 571** em 12/12.
+- **Fases 0 a 7 concluídas** (a Phase 7 terminou em 14/12/2026; tag
+  `phase-7-completed`, se o usuário autorizar). Plano, decisões e histórico
+  em [PLANO_FASE_7.md](PLANO_FASE_7.md); nomes e números de pets, títulos e
+  trails em [CATALOGO.md](CATALOGO.md). A Phase 7 também deixou o **Power
+  sempre inteiro** (a fração de cada ganho fica guardada; dados v11).
+- **Próximo:** a Phase 8 (retenção). Antes de implementar, apresentar o plano
+  e esperar a aprovação do usuário.
+- **Pedidos para depois** (da Phase 7): animação do roll de títulos; rastro
+  das trails mais visível; desconto no Open 3 e Open 10 (fase de números);
+  ovos e Auto Hatch por Robux e os slots 6 e 7 (Phase 9, com PolicyService e
+  todas as chances à mostra); o interruptor dos avisos no menu Settings;
+  Trading (ideia futura); os nomes Gerald e Margaret guardados.
+- **GitHub:** tudo até `cb54cac` (Power inteiro) foi enviado em 13/12; o
+  fechamento da Phase 7 vai com a autorização do usuário.
+- Suíte: **616 de 616** em 14/12.
 - Ferramentas de teste (só na Dev Test, nada é salvo): `TestPower`,
   `TestRebirths`, `TestHighestStage`, `TestTrophies` e `TestUpgrade`. Rodar
   com a Command Bar no lado do **servidor**.

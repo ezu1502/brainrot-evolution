@@ -202,6 +202,7 @@ REGRAS GERAIS
 - Slots 6, 7 e 8 são pagos com Robux; cada slot adicional acima de 5 custa Robux.
 - O objetivo visual é que os pets sejam bonitos, memoráveis e menos genéricos do que os de simuladores comuns.
 - Ainda não foram definidos: inventário, limite de armazenamento, animação de hatch, duplicatas, fusão/evolução, troca entre jogadores, equipar melhores automaticamente, probabilidades finais e design dos ovos.
+- Decisão (11 a 14/12/2026), Phase 7 (substitui o que conflitar acima): 3 ovos por mundo comprados com troféus (Open 1, 3 ou 10; Auto Hatch pago), cada um com 2 Common e um pet de cada raridade acima; chances com Pet Luck (Secret nunca muda e não aparece no ovo); começa com 1 pet equipado e o Upgrade Equipped Pet Slots leva a 5 (6 e 7 por Robux, Phase 9); os equipados somam; duplicatas existem, inventário de 100, Equip Best, vender em vez de excluir; 5 pets iguais viram 1 Requiem (×3) e 5 Requiems iguais viram 1 Galaxy (×12) no totem Pet Fuser; animação do ovo abrindo; Mythic e Secret avisados ao servidor todo (o Secret censurado; cada um pode desligar, opção guardada). Sem atributos secundários por ora. Detalhes em PLANO_FASE_7.md; nomes e números em CATALOGO.md. Trocas entre jogadores (Trading): ideia para uma atualização futura.
 
 ======================================================================
 6. TÍTULOS
@@ -219,6 +220,7 @@ REGRAS GERAIS
 - Title Luck multiplica diretamente as chances-base das raridades, em vez de adicionar pontos percentuais fixos. Exemplo: uma chance-base de 0,000000001% com 3,6x Luck passa a 0,0000000036%.
 - Os bônus de Title Luck provenientes de diferentes fontes são multiplicativos entre si.
 - Na implementação, as probabilidades finais deverão ser normalizadas/redistribuídas para que a soma permaneça em 100% e nenhuma chance ultrapasse 100%. A regra matemática exata de redistribuição ainda precisa ser definida.
+- Decisão (11 a 14/12/2026), Phase 7: rolagem a preço fixo e barato em troféus, sem repetidos (um título que já é seu só gasta a rolagem); a chance de cada raridade é dividida entre os títulos dela; Title Luck = Upgrade × trail; um título novo melhor que todos os do jogador é equipado na hora (só ele mostra a faixa 'New best title'); Auto Roll grátis a cada 0,8 s rodado pelo servidor; painel com MY TITLES e CATALOG (os não tirados aparecem '???'; o Secret só depois de tê-lo); título acima da cabeça na cor da raridade. Detalhes em PLANO_FASE_7.md; os 37 nomes em CATALOGO.md.
 
 ======================================================================
 7. POÇÕES

@@ -328,15 +328,15 @@ return table.freeze({
 		buyOff = hex("CFC8D6"), -- BUY without the Trophies
 		equip = hex("2FBF71"),
 		equipped = hex("8A8494"),
-		-- Each trail's colours (start, end), by id; others use `fallback`.
-		-- PROVISIONAL looks until the real trails.
+		-- Each trail's colours (start, end), by id, matching its name
+		-- (2026-12-14); others use `fallback`.
 		colors = table.freeze({
-			trail01 = table.freeze({ hex("FFFFFF"), hex("9FD8FF") }),
-			trail02 = table.freeze({ hex("2FBF71"), hex("C8FF5A") }),
-			trail03 = table.freeze({ hex("16A9E0"), hex("A64DFF") }),
-			trail04 = table.freeze({ hex("FFB400"), hex("FF3D7F") }),
-			trail05 = table.freeze({ hex("FF3D7F"), hex("7B2FFF") }),
-			special01 = table.freeze({ hex("FF3D7F"), hex("FFB400") }),
+			trail01 = table.freeze({ hex("8B5A2B"), hex("C8955A") }), -- Wooden
+			trail02 = table.freeze({ hex("F4F4F4"), hex("9A9AA6") }), -- Marble
+			trail03 = table.freeze({ hex("FFFFFF"), hex("9FD8FF") }), -- Wind
+			trail04 = table.freeze({ hex("0B6B3A"), hex("39FF88") }), -- Mysterious Green
+			trail05 = table.freeze({ hex("FF8A2A"), hex("E0472E") }), -- Ember
+			special01 = table.freeze({ hex("FF3D7F"), hex("FFB400") }), -- Prism (rainbow)
 		}),
 		fallback = table.freeze({ hex("FFFFFF"), hex("CFC8D6") }),
 		rainbow = table.freeze({ special01 = true }), -- drawn in many colours
