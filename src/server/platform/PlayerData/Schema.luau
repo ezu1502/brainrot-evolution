@@ -6,7 +6,7 @@
 	turns data of that version into the next one. Never edit a migration that
 	has already run against real players.
 
-	Version 16 (phase 8):
+	Version 17 (phase 9):
 	  meta.createdAt     Unix time the profile was created
 	  meta.sessionCount  sessions opened so far
 	  stats.power        the player's Power, a BigNum in its serialized text
@@ -51,6 +51,10 @@
 	                     weeklyClaimed, history = { [id] = true } }.
 	  codes              a section of its own (version 15): { redeemed = {
 	                     [code] = true } }, the codes this player has used.
+	  purchases          a section of its own (version 17): { receipts = {
+	                     [purchaseId] = unix time } }, the Robux purchases
+	                     already given (the newest ones), so a purchase Roblox
+	                     sends again is never given twice.
 
 	The top level holds SECTIONS under text keys (tables like meta and stats;
 	a plain value counts as a section too). An update declares which sections
@@ -65,7 +69,7 @@ local BigNum = require(ReplicatedStorage.Shared.core.BigNum)
 
 local Schema = {}
 
-Schema.VERSION = 16
+Schema.VERSION = 17
 
 local ZERO_TEXT = BigNum.serialize(BigNum.ZERO)
 
@@ -188,6 +192,12 @@ Schema.migrations = {
 		data.settings.lowDetail = false
 		return data
 	end,
+	-- 16 -> 17: adds the purchases, none yet.
+	[16] = function(data: any): any
+		assert(data.purchases == nil, "version 16 data already has purchases")
+		data.purchases = { receipts = {} }
+		return data
+	end,
 } :: { [number]: (data: any) -> any }
 
 -- Only for a player confirmed to have no save.
@@ -214,6 +224,7 @@ function Schema.default(now: number): any
 		rewards = { login = { next = 1, last = -1 }, timers = {} },
 		quests = { day = -1, week = -1, daily = {}, weekly = {}, dailyClaimed = {}, weeklyClaimed = {}, history = {} },
 		codes = { redeemed = {} },
+		purchases = { receipts = {} },
 	}
 end
 
@@ -447,6 +458,18 @@ local function validateCodes(codes: any): string?
 	return nil
 end
 
+local function validatePurchases(purchases: any): string?
+	if type(purchases.receipts) ~= "table" then
+		return "purchases is invalid"
+	end
+	for id, at in purchases.receipts do
+		if type(id) ~= "string" or not isCount(at) then
+			return "purchases is invalid"
+		end
+	end
+	return nil
+end
+
 local function validateSettings(settings: any): string?
 	if type(settings.announcements) ~= "boolean" then
 		return "settings.announcements is invalid"
@@ -470,10 +493,11 @@ local CHECKS: { [string]: (section: any) -> string? } = {
 	rewards = validateRewards,
 	quests = validateQuests,
 	codes = validateCodes,
+	purchases = validatePurchases,
 }
 
 -- The sections every profile has, in the order they are checked.
-Schema.REQUIRED = table.freeze({ "meta", "stats", "pets", "settings", "titles", "trails", "potions", "rewards", "quests", "codes" })
+Schema.REQUIRED = table.freeze({ "meta", "stats", "pets", "settings", "titles", "trails", "potions", "rewards", "quests", "codes", "purchases" })
 
 local function validateSection(name: string, section: any): string?
 	local check = CHECKS[name]

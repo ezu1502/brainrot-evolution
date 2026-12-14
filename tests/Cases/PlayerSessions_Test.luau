@@ -422,6 +422,23 @@ return function(t)
 
 	-- Saving and the lease
 
+	t.test("commit saves now and says whether it is stored (purchases, Phase 9)", function()
+		local env = setup()
+		env.sessions.open(USER)
+		env.sessions.update(USER, addMarker("bought"))
+		expect.truthy(env.sessions.commit(USER))
+		expect.equal(stored(env).data.marker, "bought")
+		env.sessions.update(USER, addMarker("again"))
+		env.fake.down = true
+		expect.falsy(env.sessions.commit(USER))
+		env.fake.down = false
+		expect.truthy(env.sessions.commit(USER))
+		expect.equal(stored(env).data.marker, "again")
+		expect.falsy(env.sessions.commit(99)) -- no session
+		env.sessions.freeze(USER)
+		expect.truthy(env.sessions.commit(USER)) -- test tools: nothing written
+	end)
+
 	t.test("autosaves only when the interval has passed", function()
 		local env = setup()
 		env.sessions.open(USER)

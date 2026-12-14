@@ -194,6 +194,12 @@ function PlayerDataRuntime.new(environment: Environment)
 	end
 
 	-- Test tools only: nothing of this player's session is saved from now on.
+	-- Saves now; true once everything changed so far is stored (purchases).
+	-- Yields.
+	function runtime.commit(player: Player): boolean
+		return sessions.commit(player.UserId)
+	end
+
 	function runtime.freeze(player: Player): boolean
 		return sessions.freeze(player.UserId)
 	end

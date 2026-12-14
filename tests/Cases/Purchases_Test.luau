@@ -1,0 +1,177 @@
+-- Tests for Robux purchases (Phase 9, step 1): Developer Products given once
+-- and saved before Roblox is told (Server.platform.Purchases), and Game
+-- Passes in Server.platform.Entitlements.
+return function(t)
+	local server = game:GetService("ServerScriptService").Server
+	local shared = game:GetService("ReplicatedStorage").Shared
+	local Purchases = require(server.platform.Purchases)
+	local Entitlements = require(server.platform.Entitlements)
+	local Schema = require(server.platform.PlayerData.Schema)
+	local BigNum = require(shared.core.BigNum)
+	local Products = require(shared.config.Products)
+	local Stats = require(shared.rules.Stats)
+	local expect = t.expect
+
+	local PLAYER = { Name = "Buyer", UserId = 7 }
+	local GRANTED = Enum.ProductPurchaseDecision.PurchaseGranted
+	local NOT_YET = Enum.ProductPurchaseDecision.NotProcessedYet
+
+	local function setup()
+		local env = { data = Schema.default(1), saved = nil, canSave = true, ready = true, here = true, after = 0, logs = {} }
+		local function copy(value)
+			if type(value) ~= "table" then
+				return value
+			end
+			local result = {}
+			for k, v in value do
+				result[k] = copy(v)
+			end
+			return result
+		end
+		env.purchases = Purchases.new({
+			playerData = {
+				get = function()
+					return if env.ready then env.data else nil
+				end,
+				update = function(_player, mutator)
+					if not env.ready then
+						return false
+					end
+					local draft = copy(env.data)
+					mutator(draft)
+					env.data = draft
+					return true
+				end,
+				commit = function()
+					if env.canSave then
+						env.saved = copy(env.data)
+					end
+					return env.canSave
+				end,
+			},
+			playerOf = function(userId)
+				return if env.here and userId == PLAYER.UserId then PLAYER :: any else nil
+			end,
+			productIds = { trophies = 111 },
+			now = function()
+				return 500
+			end,
+			log = function(message)
+				table.insert(env.logs, message)
+			end,
+		})
+		env.purchases.handle("trophies", {
+			sections = { "stats" },
+			give = function(_player, draft)
+				Stats.addTrophies(draft, BigNum.fromNumber(10))
+			end,
+			after = function()
+				env.after += 1
+			end,
+		})
+		return env
+	end
+
+	local function receipt(id)
+		return { PlayerId = PLAYER.UserId, ProductId = 111, PurchaseId = id }
+	end
+
+	t.test("a purchase is given once, saved, then confirmed", function()
+		local env = setup()
+		expect.equal(env.purchases.processReceipt(receipt("abc")), GRANTED)
+		expect.truthy(BigNum.eq(Stats.trophiesOf(env.saved), BigNum.fromNumber(10)))
+		expect.equal(env.saved.purchases.receipts.abc, 500)
+		expect.equal(env.after, 1)
+		-- Roblox sends it again: not given twice.
+		expect.equal(env.purchases.processReceipt(receipt("abc")), GRANTED)
+		expect.truthy(BigNum.eq(Stats.trophiesOf(env.data), BigNum.fromNumber(10)))
+		expect.equal(Schema.validate(env.data), nil)
+	end)
+
+	t.test("not confirmed while it cannot be saved; given once when Roblox retries", function()
+		local env = setup()
+		env.canSave = false
+		expect.equal(env.purchases.processReceipt(receipt("x1")), NOT_YET)
+		expect.equal(env.after, 0)
+		env.canSave = true
+		expect.equal(env.purchases.processReceipt(receipt("x1")), GRANTED)
+		expect.truthy(BigNum.eq(Stats.trophiesOf(env.data), BigNum.fromNumber(10))) -- once
+		expect.equal(env.after, 1)
+	end)
+
+	t.test("unknown products, absent players and data not ready wait for a retry", function()
+		local env = setup()
+		expect.equal(env.purchases.processReceipt({ PlayerId = 7, ProductId = 999, PurchaseId = "u" }), NOT_YET)
+		env.here = false
+		expect.equal(env.purchases.processReceipt(receipt("p")), NOT_YET)
+		env.here = true
+		env.ready = false
+		expect.equal(env.purchases.processReceipt(receipt("p")), NOT_YET)
+		expect.equal(env.purchases.productKey(111), "trophies")
+	end)
+
+	t.test("only the newest receipts are kept", function()
+		local env = setup()
+		for index = 1, Purchases.KEEP + 5 do
+			env.data.purchases.receipts[`old{index}`] = index
+		end
+		env.purchases.processReceipt(receipt("new"))
+		local count = 0
+		for _ in env.data.purchases.receipts do
+			count += 1
+		end
+		expect.equal(count, Purchases.KEEP)
+		expect.truthy(env.data.purchases.receipts.new ~= nil)
+		expect.equal(env.data.purchases.receipts.old1, nil)
+	end)
+
+	t.test("Game Passes: owned when Roblox says so; the test experience is free unless TestPaid", function()
+		local owns = { [42] = true }
+		local paid = false
+		local fake = Entitlements.new(123, {
+			ownsPass = function(_player, id)
+				return owns[id] == true
+			end,
+			testPaid = function()
+				return paid
+			end,
+		})
+		local player = { Name = "Anyone" } :: any
+		expect.falsy(fake.has(player, "opAuto"))
+		fake.grant(player, "opAuto")
+		expect.truthy(fake.has(player, "opAuto"))
+		fake.forget(player)
+		expect.falsy(fake.has(player, "opAuto"))
+		local testing = Entitlements.new(10780131646, {
+			ownsPass = function()
+				return false
+			end,
+			testPaid = function()
+				return paid
+			end,
+		})
+		expect.truthy(testing.has(player, "opAuto"))
+		paid = true
+		expect.falsy(testing.has(player, "opAuto")) -- the paid game, to try buying
+	end)
+
+	t.test("every product and pass has a price and a name", function()
+		for _, group in { Products.passes, Products.products } do
+			for key, row in group do
+				expect.truthy(type(row.price) == "number" and row.price > 0)
+				expect.truthy(type(row.name) == "string" and row.name ~= "")
+			end
+		end
+	end)
+
+	t.test("version 16 data migrates to version 17: no purchases yet", function()
+		local v16 = Schema.default(1)
+		v16.purchases = nil
+		local data = Schema.migrations[16](v16)
+		expect.equal(Schema.validate(data), nil)
+		expect.equal(next(data.purchases.receipts), nil)
+		local wrong = Schema.default(1)
+		wrong.purchases.receipts.x = -1
+		expect.equal(Schema.validate(wrong), "purchases is invalid")
+	end)
+end

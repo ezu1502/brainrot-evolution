@@ -27,6 +27,9 @@ local Boosting = require(script.Parent.features.Boosting)
 local Rewarding = require(script.Parent.features.Rewarding)
 local Questing = require(script.Parent.features.Questing)
 local Settings = require(script.Parent.features.Settings)
+local Purchases = require(script.Parent.platform.Purchases)
+local Products = require(ReplicatedStorage.Shared.config.Products)
+local MarketplaceService = game:GetService("MarketplaceService")
 local WorldEggs = require(script.Parent.platform.WorldEggs)
 local Pets = require(ReplicatedStorage.Shared.rules.Pets)
 local WorldBrainrots = require(script.Parent.platform.WorldBrainrots)
@@ -398,6 +401,38 @@ local settings = Settings.new({
 	end,
 })
 settings.init()
+
+-- Robux (Phase 9). Game Passes: asked once per session, and granted at once
+-- when bought. Developer Products: given and SAVED before Roblox is told
+-- (Purchases); each feature adds what its products give (later steps).
+Players.PlayerAdded:Connect(function(player: Player)
+	Entitlements.load(player)
+end)
+for _, player in Players:GetPlayers() do
+	task.spawn(Entitlements.load, player)
+end
+Players.PlayerRemoving:Connect(function(player: Player)
+	Entitlements.forget(player)
+end)
+MarketplaceService.PromptGamePassPurchaseFinished:Connect(function(player: Player, passId: number, purchased: boolean)
+	local key = Entitlements.passKey(passId)
+	if purchased and key then
+		Entitlements.grant(player, key)
+	end
+end)
+local productIds = (Products.ids :: any)[game.GameId]
+local purchases = Purchases.new({
+	playerData = PlayerDataService,
+	playerOf = function(userId: number): Player?
+		return Players:GetPlayerByUserId(userId)
+	end,
+	productIds = if productIds then productIds.products else {},
+	now = function(): number
+		return os.time()
+	end,
+	log = warn,
+})
+MarketplaceService.ProcessReceipt = purchases.processReceipt
 
 Net.onInbound(function(player: Player, name: string)
 	if name ~= "RequestSync" then

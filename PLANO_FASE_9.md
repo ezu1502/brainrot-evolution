@@ -1,0 +1,100 @@
+# Phase 9 — monetização (Game Passes, compras avulsas, ovos pagos, loja)
+
+Plano de 15/12/2026, em discussão com o usuário. Ler antes:
+[CONTINUIDADE.md](CONTINUIDADE.md), a
+[especificação](brainrot_evolution_scope.txt) (seções 3, 8, 16, 17) e o
+[catálogo](CATALOGO.md).
+
+Cada etapa só começa com autorização. Preços provisórios numa tabela fácil de
+mudar.
+
+## 1. Decidido (15/12/2026)
+
+### O que se vende
+| Item | Tipo | Onde aparece | R$ provisório |
+|---|---|---|---|
+| OP Auto | Game Pass | botão da HUD | 249 |
+| Auto Hatch | Game Pass | cartão do ovo | 149 |
+| Return Pad 2× | Game Pass | pads dos Stages | 99 |
+| Return Pad 10× | Game Pass | pads dos Stages | 399 |
+| Auto Rebirth | Game Pass | painel Rebirth | 199 |
+| Slot de pet 6 / 7 | Game Pass (um cada) | PETS, Upgrades | 149 / 249 |
+| ×2 Power / ×2 Troféus / ×2 Luck (poções permanentes) | Game Pass (um cada) | loja | 299 / 249 / 199 |
+| Skip Rebirth | compra avulsa | painel Rebirth | 49 |
+| REVIVE | compra avulsa | "You Died!" | 15 |
+| CLEAR THIS STAGE | compra avulsa | "You Died!" | 25 |
+| Recuperar a sequência do login | compra avulsa | painel Rewards | 29 |
+| Skip Stage | compra avulsa | TELEPORT | 35 |
+| Ovo pago 1 / 2 (por ovo) | compra avulsa, item aleatório pago | loja / expositor | 49 / 99 |
+| Trails exclusivas | compra avulsa (uma vez cada) | loja | 149 a 499 |
+
+### Decisões do usuário
+- **Não se vendem troféus por Robux:** pela regra do Roblox, isso tornaria os
+  ovos normais e as rolagens de título "itens aleatórios pagos" (chances do
+  Secret à mostra, bloqueio em alguns países). A loja vende o que acelera os
+  troféus (passe ×2, poção, pads 2× e 10×).
+- **Sem VIP Teleport** (estragaria a progressão: "é como zerar o jogo sem
+  fazer nada").
+- **Skip Stage** (compra avulsa): leva ao próximo Stage ainda não desbloqueado
+  (o que vem depois do próximo a vencer) e começa a jornada ali; ainda é
+  preciso lutar; o Stage pulado não conta como vencido nem paga Return Pad;
+  morrer gasta a compra.
+- **Ovos pagos:** 2 ovos, cada um com **pets exclusivos** e **pets que voltam**
+  dos ovos normais com chances melhores. Nomes dos exclusivos: o usuário manda
+  ou Claude sugere no mesmo estilo.
+- **Loja (botão Shop):** duas partes separadas **de forma orgânica, sem
+  títulos** como "ROBUX" ou "TROPHIES": a de Robux (Game Passes, trails
+  exclusivas, ovos pagos) e a de troféus, **só com poções** por enquanto
+  (Power, Trophy, Luck de 10 min, preço proporcional ao maior Stage), feita
+  para receber mais itens depois.
+- Preços provisórios aprovados.
+
+### Segurança e regras do Roblox
+- Compra avulsa: o servidor entrega e **salva** antes de confirmar ao Roblox;
+  cada recibo fica nos dados, para nunca entregar duas vezes.
+- Game Pass: o servidor confere com o Roblox; o `Entitlements` deixa de liberar
+  tudo e passa a perguntar de verdade.
+- Ovos pagos: PolicyService por jogador (onde é proibido, o ovo fica
+  escondido); todas as chances em %, com o Secret e a Luck, antes da compra; o
+  usuário declara no questionário de classificação e testa no Player
+  Emulator.
+- Testes: no Studio as compras são de teste. Na Dev Test tudo continua
+  liberado de graça, com uma ferramenta de teste para desligar e experimentar
+  o fluxo de compra.
+- Os produtos são criados pela API do Roblox (o usuário autorizou); os ids
+  ficam numa tabela por jogo (Dev Test e jogo público são separados).
+
+### Etapa 0 aprovada (15/12/2026)
+- Canvas: quadros 26 (painel Shop: em cima, sem título, a parte de Robux;
+  embaixo, separada por um fundo mais escuro, a de troféus com as poções) e 27
+  (ovo pago com todas as chances); o resto em texto na nota n14 (Skip Stage no
+  TELEPORT, Restore streak no Rewards, preços nos botões que já existem).
+- **O ovo pago mostra tudo, inclusive nome e chance do Secret** (decisão do
+  usuário, 15/12/2026): é a regra do Roblox para itens aleatórios pagos. Os
+  ovos de troféus e os títulos continuam com o Secret escondido.
+
+### Etapa 1 pronta (15/12/2026): a base das compras no servidor
+- `Shared/config/Products`: os Game Passes e as compras avulsas com nome e
+  preço provisório, e os ids por jogo (vazios até a etapa 2).
+- `Entitlements`: um Game Pass é do jogador quando o Roblox diz
+  (`UserOwnsGamePassAsync`, perguntado ao entrar e guardado na sessão;
+  concedido na hora ao comprar). Na Dev Test o que já era grátis continua
+  grátis, a não ser que o testador ligue o atributo `TestPaid`, para ver o jogo
+  pago e testar as compras.
+- `platform/Purchases`: responde ao `ProcessReceipt` do Roblox; dá a compra,
+  **salva e só então confirma** (`PlayerSessions.commit`, novo: salvar agora e
+  saber se deu certo); cada recibo fica nos dados (dados v17: seção
+  `purchases`, os 100 mais novos), então uma compra reenviada nunca é dada
+  duas vezes, e uma que não salvou é tentada de novo pelo Roblox.
+
+## 2. Etapas (proposta)
+
+| Etapa | Entrega | O usuário confere |
+|---|---|---|
+| 0 | Canvas: o painel Shop (duas partes sem títulos) e o cartão do ovo pago com as chances; o resto em texto | o desenho |
+| 1 | Base no servidor: tabela de produtos e preços, Game Passes no `Entitlements`, compras avulsas com recibo salvo, testes | testes |
+| 2 | Criar os produtos na Dev Test (API) e ligar os Game Passes que já têm botão | jogar |
+| 3 | Compras avulsas: Skip Rebirth, REVIVE, CLEAR THIS STAGE, recuperar a sequência, Skip Stage | jogar |
+| 4 | Ovos pagos: PolicyService, chances, pets novos | jogar |
+| 5 | Painel Shop, poções permanentes, trails exclusivas e poções por troféus | jogar |
+| 6 | Catálogo e fechamento | revisar |

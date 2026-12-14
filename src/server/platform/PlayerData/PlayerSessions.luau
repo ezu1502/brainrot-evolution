@@ -417,15 +417,13 @@ function PlayerSessions.new(dependencies: Dependencies)
 		return true
 	end
 
-	function sessions.save(userId: number)
-		local record = records[userId]
-		if not record then
-			return
+	-- One save of the record (the lock already held). Returns whether the
+	-- store confirmed the data as it was when the save began.
+	local function saveLocked(record: Record): boolean
+		if record.closing or record.data == nil then
+			return false
 		end
-		withLock(record, function()
-			if record.closing or record.data == nil then
-				return
-			end
+		do
 			local startedAt = clock()
 			record.attemptedAt = startedAt
 			-- update() may swap record.data while the request is in progress.
@@ -442,14 +440,43 @@ function PlayerSessions.new(dependencies: Dependencies)
 				end
 				-- Otherwise it stays paused until the next save confirms all.
 			elseif result.reason == "unavailable" then
-				log(`save for {userId} failed: {result.detail or ""}`)
+				log(`save for {record.userId} failed: {result.detail or ""}`)
 				checkLease(record)
 			else
 				-- This server may not write anymore: its copy is discarded.
-				log(`save for {userId} refused: {result.reason} {result.detail or ""}`)
+				log(`save for {record.userId} refused: {result.reason} {result.detail or ""}`)
 				fail(record, result.reason or "lost")
 			end
+			return result.ok == true
+		end
+	end
+
+	function sessions.save(userId: number)
+		local record = records[userId]
+		if not record then
+			return
+		end
+		withLock(record, function()
+			saveLocked(record)
 		end)
+	end
+
+	-- Saves now and says whether everything changed so far is stored (Phase
+	-- 9: a purchase is confirmed to Roblox only after this). Yields. A frozen
+	-- session (test tools) writes nothing and answers true.
+	function sessions.commit(userId: number): boolean
+		local record = records[userId]
+		if not record or record.closing or record.data == nil then
+			return false
+		end
+		if record.frozen then
+			return true
+		end
+		local ok = false
+		withLock(record, function()
+			ok = saveLocked(record)
+		end)
+		return ok
 	end
 
 	-- Test tools only: nothing of this session is written from now on (see
