@@ -335,6 +335,37 @@ return table.freeze({
 		-- The red count on a HUD button with rewards waiting (board 25).
 		alert = hex("E0472E"),
 	}),
+	-- The QUESTS panel (canvas board 24; pixels).
+	quests = table.freeze({
+		header = hex("16A9E0"),
+		width = 880,
+		rowHeight = 78,
+		listHeight = 360, -- four rows; more scroll
+		tabOn = hex("16A9E0"),
+		tabOff = hex("8A8494"),
+		bar = hex("16A9E0"),
+		barDone = hex("2FBF71"),
+		-- PROVISIONAL emoji, by counter or stat; others use `fallback`.
+		icons = table.freeze({
+			enemies = "⚔️",
+			stages = "🚩",
+			bosses = "👹",
+			padRewards = "🏆",
+			eggs = "🥚",
+			titleRolls = "👑",
+			clicks = "👆",
+			fusions = "🌀",
+			playtime = "⏰",
+			rebirths = "🔄",
+			highestStage = "🚩",
+			brainrots = "🧠",
+			pets = "🐾",
+			titles = "👑",
+			trails = "✨",
+			upgradeLevels = "📈",
+		}),
+		fallback = "⭐",
+	}),
 	-- Potions on the HUD (canvas board 25; pixels unless said).
 	potions = table.freeze({
 		colors = table.freeze({ power = hex("FF8A2A"), trophy = hex("FFC21C"), luck = hex("2FBF71") }),

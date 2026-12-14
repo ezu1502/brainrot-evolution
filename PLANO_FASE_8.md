@@ -183,6 +183,16 @@ seguinte, sem que ficar parado valha mais do que jogar.
   aberta, feita e não pega (RewardClaimed com source "quest").
 - Ferramenta de teste `TestQuest` ("enemies=50"): conta como o jogo contaria.
 
+### Etapa 6 pronta (15/12/2026): painel Quests
+- `client/state/QuestsView` (as listas do dia e da semana com o progresso,
+  as históricas abertas, a contagem regressiva da renovação, quantas esperam
+  CLAIM), `ui/QuestsPanel` (quadro 24: abas DAILY n/4, WEEKLY n/10 e HISTORY;
+  uma linha por missão com ícone, texto, barra "feito / meta", recompensa e
+  CLAIM ou CLAIMED) e `features/Questing` (cliente). Selo vermelho no botão
+  Quests; o aviso "+N Trophies" ao pegar é o mesmo do Rewards.
+- Testado no jogo pelo usuário (15/12/2026): a missão de 500 cliques (o
+  auto-clicker não conta), CLAIM, selo, semanais e históricas; tudo certo.
+
 ## 2. Etapas
 
 | Etapa | Entrega | O usuário confere |

@@ -69,6 +69,9 @@ local modules = {
 	-- Daily login and playtime rewards (Phase 8): the panel, then the feature.
 	{ name = "RewardsPanel", module = require(root:WaitForChild("ui"):WaitForChild("RewardsPanel")) :: any },
 	{ name = "Rewarding", module = require(root:WaitForChild("features"):WaitForChild("Rewarding")) :: any },
+	-- Quests (Phase 8): the panel, then the feature.
+	{ name = "QuestsPanel", module = require(root:WaitForChild("ui"):WaitForChild("QuestsPanel")) :: any },
+	{ name = "Questing", module = require(root:WaitForChild("features"):WaitForChild("Questing")) :: any },
 	-- Cosmetic only: no other module reads the day/night state.
 	{ name = "DayNight", module = require(root:WaitForChild("world"):WaitForChild("DayNight")) :: any },
 }

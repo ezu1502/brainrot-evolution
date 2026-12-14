@@ -206,6 +206,42 @@ return table.freeze({
 		gained = "+%s Trophies",
 		timers = table.freeze({ every5 = "Every 5 min", every15 = "Every 15 min", every60 = "Every hour" }),
 	}),
+	-- The QUESTS panel (Phase 8, board 24). %d and %s are replaced.
+	quests = table.freeze({
+		title = "QUESTS",
+		daily = "DAILY %d/%d",
+		weekly = "WEEKLY %d/%d",
+		history = "HISTORY",
+		renewDaily = "New daily quests in %s",
+		renewWeekly = "New weekly quests in %s",
+		historyInfo = "One-time goals: the next ones appear as you go",
+		claim = "CLAIM",
+		claimed = "CLAIMED",
+		progress = "%s / %s",
+		note = "4 daily and 10 weekly quests, the same for everyone, new at 00:00 UTC (weekly: Mondays).",
+		-- What a daily or weekly quest asks, by what it counts.
+		counters = table.freeze({
+			enemies = "Defeat %d enemies",
+			stages = "Clear %d Stages",
+			bosses = "Defeat %d bosses",
+			padRewards = "Collect %d Return Pad rewards",
+			eggs = "Open %d eggs",
+			titleRolls = "Roll %d titles",
+			clicks = "Click %d times",
+			fusions = "Fuse pets %d times",
+			playtime = "Claim %d playtime rewards",
+		}),
+		-- What a history quest asks, by what it reads.
+		stats = table.freeze({
+			rebirths = "Rebirth %d times",
+			highestStage = "Clear Stage %d",
+			brainrots = "Own %d Brainrots",
+			pets = "Own %d pets",
+			titles = "Own %d titles",
+			trails = "Own %d trails",
+			upgradeLevels = "Buy %d Upgrade levels",
+		}),
+	}),
 	-- Potions (Phase 8): their names and what they boost.
 	potions = table.freeze({
 		names = table.freeze({ power = "Power Potion", trophy = "Trophy Potion", luck = "Luck Potion" }),
