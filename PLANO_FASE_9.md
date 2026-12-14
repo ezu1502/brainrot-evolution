@@ -87,6 +87,21 @@ mudar.
   `purchases`, os 100 mais novos), então uma compra reenviada nunca é dada
   duas vezes, e uma que não salvou é tentada de novo pelo Roblox.
 
+### Decisão (15/12/2026): não criar produtos na Dev Test
+- Os produtos do Roblox pertencem a um jogo só e não podem ser apagados:
+  criados na Dev Test, não serviriam no jogo público e ficariam sobrando. O
+  jogo público **ainda não existe**.
+- Então (opção b, escolhida pelo usuário): uma ferramenta de teste
+  **`TestBuy`** simula a compra no servidor pelo mesmo caminho do Roblox
+  (recibo, entrega, salvar antes de confirmar; Game Pass liberado na hora), e
+  todos os efeitos são testados no jogo assim. Os produtos de verdade são
+  criados **uma vez, direto no jogo público**, quando ele existir; aí se
+  testa a janela de compra real antes de abrir aos jogadores.
+- Para criar pela API, o usuário precisará ligar em Assistant Settings → MCP
+  Permissions → Money & monetization: `game-pass:write` e
+  `developer-product:write` (as de leitura já estão ligadas).
+- A etapa 2 passa a ser: `TestBuy` e ligar os Game Passes que já têm botão.
+
 ## 2. Etapas (proposta)
 
 | Etapa | Entrega | O usuário confere |

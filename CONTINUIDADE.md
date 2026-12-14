@@ -32,8 +32,12 @@ Atualizado em 15/12/2026.
   nomes e números em [CATALOGO.md](CATALOGO.md). A Phase 8 trouxe poções,
   login diário, recompensas de 5, 15 e 60 minutos (com AFK), missões e o
   painel Settings (Music, SFX, Low Detail, avisos e códigos).
-- **Próximo:** a Phase 9 (monetização). Antes de implementar, apresentar o
-  plano e esperar a aprovação do usuário.
+- **Phase 9 (monetização) em andamento:** plano em
+  [PLANO_FASE_9.md](PLANO_FASE_9.md); etapa 0 (canvas 26 e 27) aprovada;
+  etapa 1 (base das compras no servidor) feita em 15/12. **Próximo:** etapa 2,
+  com a ferramenta `TestBuy` (compras simuladas no servidor, porque o jogo
+  público ainda não existe e os produtos não serão criados na Dev Test) e os
+  Game Passes que já têm botão.
 - **Retoques visuais (usuário, 15/12/2026):** ficam para uma **fase própria de
   visual**; o usuário vai passar os detalhes. Junta-se a ela a lista de
   polimento abaixo.
@@ -47,8 +51,9 @@ Atualizado em 15/12/2026.
     sequência do login com Robux (Phase 9); o Roblox desconectar quem fica
     20 minutos parado (especificação, seção 16).
 - **GitHub:** tudo até o fechamento da Phase 8 e a tag `phase-8-completed`
-  foram enviados em 15/12 (com autorização).
-- Suíte: **663 de 663** em 15/12.
+  foram enviados em 15/12. O commit `24dafd2` (plano e etapa 1 da Phase 9)
+  está só local.
+- Suíte: **671 de 671** em 15/12.
 - Ferramentas de teste (só na Dev Test, nada é salvo): `TestPower`,
   `TestRebirths`, `TestHighestStage`, `TestTrophies`, `TestUpgrade`,
   `TestPotion` ("luck=300"), `TestReward` ("every60=3590",
