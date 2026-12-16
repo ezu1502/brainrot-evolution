@@ -153,6 +153,62 @@ return function(t)
 		expect.truthy(testing.has(player, "opAuto"))
 		paid = true
 		expect.falsy(testing.has(player, "opAuto")) -- the paid game, to try buying
+		expect.truthy(testing.has(player, "testTools")) -- but the test tools stay (TestBuy)
+	end)
+
+	t.test("a product key goes the same way as a receipt (TestBuy's path)", function()
+		local env = setup()
+		expect.equal(env.purchases.grantKey(PLAYER :: any, "trophies", "test-1"), GRANTED)
+		expect.truthy(BigNum.eq(Stats.trophiesOf(env.saved), BigNum.fromNumber(10)))
+		expect.equal(env.purchases.grantKey(PLAYER :: any, "trophies", "test-1"), GRANTED) -- once
+		expect.truthy(BigNum.eq(Stats.trophiesOf(env.data), BigNum.fromNumber(10)))
+		expect.equal(env.purchases.grantKey(PLAYER :: any, "nothing", "test-2"), NOT_YET)
+	end)
+
+	t.test("the passes a player has are listed, and a change is told", function()
+		local paid = false
+		local fake = Entitlements.new(10780131646, {
+			ownsPass = function()
+				return false
+			end,
+			testPaid = function()
+				return paid
+			end,
+		})
+		local player = { Name = "Anyone" } :: any
+		local told = 0
+		fake.onChange(function()
+			told += 1
+		end)
+		expect.truthy(table.find(fake.owned(player), "opAuto") ~= nil) -- free in the test experience
+		paid = true
+		expect.equal(table.find(fake.owned(player), "opAuto"), nil)
+		fake.grant(player, "opAuto")
+		expect.equal(told, 1)
+		expect.truthy(table.find(fake.owned(player), "opAuto") ~= nil)
+	end)
+
+	t.test("the client's Store shows prices from the table and what the server says is owned", function()
+		local client = game:GetService("StarterPlayer").StarterPlayerScripts.Client
+		local Store = require(client.platform.Store)
+		local Labels = require(shared.content.Labels)
+		expect.equal(Store.priceText("opAuto"), string.format(Labels.store.price, Products.passes.opAuto.price))
+		expect.equal(Store.priceText("revive"), string.format(Labels.store.price, Products.products.revive.price))
+		local changes = 0
+		Store.onChange(function()
+			changes += 1
+		end)
+		Store.setOwned({ "autoHatch" })
+		expect.truthy(Store.owns("autoHatch"))
+		expect.falsy(Store.owns("opAuto"))
+		expect.equal(changes, 1)
+		local notices = {}
+		Store.setNotice(function(text)
+			table.insert(notices, text)
+		end)
+		Store.buy("opAuto") -- no ids in the Dev Test: a notice
+		expect.equal(notices[1], Labels.store.notYet)
+		Store.setOwned({})
 	end)
 
 	t.test("every product and pass has a price and a name", function()

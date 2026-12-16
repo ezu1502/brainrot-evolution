@@ -22,6 +22,7 @@ local Labels = require(ReplicatedStorage.Shared.content.Labels)
 local PetsView = require(script.Parent.Parent.state.PetsView)
 local PetsPanel = require(script.Parent.PetsPanel)
 local Theme = require(script.Parent.Theme)
+local Store = require(script.Parent.Parent.platform.Store)
 local Widgets = require(script.Parent.Widgets)
 
 local LOOK = Theme.pets
@@ -201,7 +202,7 @@ function EggCard.new(index: number, adornee: BasePart?): Card
 		end
 		if autoButton and autoCaption then
 			autoButton.BackgroundColor3 = if autoHatch.on then Theme.colors.green else (if autoHatch.owned then Theme.colors.cyan else Theme.colors.disabled)
-			autoCaption.Text = if autoHatch.owned then TEXT.autoHatch .. (if autoHatch.on then " ON" else "") else TEXT.autoHatchPrice
+			autoCaption.Text = if autoHatch.owned then TEXT.autoHatch .. (if autoHatch.on then " ON" else "") else `{TEXT.autoHatch} {Store.priceText("autoHatch")}`
 		end
 	end
 

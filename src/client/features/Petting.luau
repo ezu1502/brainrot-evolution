@@ -18,6 +18,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Pets = require(ReplicatedStorage.Shared.rules.Pets)
 local Net = require(script.Parent.Parent.platform.Net)
+local Store = require(script.Parent.Parent.platform.Store)
 local ShownState = require(script.Parent.Parent.state.ShownState)
 local PetsView = require(script.Parent.Parent.state.PetsView)
 local Hud = require(script.Parent.Parent.ui.Hud)
@@ -78,7 +79,8 @@ local function trackStand(model: Instance)
 	end)
 	card.onAutoHatch(function(at: number)
 		if not autoHatch.owned then
-			return -- paid: the purchase comes with monetization (Phase 9)
+			Store.buy("autoHatch") -- Roblox's purchase window (Phase 9)
+			return
 		end
 		Net.send("SetAutoHatch", if autoHatch.index == at then 0 else at)
 	end)
@@ -152,6 +154,13 @@ local function revealList(pets: any): { { name: string, rarity: string, tier: nu
 end
 
 function Petting.init()
+	-- A Game Pass bought (or the test experience's free access turned off).
+	Store.onChange(function()
+		autoHatch.owned = Store.owns("autoHatch")
+		if not autoHatch.owned and autoHatch.index ~= nil then
+			Net.send("SetAutoHatch", 0)
+		end
+	end)
 	PetsPanel.on("equip", function(uid: string)
 		Net.send("PetEquip", uid)
 	end)

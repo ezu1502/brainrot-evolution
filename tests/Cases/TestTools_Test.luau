@@ -51,6 +51,11 @@ return function(t)
 				table.insert(env.potions, { kind = kind, seconds = seconds })
 				return true
 			end,
+			testBuy = function(_player, key)
+				env.bought = env.bought or {}
+				table.insert(env.bought, key)
+				return key == "opAuto"
+			end,
 		})
 		return env
 	end
@@ -144,6 +149,18 @@ return function(t)
 		local outside = setup({ allowed = false })
 		expect.falsy(outside.tools.givePotion(PLAYER :: any, "luck=300"))
 		expect.equal(outside.potions, nil)
+	end)
+
+	t.test("simulates a purchase the game's way, after freezing the session", function()
+		local env = setup()
+		expect.truthy(env.tools.buy(PLAYER :: any, " opAuto "))
+		expect.truthy(env.frozen)
+		expect.equal(env.bought[1], "opAuto")
+		expect.falsy(env.tools.buy(PLAYER :: any, "jetpack")) -- unknown: refused by the game
+		expect.falsy(env.tools.buy(PLAYER :: any, 5))
+		local outside = setup({ allowed = false })
+		expect.falsy(outside.tools.buy(PLAYER :: any, "opAuto"))
+		expect.equal(outside.bought, nil)
 	end)
 
 	t.test("does nothing outside the test experience", function()

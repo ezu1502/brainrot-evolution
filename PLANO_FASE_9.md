@@ -102,6 +102,32 @@ mudar.
   `developer-product:write` (as de leitura já estão ligadas).
 - A etapa 2 passa a ser: `TestBuy` e ligar os Game Passes que já têm botão.
 
+### Etapa 2 pronta (16/12/2026): TestBuy e os Game Passes com botão
+- `Purchases.grantKey`: o mesmo caminho do recibo do Roblox, a partir da chave
+  do produto; o `processReceipt` passa por ele.
+- Ferramenta de teste **`TestBuy`** ("opAuto", "revive"...): um Game Pass é
+  liberado na hora; uma compra avulsa vai pelo `grantKey` (entrega, salva,
+  confirma). Junto com **`TestPaid`** (true), que desliga o grátis da Dev
+  Test para aquele jogador, dá para testar o jogo pago inteiro.
+- O servidor avisa o cliente dos passes que ele tem (`Passes`), ao entrar, ao
+  comprar e quando o `TestPaid` muda (`Entitlements.owned`, `onChange`).
+- Cliente: `platform/Store` (preço da tabela, o que é seu, a janela de compra
+  do Roblox; sem produto criado, um aviso "Purchases open when the game
+  launches"). O OP Auto e o Auto Hatch mostram o preço de verdade e abrem a
+  compra; ao comprar, passam a funcionar na hora.
+- Os Return Pads 2× e 10× já respeitavam o passe no servidor; a compra deles
+  fica na loja (etapa 5).
+- O verificador de tipos foi atualizado (1.71.0) e ficou mais rigoroso: uma
+  anotação de tipo corrigida no `Combat.luau` (Phase 4), sem mudar nada.
+- Correção após o teste do usuário: o `TestPaid` desligava também a permissão
+  das ferramentas de teste, e o `TestBuy` era recusado; agora as ferramentas
+  continuam ligadas com o `TestPaid`.
+- Testado no jogo pelo usuário (16/12/2026): `TestPaid` mostra os preços,
+  `TestBuy` libera o OP Auto na hora; funcionou.
+- **Para a fase visual (usuário, 16/12/2026):** trocar o "R$" dos preços pelo
+  ícone do Robux, para não confundir com reais (o texto vem de
+  `Labels.store.price`).
+
 ## 2. Etapas (proposta)
 
 | Etapa | Entrega | O usuário confere |

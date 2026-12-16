@@ -40,7 +40,8 @@ Atualizado em 15/12/2026.
   Game Passes que já têm botão.
 - **Retoques visuais (usuário, 15/12/2026):** ficam para uma **fase própria de
   visual**; o usuário vai passar os detalhes. Junta-se a ela a lista de
-  polimento abaixo.
+  polimento abaixo. Já anotado para ela: trocar o "R$" dos preços em Robux
+  pelo ícone do Robux (16/12/2026).
 - **Pedidos para depois:**
   - da Phase 7: animação do roll de títulos; rastro das trails mais visível;
     desconto no Open 3 e Open 10 (fase de números); ovos e Auto Hatch por

@@ -10,6 +10,10 @@
 	                                   finished)
 	  Entitlements.forget(player)      on leaving
 	  Entitlements.passKey(id) -> key? the pass a Roblox id is
+	  Entitlements.owned(player) -> { key }   every pass the player has now
+	                                   (bought, or free in the test experience)
+	  Entitlements.onChange(callback(player))  after load and grant (Main
+	                                   tells the client)
 	  Entitlements.new(universeId, dependencies?)   the same rules for another
 	                                   universe (tests)
 
@@ -19,7 +23,8 @@
 	TEST experience only: everything in FREE_FOR_TESTING is granted to
 	everyone, so the game can be tried without buying. A player with the
 	attribute "TestPaid" set to true there sees the paid game instead, to try
-	the purchases (Studio purchases are test ones). Any other experience, the
+	the purchases (Studio purchases are test ones); the test tools stay on
+	for them (TestBuy is how they buy there). Any other experience, the
 	public game included, grants only what was bought, so the free access
 	cannot leak by publishing.
 ]]
@@ -73,12 +78,23 @@ function Entitlements.new(universeId: number, dependencies: Dependencies?)
 		end
 	end
 	local owned: { [Player]: { [string]: boolean } } = {}
+	local listeners: { (player: Player) -> () } = {}
+
+	local function changed(player: Player)
+		for _, listener in listeners do
+			listener(player)
+		end
+	end
 
 	local entitlements = {}
 
 	function entitlements.has(player: Player, entitlement: string): boolean
-		if testing and FREE_FOR_TESTING[entitlement] == true and not deps.testPaid(player) then
-			return true
+		if testing and FREE_FOR_TESTING[entitlement] == true then
+			-- TestPaid shows the paid game, but the test tools themselves
+			-- (TestBuy among them) stay on.
+			if entitlement == "testTools" or not deps.testPaid(player) then
+				return true
+			end
 		end
 		local mine = owned[player]
 		return mine ~= nil and mine[entitlement] == true
@@ -93,12 +109,14 @@ function Entitlements.new(universeId: number, dependencies: Dependencies?)
 				mine[key] = true
 			end
 		end
+		changed(player)
 	end
 
 	function entitlements.grant(player: Player, entitlement: string)
 		local mine = owned[player] or {}
 		owned[player] = mine
 		mine[entitlement] = true
+		changed(player)
 	end
 
 	function entitlements.forget(player: Player)
@@ -107,6 +125,21 @@ function Entitlements.new(universeId: number, dependencies: Dependencies?)
 
 	function entitlements.passKey(id: number): string?
 		return passKeys[id]
+	end
+
+	function entitlements.owned(player: Player): { string }
+		local list = {}
+		for key in Products.passes :: { [string]: any } do
+			if entitlements.has(player, key) then
+				table.insert(list, key)
+			end
+		end
+		table.sort(list)
+		return list
+	end
+
+	function entitlements.onChange(callback: (player: Player) -> ())
+		table.insert(listeners, callback)
 	end
 
 	return table.freeze(entitlements)
@@ -118,5 +151,7 @@ Entitlements.load = default.load
 Entitlements.grant = default.grant
 Entitlements.forget = default.forget
 Entitlements.passKey = default.passKey
+Entitlements.owned = default.owned
+Entitlements.onChange = default.onChange
 
 return table.freeze(Entitlements)

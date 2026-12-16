@@ -28,6 +28,7 @@ local Balance = require(ReplicatedStorage.Shared.config.Balance)
 local Labels = require(ReplicatedStorage.Shared.content.Labels)
 local Contract = require(ReplicatedStorage.Shared.net.Contract)
 local Net = require(script.Parent.Parent.platform.Net)
+local Store = require(script.Parent.Parent.platform.Store)
 local LatestSender = require(script.Parent.Parent.input.LatestSender)
 local ShownState = require(script.Parent.Parent.state.ShownState)
 local Hud = require(script.Parent.Parent.ui.Hud)
@@ -65,7 +66,7 @@ local function render()
 	if opOwned then
 		Hud.setText("opAuto.chip", if mode == "op" then text.on else text.off)
 	else
-		Hud.setText("opAuto.chip", text.opPrice)
+		Hud.setText("opAuto.chip", Store.priceText("opAuto"))
 	end
 end
 
@@ -82,13 +83,22 @@ local function request(which: Mode)
 	-- Pressing the mode that is on turns it off.
 	local wanted: Mode = if mode == which then "off" else which
 	if wanted == "op" and not opOwned then
-		return -- the paywall will go here (monetization phase)
+		Store.buy("opAuto") -- Roblox's purchase window (Phase 9)
+		return
 	end
 	apply(wanted) -- shown at once; the server's answer settles it
 	requests.push(wanted)
 end
 
 function AutoClicking.init()
+	-- A Game Pass bought (or the test experience's free access turned off).
+	Store.onChange(function()
+		opOwned = Store.owns("opAuto")
+		if not opOwned and mode == "op" then
+			apply("off")
+		end
+		render()
+	end)
 	Net.on("AutoClickState", function(state: any)
 		if type(state) ~= "table" then
 			return

@@ -13,6 +13,9 @@
 	      with error: then nothing is given, Roblox is told to retry),
 	      after = function(player)? (messages, once given and saved) }
 	  purchases.processReceipt(info) -> Enum.ProductPurchaseDecision
+	  purchases.grantKey(player, key, receiptId) -> Enum.ProductPurchaseDecision
+	      the same, from a product key (processReceipt's own path; the test
+	      tool TestBuy uses it to simulate a purchase)
 	  purchases.productKey(id) -> key?
 
 	Dependencies are injected so tests can run it without Roblox services:
@@ -85,21 +88,18 @@ function Purchases.new(dependencies: Dependencies)
 		end
 	end
 
-	function purchases.processReceipt(info: any): Enum.ProductPurchaseDecision
+	function purchases.grantKey(player: Player, key: string, receiptId: string): Enum.ProductPurchaseDecision
 		local NOT_YET = Enum.ProductPurchaseDecision.NotProcessedYet
-		local key = if type(info) == "table" then keys[info.ProductId] else nil
-		local handler = if key then handlers[key] else nil
-		local player = if type(info) == "table" then dependencies.playerOf(info.PlayerId) else nil
-		if handler == nil or player == nil then
-			-- Not ours to give now (unknown product, player not here): Roblox
-			-- sends it again later.
+		local handler = handlers[key]
+		if handler == nil then
+			dependencies.log(`[Purchases] {key} has nothing to give yet`)
 			return NOT_YET
 		end
 		local data = playerData.get(player)
 		if data == nil then
 			return NOT_YET
 		end
-		local receipt = tostring(info.PurchaseId)
+		local receipt = receiptId
 		if data.purchases.receipts[receipt] == nil then
 			local sections = table.clone(handler.sections)
 			table.insert(sections, "purchases")
@@ -123,6 +123,17 @@ function Purchases.new(dependencies: Dependencies)
 			handler.after(player)
 		end
 		return Enum.ProductPurchaseDecision.PurchaseGranted
+	end
+
+	function purchases.processReceipt(info: any): Enum.ProductPurchaseDecision
+		local key = if type(info) == "table" then keys[info.ProductId] else nil
+		local player = if type(info) == "table" then dependencies.playerOf(info.PlayerId) else nil
+		if key == nil or player == nil then
+			-- Not ours to give now (unknown product, player not here): Roblox
+			-- sends it again later.
+			return Enum.ProductPurchaseDecision.NotProcessedYet
+		end
+		return purchases.grantKey(player, key, tostring(info.PurchaseId))
 	end
 
 	return table.freeze(purchases)

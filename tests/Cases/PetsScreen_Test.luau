@@ -98,7 +98,9 @@ return function(t)
 		local texts = card.texts()
 		expect.equal(texts.pets, tostring(#rules.eggEntries(egg1) - 1)) -- no Secret
 		expect.equal(texts.hidden, texts.pets) -- none had yet
-		expect.equal(texts.auto, "R$ [price]")
+		-- Not owned: the name and its price, from Shared.config.Products (Phase 9).
+		local Products = require(shared.config.Products)
+		expect.equal(texts.auto, `Auto Hatch R$ {Products.passes.autoHatch.price}`)
 		card.render(PetsView.egg(data, 1, "ready") :: PetsView.Egg, { owned = true, on = true })
 		expect.equal(card.texts().auto, "Auto Hatch ON")
 		card.destroy()

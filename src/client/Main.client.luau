@@ -17,6 +17,8 @@ local modules = {
 	-- DataGate subscribes in init, before Replica.start requests the state.
 	{ name = "Replica", module = require(platform:WaitForChild("Replica")) :: any },
 	{ name = "DataGate", module = require(root:WaitForChild("ui"):WaitForChild("DataGate")) :: any },
+	-- Robux purchases (Phase 9): what the player has, prices, Roblox's window.
+	{ name = "Store", module = require(platform:WaitForChild("Store")) :: any },
 	-- The HUD first: PowerHud mounts into it, and StatsHud renders into
 	-- PowerHud as soon as it subscribes.
 	{ name = "Hud", module = require(root:WaitForChild("ui"):WaitForChild("Hud")) :: any },

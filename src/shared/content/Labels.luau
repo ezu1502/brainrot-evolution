@@ -26,7 +26,6 @@ return table.freeze({
 		autoClick = "Auto Click",
 		on = "ON",
 		off = "OFF",
-		opPrice = "R$ [price]", -- shown on OP Auto until it is owned
 	}),
 	-- Training Pads: the floating text over each pad, and the passive gain
 	-- shown beside the Power. %s is replaced by a number.
@@ -137,7 +136,6 @@ return table.freeze({
 	pets = table.freeze({
 		openCount = "Open %d",
 		autoHatch = "Auto Hatch",
-		autoHatchPrice = "R$ [price]", -- shown until Auto Hatch is owned
 		hidden = "???",
 		title = "PETS",
 		equipped = "Equipped %d / %d",
@@ -262,6 +260,12 @@ return table.freeze({
 			invalid = "Invalid code",
 			used = "Already used",
 		}),
+	}),
+	-- Robux purchases (Phase 9). Prices come from Shared.config.Products.
+	store = table.freeze({
+		price = "R$ %d",
+		owned = "OWNED",
+		notYet = "Purchases open when the game launches",
 	}),
 	-- Potions (Phase 8): their names and what they boost.
 	potions = table.freeze({

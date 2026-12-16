@@ -136,7 +136,8 @@ function Combat.new(config: any): Rules
 	end
 
 	local function newTimer(): Timer
-		return table.freeze({})
+		local timer: Timer = {}
+		return table.freeze(timer)
 	end
 
 	local function canStrike(timer: Timer, kind: Kind, now: number, lightCooldown: number?): boolean

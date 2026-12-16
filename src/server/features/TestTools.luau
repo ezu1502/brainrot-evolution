@@ -19,6 +19,8 @@
 	  game.Players:GetPlayers()[1]:SetAttribute("TestReward", "every60=3590")
 	  game.Players:GetPlayers()[1]:SetAttribute("TestReward", "login=yesterday")
 	  game.Players:GetPlayers()[1]:SetAttribute("TestQuest", "enemies=50")
+	  game.Players:GetPlayers()[1]:SetAttribute("TestBuy", "opAuto")
+	  game.Players:GetPlayers()[1]:SetAttribute("TestPaid", true)
 	A Power or a Trophy count is a number or its text ("400000", "4e5",
 	"1.5e30"). TestUpgrade is one or more "id=level" separated by commas (ids
 	in Balance.upgrades; each level kept within 0..its maximum). TestPotion
@@ -29,7 +31,12 @@
 	("every60=3590") or pretends the last login claim was yesterday
 	("login=yesterday": today continues the streak) or longer ago
 	("login=missed": today starts over at day 1). TestQuest counts
-	"counter=amount" for the quests as the game would (Phase 8).
+	"counter=amount" for the quests as the game would (Phase 8). TestBuy
+	simulates buying a Game Pass or a product (a key of
+	Shared.config.Products) by the game's own purchase path (Phase 9: the
+	real products exist only in the public game). TestPaid (true) turns the
+	test experience's free access off for that player, to see the paid game;
+	Entitlements reads it.
 
 	Set each attribute ONCE per command: Roblox reports attribute changes
 	after the command ends, so setting the same one twice in a command only
@@ -44,6 +51,8 @@
 	                way of giving a potion
 	  countQuest    (player, counter, amount) -> boolean   (optional) the
 	                game's way of counting for the quests
+	  testBuy       (player, key) -> boolean   (optional) the game's way of
+	                giving a purchase
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -65,6 +74,7 @@ export type Dependencies = {
 	read log: (message: string) -> (),
 	read grantPotion: ((player: Player, kind: string, seconds: number) -> boolean)?,
 	read countQuest: ((player: Player, counter: string, amount: number) -> boolean)?,
+	read testBuy: ((player: Player, key: string) -> boolean)?,
 }
 
 local TestTools = {}
@@ -78,6 +88,7 @@ TestTools.POTION = "TestPotion"
 TestTools.POTION_DELAY = 3
 TestTools.REWARD = "TestReward"
 TestTools.QUEST = "TestQuest"
+TestTools.BUY = "TestBuy"
 
 -- A Power from a number or its text; nil when it is not one.
 function TestTools.parsePower(value: unknown): BigNum.BigNum?
@@ -225,6 +236,30 @@ function TestTools.new(dependencies: Dependencies)
 		end, Stats.REWARD_SECTIONS)
 	end
 
+	-- A key of Shared.config.Products: bought, as the game would give it.
+	function feature.buy(player: Player, value: unknown): boolean
+		local key = if type(value) == "string" then string.match(value, "^%s*([%w_]+)%s*$") else nil
+		local buy = dependencies.testBuy
+		if key == nil or buy == nil then
+			dependencies.log(`[TestTools] not a product key: {tostring(value)}`)
+			return false
+		end
+		if not allowed(player) then
+			dependencies.log(`[TestTools] refused for {player.Name}: not the test experience`)
+			return false
+		end
+		if not dependencies.playerData.freeze(player) then
+			dependencies.log(`[TestTools] {player.Name} has no data session yet`)
+			return false
+		end
+		if not buy(player, key) then
+			dependencies.log(`[TestTools] {key} could not be bought (unknown, or nothing to give yet)`)
+			return false
+		end
+		dependencies.log(`[TestTools] {key} bought (simulated) for {player.Name}. This session will NOT be saved.`)
+		return true
+	end
+
 	-- "counter=amount": counted for the quests, as the game would.
 	function feature.countQuest(player: Player, value: unknown): boolean
 		local text = if type(value) == "string" then value else ""
@@ -306,6 +341,13 @@ function TestTools.new(dependencies: Dependencies)
 				local value = player:GetAttribute(TestTools.UPGRADE)
 				if value ~= nil then
 					feature.setUpgrade(player, value)
+				end
+			end)
+			player:GetAttributeChangedSignal(TestTools.BUY):Connect(function()
+				local value = player:GetAttribute(TestTools.BUY)
+				if value ~= nil then
+					player:SetAttribute(TestTools.BUY, nil) -- the same command works again
+					feature.buy(player, value)
 				end
 			end)
 			player:GetAttributeChangedSignal(TestTools.QUEST):Connect(function()

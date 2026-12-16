@@ -122,6 +122,8 @@ local fighting = Fighting.new({
 -- Set once the quests exist (they come after the modules); the test tools
 -- count through it.
 local countQuest: any = nil
+-- Set once the purchases exist; the test tools buy through it.
+local testBuy: any = nil
 
 local boosting = Boosting.new({
 	net = Net,
@@ -174,6 +176,9 @@ local modules: { Bootstrap.Entry } = {
 				end
 				(countQuest :: any)(player, counter, amount)
 				return true
+			end,
+			testBuy = function(player: Player, key: string): boolean
+				return testBuy ~= nil and (testBuy :: any)(player, key)
 			end,
 		}) :: any,
 	},
@@ -403,11 +408,25 @@ local settings = Settings.new({
 settings.init()
 
 -- Robux (Phase 9). Game Passes: asked once per session, and granted at once
--- when bought. Developer Products: given and SAVED before Roblox is told
--- (Purchases); each feature adds what its products give (later steps).
+-- when bought; the client is told what it has ("Passes"). Developer
+-- Products: given and SAVED before Roblox is told (Purchases); each feature
+-- adds what its products give (later steps).
+local function sendPasses(player: Player)
+	Net.send("Passes", player, { owned = Entitlements.owned(player) })
+end
+Entitlements.onChange(sendPasses)
+local function watchTestPaid(player: Player)
+	player:GetAttributeChangedSignal("TestPaid"):Connect(function()
+		sendPasses(player)
+	end)
+end
 Players.PlayerAdded:Connect(function(player: Player)
+	watchTestPaid(player)
 	Entitlements.load(player)
 end)
+for _, player in Players:GetPlayers() do
+	watchTestPaid(player)
+end
 for _, player in Players:GetPlayers() do
 	task.spawn(Entitlements.load, player)
 end
@@ -433,6 +452,17 @@ local purchases = Purchases.new({
 	log = warn,
 })
 MarketplaceService.ProcessReceipt = purchases.processReceipt
+testBuy = function(player: Player, key: string): boolean
+	if (Products.passes :: any)[key] then
+		Entitlements.grant(player, key)
+		return true
+	end
+	if (Products.products :: any)[key] then
+		local receipt = `test-{key}-{os.clock()}`
+		return purchases.grantKey(player, key, receipt) == Enum.ProductPurchaseDecision.PurchaseGranted
+	end
+	return false
+end
 
 Net.onInbound(function(player: Player, name: string)
 	if name ~= "RequestSync" then

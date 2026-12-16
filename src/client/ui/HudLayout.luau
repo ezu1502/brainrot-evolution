@@ -16,6 +16,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Labels = require(ReplicatedStorage.Shared.content.Labels)
+local Products = require(ReplicatedStorage.Shared.config.Products)
 local Theme = require(script.Parent.Theme)
 local Widgets = require(script.Parent.Widgets)
 
@@ -66,7 +67,7 @@ local purchases: { Item } = {
 
 -- Right of the bottom block, as tall as the bar and the purchases.
 local side: { Item } = {
-	{ id = "opAuto", text = T.opAuto, color = C.gold, icon = { emoji = "⚡" }, chip = { text = T.opPrice, color = C.paleGold } },
+	{ id = "opAuto", text = T.opAuto, color = C.gold, icon = { emoji = "⚡" }, chip = { text = string.format(Labels.store.price, Products.passes.opAuto.price), color = C.paleGold } },
 	{ id = "autoClick", text = T.autoClick, color = C.cyan, icon = { emoji = "👆" }, chip = { text = T.off, color = C.white, width = 52 } },
 }
 

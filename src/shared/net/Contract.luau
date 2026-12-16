@@ -299,6 +299,10 @@ return table.freeze({
 		-- { status, trophies?, potions? } the answer to the receiving player's
 		-- code: status "ok", "invalid" or "used" (Phase 8).
 		"CodeResult",
+		-- { owned = { key } } the Game Passes the receiving player has now
+		-- (Phase 9): on joining, when one is bought, and when a tester turns
+		-- TestPaid on or off.
+		"Passes",
 		-- { kind, seconds, left } the receiving player got a potion (Phase 8):
 		-- `seconds` added, `left` now in total.
 		"PotionGranted",

@@ -11,6 +11,7 @@ local Net = require(script.Parent.Parent.platform.Net)
 local ShownState = require(script.Parent.Parent.state.ShownState)
 local PotionsView = require(script.Parent.Parent.state.PotionsView)
 local PotionHud = require(script.Parent.Parent.ui.PotionHud)
+local Store = require(script.Parent.Parent.platform.Store)
 
 local REDRAW_EVERY = 0.5
 
@@ -30,6 +31,8 @@ local function redraw()
 end
 
 function Boosting.init()
+	-- The Store's "not on sale here" notice uses the same notices (Phase 9).
+	Store.setNotice(PotionHud.notice)
 	ShownState.subscribe(function(shown)
 		local data = shown.data
 		local potions = data and data.potions
