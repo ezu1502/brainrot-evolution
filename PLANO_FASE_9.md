@@ -151,6 +151,21 @@ mudar.
 - Testado no jogo pelo usuário (16/12/2026) com `TestPaid` e `TestBuy`:
   funcionou.
 
+### Etapa 3b pronta (16/12/2026): as compras avulsas na tela
+- Tela "You Died!": REVIVE e CLEAR THIS STAGE com o preço da tabela; sem
+  acesso nem crédito, o servidor pede (`BuyPrompt`) e o cliente abre a
+  compra (`Store.buy`).
+- Painel Rebirth: **Skip Rebirth** com o preço, abre a compra (o Auto Rebirth
+  só mostra o preço até a etapa 5).
+- Painel Rewards: a linha **"Restore your day N streak"** com **RESTORE** e o
+  preço, só quando uma sequência foi perdida; com um crédito guardado mostra
+  "USE (n)" e usa o crédito (`UseCredit`).
+- Painel TELEPORT: o botão **"Skip to Stage N"** (o próximo ainda não
+  desbloqueado, se existe no mapa) com o preço ou "USE (n)".
+- Aviso curto "Nome - thank you!" quando uma compra é entregue (`Purchased`).
+- Os textos provisórios "R$ [price]" saíram do `Labels`.
+- Testado e aprovado pelo usuário (16/12/2026).
+
 ## 2. Etapas (proposta)
 
 | Etapa | Entrega | O usuário confere |

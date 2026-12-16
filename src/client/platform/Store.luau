@@ -12,6 +12,10 @@
 	                                     the item is not on sale (no id: the
 	                                     Dev Test), a notice
 	  Store.setOwned(list)               (tests) what the server would say
+	  Store.nameOf(key) -> string
+	The server may ask to open the purchase ("BuyPrompt": a paid choice
+	with no access and no credit) and tells when one was given
+	("Purchased": a short thank-you notice).
 ]]
 
 local MarketplaceService = game:GetService("MarketplaceService")
@@ -35,6 +39,11 @@ end
 function Store.priceText(key: string): string
 	local row = rowOf(key)
 	return if row then string.format(Labels.store.price, row.price) else "?"
+end
+
+function Store.nameOf(key: string): string
+	local row = rowOf(key)
+	return if row then row.name else key
 end
 
 function Store.owns(key: string): boolean
@@ -80,6 +89,17 @@ function Store.buy(key: string)
 end
 
 function Store.init()
+	Net.on("BuyPrompt", function(payload: any)
+		if type(payload) == "table" and type(payload.key) == "string" and rowOf(payload.key) then
+			Store.buy(payload.key)
+		end
+	end)
+	Net.on("Purchased", function(payload: any)
+		local show = noticeShown
+		if show and type(payload) == "table" and type(payload.key) == "string" then
+			show(string.format(Labels.store.thanks, Store.nameOf(payload.key)))
+		end
+	end)
 	Net.on("Passes", function(payload: any)
 		if type(payload) == "table" and type(payload.owned) == "table" then
 			local list = {}

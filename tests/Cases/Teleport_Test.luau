@@ -218,6 +218,12 @@ return function(t)
 		expect.equal((panel:FindFirstChild("World1", true) :: TextButton) ~= nil, true)
 		TeleportPanel.render(1)
 		expect.equal((panel:FindFirstChild("RuleText", true) :: TextLabel).Text, "Clear Stage 2 to unlock teleports.")
+		-- Skip Stage (Phase 9): hidden until there is one, then its text.
+		expect.equal(TeleportPanel.skipText(), nil)
+		TeleportPanel.setSkip("Skip to Stage 8", "R$ 35")
+		expect.equal(TeleportPanel.skipText(), "Skip to Stage 8 R$ 35")
+		TeleportPanel.setSkip(nil)
+		expect.equal(TeleportPanel.skipText(), nil)
 		-- After the real worlds, the ones still to come (user, 2026-12-15).
 		local Labels = require(game:GetService("ReplicatedStorage").Shared.content.Labels)
 		local tabs = TeleportPanel.tabs()

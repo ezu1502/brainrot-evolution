@@ -45,6 +45,8 @@ local grid: ScrollingFrame? = nil
 local ruleLabel: TextLabel? = nil
 local catalog: Catalog = { worlds = {} }
 local selectedWorld: string? = nil
+local skipParts: { button: TextButton, caption: TextLabel, chip: TextLabel }? = nil
+local skipListeners: { () -> () } = {}
 local tiles: { Tile } = {}
 local highest = 0
 local bonusNow = 1
@@ -185,6 +187,26 @@ local function rebuild()
 	paint()
 end
 
+-- The Skip Stage button: its text and chip, or nil to hide it.
+function TeleportPanel.setSkip(text: string?, chip: string?)
+	local parts = skipParts
+	if not parts then
+		return
+	end
+	parts.button.Visible = text ~= nil
+	parts.caption.Text = text or ""
+	parts.chip.Text = chip or ""
+end
+
+function TeleportPanel.onSkip(callback: () -> ())
+	table.insert(skipListeners, callback)
+end
+
+function TeleportPanel.skipText(): string?
+	local parts = skipParts
+	return if parts and parts.button.Visible then `{parts.caption.Text} {parts.chip.Text}` else nil
+end
+
 -- The texts of the world tabs, in order (tests).
 function TeleportPanel.tabs(): { string }
 	local list = {}
@@ -251,6 +273,27 @@ function TeleportPanel.build(): Frame
 	local rule = Widgets.text({ name = "RuleText", text = "", size = 15, color = Theme.colors.muted, bold = true })
 	rule.LayoutOrder = 3
 	rule.Parent = body
+
+	-- Skip Stage (Robux, Phase 9): shown when there is a Stage to skip to.
+	local skip, skipChip, skipCaption = Widgets.button({
+		name = "SkipStage",
+		size = Vector2.new(320, 48),
+		color = Theme.colors.magenta,
+		text = "",
+		textSize = 17,
+		radius = 14,
+		border = 4,
+		chip = { text = "", color = Theme.colors.paleGold },
+	})
+	skip.LayoutOrder = 4
+	skip.Visible = false
+	skip.Activated:Connect(function()
+		for _, listener in skipListeners do
+			listener()
+		end
+	end)
+	skip.Parent = body
+	skipParts = { button = skip, caption = skipCaption, chip = skipChip :: TextLabel }
 
 	window, tabsRow, grid, ruleLabel = panel, row, area, rule
 	panel.Visible = false

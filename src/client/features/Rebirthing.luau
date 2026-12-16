@@ -22,6 +22,7 @@ local ShownState = require(script.Parent.Parent.state.ShownState)
 local RebirthView = require(script.Parent.Parent.state.RebirthView)
 local Hud = require(script.Parent.Parent.ui.Hud)
 local RebirthPanel = require(script.Parent.Parent.ui.RebirthPanel)
+local Store = require(script.Parent.Parent.platform.Store)
 
 local WAIT_LIMIT = 3
 
@@ -80,6 +81,13 @@ function Rebirthing.init()
 end
 
 function Rebirthing.start()
+	-- Skip Rebirth (Robux, Phase 9): a Rebirth with no reset, bought here.
+	local skip = RebirthPanel.button("skipRebirth")
+	if skip then
+		skip.Activated:Connect(function()
+			Store.buy("skipRebirth")
+		end)
+	end
 	local button = Hud.button("rebirth")
 	assert(button, "the HUD has no Rebirth button")
 	button.Activated:Connect(function()

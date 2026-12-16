@@ -10,7 +10,8 @@
 	CLAIM when ready); a line says when the player is AFK.
 
 	  RewardsPanel.render(screen) / open() / isOpen()
-	  RewardsPanel.on(action, callback)   "claimLogin"(), "claimTimer"(id)
+	  RewardsPanel.on(action, callback)   "claimLogin"(), "claimTimer"(id),
+	                                      "restore"() (Restore Streak, Phase 9)
 	  RewardsPanel.press(action, ...)     (tests) runs a press
 	  RewardsPanel.texts() -> { [string]: string }   (tests) what is drawn
 
@@ -25,6 +26,7 @@ local RewardsView = require(script.Parent.Parent.state.RewardsView)
 local Theme = require(script.Parent.Theme)
 local Widgets = require(script.Parent.Widgets)
 local PanelHost = require(script.Parent.PanelHost)
+local Store = require(script.Parent.Parent.platform.Store)
 
 local LOOK = Theme.rewards
 local TEXT = Labels.rewards
@@ -178,6 +180,12 @@ function RewardsPanel.render(screen: RewardsView.Screen)
 		return
 	end
 	parts.loginInfo.Text = string.format(TEXT.loginInfo, screen.day, #screen.days, RewardsView.clock(screen.nextIn))
+	local restore = screen.restore
+	parts.restoreRow.Visible = restore ~= nil
+	if restore then
+		parts.restoreText.Text = string.format(TEXT.restore, restore.day)
+		parts.restoreChip.Text = if restore.credits > 0 then string.format(Labels.store.use, restore.credits) else Store.priceText("restoreStreak")
+	end
 	for index, entry in screen.days do
 		local day = dayParts[index]
 		if day then
@@ -212,9 +220,36 @@ local function build(): Frame
 	local inner = LOOK.width - 56
 	local loginInfo = heading("LoginHeading", TEXT.login, 1, body, inner)
 
+	-- A lost streak can be brought back (Robux, Phase 9): shown only then.
+	local restoreRow = Instance.new("Frame")
+	restoreRow.Name = "Restore"
+	restoreRow.LayoutOrder = 2
+	restoreRow.BackgroundTransparency = 1
+	restoreRow.Size = UDim2.fromOffset(inner, 44)
+	restoreRow.Visible = false
+	local restoreLayout = Widgets.list(restoreRow, Enum.FillDirection.Horizontal, 12)
+	restoreLayout.HorizontalAlignment = Enum.HorizontalAlignment.Left
+	local restoreText = label("Text", "", 15, Theme.colors.tomato, 1, restoreRow)
+	local restoreButton, restoreChip = Widgets.button({
+		name = "RestoreButton",
+		size = Vector2.new(210, 40),
+		color = Theme.colors.magenta,
+		text = TEXT.restoreButton,
+		textSize = 14,
+		radius = 12,
+		border = 4,
+		chip = { text = "", color = Theme.colors.paleGold },
+	})
+	restoreButton.LayoutOrder = 2
+	restoreButton.Activated:Connect(function()
+		emit("restore")
+	end)
+	restoreButton.Parent = restoreRow
+	restoreRow.Parent = body
+
 	local days = Instance.new("Frame")
 	days.Name = "Days"
-	days.LayoutOrder = 2
+	days.LayoutOrder = 3
 	days.BackgroundTransparency = 1
 	days.Size = UDim2.fromOffset(inner, LOOK.daySize.Y)
 	local daysLayout = Widgets.list(days, Enum.FillDirection.Horizontal, 10)
@@ -225,10 +260,10 @@ local function build(): Frame
 		table.insert(dayParts, buildDay(day, days))
 	end
 
-	local playtimeInfo = heading("PlaytimeHeading", TEXT.playtime, 3, body, inner)
+	local playtimeInfo = heading("PlaytimeHeading", TEXT.playtime, 4, body, inner)
 	local rows = Instance.new("Frame")
 	rows.Name = "Timers"
-	rows.LayoutOrder = 4
+	rows.LayoutOrder = 5
 	rows.BackgroundTransparency = 1
 	rows.Size = UDim2.fromOffset(inner, 0)
 	rows.AutomaticSize = Enum.AutomaticSize.Y
@@ -238,9 +273,15 @@ local function build(): Frame
 	for order, timer in Rewards.default.timers() do
 		rowParts[timer.id] = buildRow(timer, order, rows, inner)
 	end
-	label("Note", TEXT.note, 12, Theme.colors.muted, 5, body, true)
+	label("Note", TEXT.note, 12, Theme.colors.muted, 6, body, true)
 
-	parts = { loginInfo = loginInfo, playtimeInfo = playtimeInfo }
+	parts = {
+		loginInfo = loginInfo,
+		playtimeInfo = playtimeInfo,
+		restoreRow = restoreRow,
+		restoreText = restoreText,
+		restoreChip = restoreChip :: TextLabel,
+	}
 	panel.Visible = false
 	return panel
 end
@@ -269,6 +310,7 @@ function RewardsPanel.texts(): { [string]: string }
 		end
 	end
 	return {
+		restore = if parts.restoreRow and parts.restoreRow.Visible then `{parts.restoreText.Text} {parts.restoreChip.Text}` else "",
 		loginInfo = if parts.loginInfo then parts.loginInfo.Text else "",
 		playtimeInfo = if parts.playtimeInfo then parts.playtimeInfo.Text else "",
 		days = table.concat(days, ","),

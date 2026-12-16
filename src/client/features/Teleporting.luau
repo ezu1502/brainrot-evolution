@@ -10,10 +10,15 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Stats = require(ReplicatedStorage.Shared.rules.Stats)
+local Labels = require(ReplicatedStorage.Shared.content.Labels)
 local Net = require(script.Parent.Parent.platform.Net)
 local ShownState = require(script.Parent.Parent.state.ShownState)
 local Hud = require(script.Parent.Parent.ui.Hud)
 local TeleportPanel = require(script.Parent.Parent.ui.TeleportPanel)
+local Store = require(script.Parent.Parent.platform.Store)
+
+-- The Stages the map has (from the catalog), for Skip Stage.
+local stagesInMap: { [number]: boolean } = {}
 
 local Teleporting = {}
 
@@ -50,14 +55,54 @@ local function onCatalog(payload: any)
 			table.insert(worlds, { id = world.id, destinations = list })
 		end
 	end
+	table.clear(stagesInMap)
+	for _, world in worlds do
+		for _, entry in world.destinations do
+			if entry.kind == "stage" then
+				stagesInMap[entry.index] = true
+			end
+		end
+	end
 	TeleportPanel.setCatalog({ worlds = worlds })
 	TeleportPanel.render(highestNow(), bonusNow())
+end
+
+-- Skip Stage (Robux, Phase 9): to the next Stage not yet unlocked (the
+-- server decides; this only shows where and the price, or a kept credit).
+local function skipTarget(): number?
+	local target = highestNow() + 2
+	return if stagesInMap[target] then target else nil
+end
+
+local function creditsNow(): number
+	local shown = ShownState.current()
+	return if shown and shown.data then Stats.creditsOf(shown.data, "skipStage") else 0
+end
+
+local function renderSkip()
+	local target = skipTarget()
+	if target == nil then
+		TeleportPanel.setSkip(nil)
+		return
+	end
+	local credits = creditsNow()
+	local chip = if credits > 0 then string.format(Labels.store.use, credits) else Store.priceText("skipStage")
+	TeleportPanel.setSkip(string.format(Labels.teleport.skip, target), chip)
 end
 
 function Teleporting.init()
 	Net.on("TeleportCatalog", onCatalog)
 	ShownState.subscribe(function()
 		TeleportPanel.render(highestNow(), bonusNow())
+		renderSkip()
+	end)
+	TeleportPanel.onSkip(function()
+		if creditsNow() > 0 then
+			Net.send("UseCredit", "skipStage")
+			TeleportPanel.close()
+		else
+			Store.buy("skipStage")
+		end
 	end)
 	TeleportPanel.onChoose(function(id: string)
 		Net.send("Teleport", id)
@@ -70,6 +115,7 @@ function Teleporting.start()
 	assert(button, "the HUD has no TELEPORT button")
 	button.Activated:Connect(function()
 		TeleportPanel.render(highestNow(), bonusNow())
+		renderSkip()
 		TeleportPanel.open()
 	end)
 end

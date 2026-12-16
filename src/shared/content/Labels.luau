@@ -202,6 +202,8 @@ return table.freeze({
 		join = " + ",
 		note = "A ready timer waits for CLAIM before it starts again. Trophies follow your best Stage.",
 		gained = "+%s Trophies",
+		restore = "Restore your day %d streak", -- Restore Streak (Robux, Phase 9)
+		restoreButton = "RESTORE",
 		timers = table.freeze({ every5 = "Every 5 min", every15 = "Every 15 min", every60 = "Every hour" }),
 	}),
 	-- The QUESTS panel (Phase 8, board 24). %d and %s are replaced.
@@ -266,6 +268,8 @@ return table.freeze({
 		price = "R$ %d",
 		owned = "OWNED",
 		notYet = "Purchases open when the game launches",
+		thanks = "%s - thank you!",
+		use = "USE (%d)", -- a purchase credit kept for later
 	}),
 	-- Potions (Phase 8): their names and what they boost.
 	potions = table.freeze({
@@ -369,6 +373,7 @@ return table.freeze({
 		locked = "🔒",
 		rule = "Teleport to any Stage before the last one you cleared (Stage %d).",
 		ruleNone = "Clear Stage 2 to unlock teleports.",
+		skip = "Skip to Stage %d", -- Skip Stage (Robux, Phase 9)
 		-- Shown names of the worlds (the map's WorldId); others show the id.
 		worlds = table.freeze({ World1 = "WORLD 1" }),
 		-- Grey tabs after the real worlds, for worlds still to come (user,
@@ -383,7 +388,6 @@ return table.freeze({
 		returnButton = "RETURN",
 		revive = "REVIVE",
 		clear = "CLEAR THIS STAGE",
-		price = "R$ [price]",
 	}),
 	-- The Rebirth panel. %d is replaced by a number.
 	rebirthPanel = table.freeze({
@@ -396,6 +400,5 @@ return table.freeze({
 		waiting = "...",
 		skip = "Skip Rebirth",
 		auto = "Auto Rebirth",
-		price = "R$ [price]",
 	}),
 })

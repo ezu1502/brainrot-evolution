@@ -25,6 +25,7 @@ local Labels = require(ReplicatedStorage.Shared.content.Labels)
 local RebirthView = require(script.Parent.Parent.state.RebirthView)
 local Theme = require(script.Parent.Theme)
 local Widgets = require(script.Parent.Widgets)
+local Store = require(script.Parent.Parent.platform.Store)
 local PanelHost = require(script.Parent.PanelHost)
 
 local TEXT = Labels.rebirthPanel
@@ -168,7 +169,8 @@ function RebirthPanel.build(): Frame
 			textSize = LOOK.sideText,
 			radius = 16,
 			border = 5,
-			chip = { text = TEXT.price, color = Theme.colors.paleGold },
+			-- The Robux price of each (Phase 9; the key is its product).
+			chip = { text = Store.priceText(entry.id), color = Theme.colors.paleGold },
 		})
 		button.LayoutOrder = index
 		button.Parent = side

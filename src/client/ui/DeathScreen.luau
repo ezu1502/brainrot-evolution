@@ -23,6 +23,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Labels = require(ReplicatedStorage.Shared.content.Labels)
 local Theme = require(script.Parent.Theme)
 local Widgets = require(script.Parent.Widgets)
+local Store = require(script.Parent.Parent.platform.Store)
 
 export type Choice = "return" | "revive" | "clear"
 
@@ -42,7 +43,9 @@ local function choose(choice: Choice)
 	end
 end
 
-local function choiceButton(choice: Choice, text: string, color: Color3, width: number, height: number, price: boolean): TextButton
+-- priceKey: the Robux product the choice is (Phase 9), its price shown.
+local function choiceButton(choice: Choice, text: string, color: Color3, width: number, height: number, priceKey: string?): TextButton
+	local price = priceKey ~= nil
 	local button = Instance.new("TextButton")
 	button.Name = choice
 	button.Text = ""
@@ -57,7 +60,7 @@ local function choiceButton(choice: Choice, text: string, color: Color3, width: 
 	label.LayoutOrder = 1
 	label.Parent = button
 	if price then
-		local chip = Widgets.text({ name = "Price", text = TEXT.price, size = 13, color = Theme.colors.paleGold })
+		local chip = Widgets.text({ name = "Price", text = Store.priceText(priceKey :: string), size = 13, color = Theme.colors.paleGold })
 		chip.LayoutOrder = 2
 		chip.BackgroundColor3 = Theme.colors.ink
 		chip.BackgroundTransparency = 0
@@ -138,7 +141,7 @@ function DeathScreen.build(): ScreenGui
 	line.Parent = body
 
 	local inner = width - 64
-	local returnButton = choiceButton("return", TEXT.returnButton, Theme.colors.gold, inner, 60, false)
+	local returnButton = choiceButton("return", TEXT.returnButton, Theme.colors.gold, inner, 60, nil)
 	returnButton.LayoutOrder = 2
 	returnButton.Parent = body
 
@@ -150,10 +153,10 @@ function DeathScreen.build(): ScreenGui
 	Widgets.list(row, Enum.FillDirection.Horizontal, 14)
 	row.Parent = body
 	local half = (inner - 14) / 2
-	local revive = choiceButton("revive", TEXT.revive, Theme.colors.magenta, half, 78, true)
+	local revive = choiceButton("revive", TEXT.revive, Theme.colors.magenta, half, 78, "revive")
 	revive.LayoutOrder = 1
 	revive.Parent = row
-	local clear = choiceButton("clear", TEXT.clear, Theme.colors.cyan, half, 78, true)
+	local clear = choiceButton("clear", TEXT.clear, Theme.colors.cyan, half, 78, "clearStage")
 	clear.LayoutOrder = 2
 	clear.Parent = row
 

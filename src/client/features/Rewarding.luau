@@ -21,6 +21,8 @@ local RewardsView = require(script.Parent.Parent.state.RewardsView)
 local Hud = require(script.Parent.Parent.ui.Hud)
 local RewardsPanel = require(script.Parent.Parent.ui.RewardsPanel)
 local PotionHud = require(script.Parent.Parent.ui.PotionHud)
+local Store = require(script.Parent.Parent.platform.Store)
+local Stats = require(ReplicatedStorage.Shared.rules.Stats)
 
 local REDRAW_EVERY = 0.5
 
@@ -53,6 +55,16 @@ function Rewarding.init()
 	end)
 	RewardsPanel.on("claimTimer", function(id: string)
 		Net.send("ClaimPlaytime", id)
+	end)
+	-- Restore Streak (Robux, Phase 9): a kept credit first, else buy one.
+	RewardsPanel.on("restore", function()
+		local shown = ShownState.current()
+		local data = shown and shown.data
+		if data and Stats.creditsOf(data, "restoreStreak") > 0 then
+			Net.send("UseCredit", "restoreStreak")
+		else
+			Store.buy("restoreStreak")
+		end
 	end)
 	Net.on("RewardClaimed", function(payload: any)
 		local trophies = if type(payload) == "table" then payload.trophies else nil

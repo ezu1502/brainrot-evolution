@@ -47,6 +47,9 @@ export type Screen = {
 	timers: { Timer },
 	afk: boolean,
 	waiting: number,
+	-- A lost streak that Restore Streak (Robux, Phase 9) can bring back: the
+	-- day it would go on at, and the credits kept for it. nil: none lost.
+	restore: { day: number, credits: number }?,
 }
 
 local TEXT = Labels.rewards
@@ -133,7 +136,13 @@ function RewardsView.screen(data: any, status: string?, now: number, elapsed: nu
 		})
 	end
 
+	local restore = nil
+	if rules.canRestore(data.rewards, today) then
+		local login = data.rewards.login
+		restore = { day = login.next, credits = Stats.creditsOf(data, "restoreStreak") }
+	end
 	return {
+		restore = restore,
 		days = days,
 		day = offer.day,
 		canClaimLogin = status == "ready" and not offer.claimed,
