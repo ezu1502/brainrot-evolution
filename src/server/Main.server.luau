@@ -17,6 +17,7 @@ local WorldPads = require(script.Parent.platform.WorldPads)
 local Fighting = require(script.Parent.features.Fighting)
 local TestTools = require(script.Parent.features.TestTools)
 local Teleporting = require(script.Parent.features.Teleporting)
+local Stats = require(ReplicatedStorage.Shared.rules.Stats)
 local Upgrading = require(script.Parent.features.Upgrading)
 local Walking = require(script.Parent.features.Walking)
 local Brainrotting = require(script.Parent.features.Brainrotting)
@@ -81,6 +82,27 @@ local function onPlayer(callback: (player: Player) -> ())
 	end
 end
 
+-- Purchase credits (Phase 9): a product bought and not used yet. Taking one
+-- is its own data change; giving one back undoes it.
+local function useCredit(player: Player, key: string): boolean
+	local data = PlayerDataService.get(player)
+	if data == nil or Stats.creditsOf(data, key) <= 0 then
+		return false
+	end
+	local ok, done = pcall(PlayerDataService.update, player, function(draft: any)
+		assert(Stats.useCredit(draft, key), "no credit")
+	end, Stats.PURCHASE_SECTIONS)
+	return ok and done == true
+end
+local function refundCredit(player: Player, key: string)
+	PlayerDataService.update(player, function(draft: any)
+		Stats.addCredit(draft, key)
+	end, Stats.PURCHASE_SECTIONS)
+end
+local function offerPurchase(player: Player, key: string)
+	Net.send("BuyPrompt", player, { key = key })
+end
+
 local fighting = Fighting.new({
 	net = Net,
 	playerData = PlayerDataService,
@@ -93,6 +115,8 @@ local fighting = Fighting.new({
 	random = random,
 	autoMode = autoClick.modeOf,
 	entitlements = Entitlements,
+	useCredit = useCredit,
+	offerPurchase = offerPurchase,
 	hold = function(player: Player, held: boolean)
 		local character = player.Character
 		local root = character and character:FindFirstChild("HumanoidRootPart")
@@ -132,6 +156,20 @@ local boosting = Boosting.new({
 		return Players:GetPlayers()
 	end,
 	onHeartbeat = onHeartbeat,
+})
+
+local teleporting = Teleporting.new({
+	net = Net,
+	playerData = PlayerDataService,
+	rooms = WorldStages.rooms,
+	fighting = fighting,
+	moveTo = function(player: Player, position: Vector3)
+		local character = player.Character
+		if character then
+			character:PivotTo(CFrame.new(position))
+		end
+	end,
+	onPlayer = onPlayer,
 })
 
 local modules: { Bootstrap.Entry } = {
@@ -201,22 +239,7 @@ local modules: { Bootstrap.Entry } = {
 			onHeartbeat = onHeartbeat,
 		}) :: any,
 	},
-	{
-		name = "Teleporting",
-		module = Teleporting.new({
-			net = Net,
-			playerData = PlayerDataService,
-			rooms = WorldStages.rooms,
-			fighting = fighting,
-			moveTo = function(player: Player, position: Vector3)
-				local character = player.Character
-				if character then
-					character:PivotTo(CFrame.new(position))
-				end
-			end,
-			onPlayer = onPlayer,
-		}) :: any,
-	},
+	{ name = "Teleporting", module = teleporting :: any },
 }
 
 Bootstrap.run(modules)
@@ -452,6 +475,64 @@ local purchases = Purchases.new({
 	log = warn,
 })
 MarketplaceService.ProcessReceipt = purchases.processReceipt
+
+-- What each Robux product gives (Phase 9, step 3). Those that need a moment
+-- (dead, not on a run, a lost streak) become a credit used at once when
+-- they can, or kept for later: a purchase is never lost.
+local function told(key: string): (player: Player) -> ()
+	return function(player: Player)
+		Net.send("Purchased", player, { key = key })
+	end
+end
+local function skipStage(player: Player): boolean
+	return teleporting.skip(player, function(who: Player): boolean
+		return useCredit(who, "skipStage")
+	end, function(who: Player)
+		refundCredit(who, "skipStage")
+	end)
+end
+purchases.handle("skipRebirth", {
+	-- A Rebirth in every sense (multiplier, count, pads) without the reset
+	-- (spec, section 17).
+	sections = { "stats" },
+	give = function(_player: Player, draft: any)
+		Stats.setRebirths(draft, Stats.rebirthsOf(draft) + 1)
+	end,
+	after = told("skipRebirth"),
+})
+for _, entry in {
+	{ key = "revive", use = function(player: Player)
+		fighting.choose(player, "revive")
+	end },
+	{ key = "clearStage", use = function(player: Player)
+		fighting.choose(player, "clear")
+	end },
+	{ key = "restoreStreak", use = function(player: Player)
+		rewarding.restoreStreak(player)
+	end },
+	{ key = "skipStage", use = function(player: Player)
+		skipStage(player)
+	end },
+} do
+	local key, use = entry.key, entry.use
+	purchases.handle(key, {
+		sections = {},
+		give = function(_player: Player, draft: any)
+			Stats.addCredit(draft, key)
+		end,
+		after = function(player: Player)
+			told(key)(player)
+			use(player)
+		end,
+	})
+end
+Net.on("UseCredit", function(player: Player, key: string)
+	if key == "skipStage" then
+		skipStage(player)
+	elseif key == "restoreStreak" then
+		rewarding.restoreStreak(player)
+	end
+end)
 testBuy = function(player: Player, key: string): boolean
 	if (Products.passes :: any)[key] then
 		Entitlements.grant(player, key)

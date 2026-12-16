@@ -54,7 +54,10 @@
 	  purchases          a section of its own (version 17): { receipts = {
 	                     [purchaseId] = unix time } }, the Robux purchases
 	                     already given (the newest ones), so a purchase Roblox
-	                     sends again is never given twice.
+	                     sends again is never given twice; credits = { [key]
+	                     = count } (optional, Phase 9 step 3): products bought
+	                     but not used yet (a Revive bought after leaving the
+	                     "You Died!" screen waits for the next death).
 
 	The top level holds SECTIONS under text keys (tables like meta and stats;
 	a plain value counts as a section too). An update declares which sections
@@ -465,6 +468,17 @@ local function validatePurchases(purchases: any): string?
 	for id, at in purchases.receipts do
 		if type(id) ~= "string" or not isCount(at) then
 			return "purchases is invalid"
+		end
+	end
+	local credits = purchases.credits
+	if credits ~= nil then
+		if type(credits) ~= "table" then
+			return "purchases is invalid"
+		end
+		for key, count in credits do
+			if type(key) ~= "string" or not isCount(count) then
+				return "purchases is invalid"
+			end
 		end
 	end
 	return nil

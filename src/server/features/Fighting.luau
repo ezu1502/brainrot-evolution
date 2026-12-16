@@ -87,6 +87,10 @@
 	  random        Random
 	  autoMode      (player) -> "off" | "free" | "op"
 	  entitlements  { has(player, name) -> boolean }
+	  useCredit     (player, key) -> boolean   (optional, Phase 9) takes one
+	                purchase credit ("revive", "clearStage") if there is one
+	  offerPurchase (player, key)    (optional, Phase 9) a paid choice with no
+	                free access and no credit: the client opens the purchase
 	  hold          (player, held)   freezes / frees the character (death)
 	  respawn       (player)         a new character at the spawn
 	  toSpawn       (player)         the same character, moved to the spawn
@@ -140,6 +144,8 @@ export type Dependencies = {
 	read entitlements: {
 		read has: (player: Player, entitlement: string) -> boolean,
 	},
+	read useCredit: ((player: Player, key: string) -> boolean)?,
+	read offerPurchase: ((player: Player, key: string) -> ())?,
 	read hold: (player: Player, held: boolean) -> (),
 	read respawn: (player: Player) -> (),
 	read toSpawn: (player: Player) -> (),
@@ -688,6 +694,23 @@ function Fighting.new(dependencies: Dependencies)
 		sendHealth(player, state)
 	end
 
+	-- A paid choice (Phase 9): free access (the test experience), else one
+	-- purchase credit; with neither, the client is asked to open the purchase.
+	local function paidChoice(player: Player, key: string): boolean
+		if dependencies.entitlements.has(player, key) then
+			return true
+		end
+		local useCredit = dependencies.useCredit
+		if useCredit and useCredit(player, key) then
+			return true
+		end
+		local offer = dependencies.offerPurchase
+		if offer then
+			offer(player, key)
+		end
+		return false
+	end
+
 	-- The player's choice on the "You Died!" screen; returns whether it was
 	-- applied.
 	function feature.choose(player: Player, choice: string): boolean
@@ -703,13 +726,13 @@ function Fighting.new(dependencies: Dependencies)
 			dependencies.respawn(player)
 			return true
 		elseif choice == "revive" then
-			if not dependencies.entitlements.has(player, "revive") then
+			if not paidChoice(player, "revive") then
 				return false
 			end
 			revive(player, state)
 			return true
 		elseif choice == "clear" then
-			if not dependencies.entitlements.has(player, "clearStage") then
+			if not paidChoice(player, "clearStage") then
 				return false
 			end
 			table.clear(state.foes)

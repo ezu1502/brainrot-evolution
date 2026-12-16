@@ -84,6 +84,12 @@
 	                                   potions; the update needs
 	                                   Stats.REWARD_GIVE_SECTIONS
 
+	Purchase credits (Phase 9; the `purchases` section): a product bought
+	and not used yet, by key of Shared.config.Products.
+	  Stats.creditsOf(data, key) -> number
+	  Stats.addCredit(data, key)
+	  Stats.useCredit(data, key) -> boolean   takes one if there is one
+
 	Trails (Phase 7; the `trails` section):
 	  Stats.trailsOf(data) -> { [id]: true }   owned trails
 	  Stats.ownsTrail(data, id) / Stats.addTrail(data, id)
@@ -147,6 +153,8 @@ Stats.QUEST_GIVE_SECTIONS = table.freeze({ "quests", "stats", "potions" })
 -- For the player's choices, and for giving a code's reward.
 Stats.SETTINGS_SECTIONS = table.freeze({ "settings" })
 Stats.CODE_GIVE_SECTIONS = table.freeze({ "codes", "stats", "potions" })
+-- For the purchase credits.
+Stats.PURCHASE_SECTIONS = table.freeze({ "purchases" })
 
 local CLICK_POWER = Balance.click.power
 assert(
@@ -384,6 +392,29 @@ function Stats.addPotion(data: any, kind: string, seconds: number)
 	assert(Potions.default.has(kind), "Stats.addPotion: unknown potion")
 	assert(type(seconds) == "number" and seconds > 0 and seconds < math.huge, "Stats.addPotion: seconds must be > 0")
 	data.potions[kind] = Stats.potionSecondsOf(data, kind) + seconds
+end
+
+-- Purchase credits ---------------------------------------------------------------
+
+function Stats.creditsOf(data: any, key: string): number
+	local purchases = data.purchases
+	local credits = if type(purchases) == "table" then purchases.credits else nil
+	local count = if type(credits) == "table" then credits[key] else nil
+	return if type(count) == "number" and count > 0 then count else 0
+end
+
+function Stats.addCredit(data: any, key: string)
+	data.purchases.credits = data.purchases.credits or {}
+	data.purchases.credits[key] = Stats.creditsOf(data, key) + 1
+end
+
+function Stats.useCredit(data: any, key: string): boolean
+	local count = Stats.creditsOf(data, key)
+	if count <= 0 then
+		return false
+	end
+	data.purchases.credits[key] = if count > 1 then count - 1 else nil
+	return true
 end
 
 -- Rewards ----------------------------------------------------------------------

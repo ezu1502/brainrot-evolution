@@ -12,6 +12,13 @@
 	health; Fighting.beginAt) and the character is moved to the room's
 	Arrival. The teleport itself grants nothing.
 
+	Skip Stage (Robux, Phase 9, decided 2026-12-15): skip(player, useCredit)
+	takes the player to the next Stage NOT yet unlocked (the one after the
+	next to clear) and starts a run there; the Stage skipped is not cleared
+	and pays nothing. Same conditions (alive, not on a run); it must exist in
+	the map. It takes a "skipStage" purchase credit (useCredit) only when it
+	can go. skipTarget(player) -> stage? says where it would go.
+
 	A new kind of destination: one entry in Shared.rules.Destinations and one
 	in ARRIVE below (where it lands and what starts there).
 
@@ -103,6 +110,36 @@ function Teleporting.new(dependencies: Dependencies)
 			return a.id < b.id
 		end)
 		return { worlds = worlds }
+	end
+
+	function feature.skipTarget(player: Player): number?
+		local data = dependencies.playerData.get(player)
+		if data == nil or dependencies.fighting.inJourney(player) or dependencies.fighting.isDead(player) then
+			return nil
+		end
+		local target = Stats.highestStageClearedOf(data) + 2
+		return if dependencies.rooms()[target] then target else nil
+	end
+
+	-- useCredit takes the credit; refund gives it back if the run could not
+	-- start after all.
+	function feature.skip(player: Player, useCredit: (player: Player) -> boolean, refund: (player: Player) -> ()): boolean
+		local target = feature.skipTarget(player)
+		if target == nil then
+			return false
+		end
+		local room = dependencies.rooms()[target]
+		local destination = Destinations.parse(Destinations.id(room.world or "World1", "stage", target))
+		if destination == nil or not useCredit(player) then
+			return false
+		end
+		local landing = ARRIVE.stage(player, destination)
+		if landing == nil then
+			refund(player)
+			return false
+		end
+		dependencies.moveTo(player, landing)
+		return true
 	end
 
 	-- Takes the player there if they may go; returns whether it did.

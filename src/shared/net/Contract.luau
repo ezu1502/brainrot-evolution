@@ -192,6 +192,9 @@ local toServer: { [string]: Inbound } = {
 	-- Claim a finished quest: its id (the server checks it is open, done and
 	-- not claimed yet).
 	ClaimQuest = { burst = 6, perSecond = 3, validate = oneShortId },
+	-- Use a purchase credit kept for later (Phase 9): its product key
+	-- ("skipStage", "restoreStreak"); the server checks it has one and may.
+	UseCredit = { burst = 3, perSecond = 1, validate = oneShortId },
 	-- Settings (Phase 8): one switch (its name) on or off (true / false); the
 	-- server checks the name.
 	SetSetting = { burst = 6, perSecond = 3, validate = function(...: unknown): boolean
@@ -299,6 +302,11 @@ return table.freeze({
 		-- { status, trophies?, potions? } the answer to the receiving player's
 		-- code: status "ok", "invalid" or "used" (Phase 8).
 		"CodeResult",
+		-- { key } a paid choice with no free access and no credit: the client
+		-- opens Roblox's purchase window for it (Phase 9).
+		"BuyPrompt",
+		-- { key } a Robux purchase of the receiving player was given (Phase 9).
+		"Purchased",
 		-- { owned = { key } } the Game Passes the receiving player has now
 		-- (Phase 9): on joining, when one is bought, and when a tester turns
 		-- TestPaid on or off.

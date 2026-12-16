@@ -160,6 +160,36 @@ return function(t)
 		expect.equal(table.concat(ids, ","), "World1:stage:1,World1:stage:2,World1:stage:5,World1:stage:6")
 	end)
 
+	t.test("Skip Stage: to the next Stage not yet unlocked, taking one credit (Phase 9)", function()
+		local env = setup(0) -- nothing cleared: next to clear is 1, so it skips to 2
+		expect.equal(env.feature.skipTarget(PLAYER :: any), 2)
+		local credits, refunds = 1, 0
+		local function use()
+			if credits > 0 then
+				credits -= 1
+				return true
+			end
+			return false
+		end
+		local function refund()
+			refunds += 1
+		end
+		expect.truthy(env.feature.skip(PLAYER :: any, use, refund))
+		expect.equal(env.begun, 2)
+		expect.equal(credits, 0)
+		expect.falsy(env.feature.skip(PLAYER :: any, use, refund)) -- no credit left
+		env.inRun = true
+		credits = 1
+		expect.equal(env.feature.skipTarget(PLAYER :: any), nil) -- not on a run
+		expect.falsy(env.feature.skip(PLAYER :: any, use, refund))
+		expect.equal(credits, 1) -- kept
+		env.inRun = false
+		local last = setup(4) -- Stage 6 exists: 4 + 2
+		expect.equal(last.feature.skipTarget(PLAYER :: any), 6)
+		expect.equal(setup(6).feature.skipTarget(PLAYER :: any), nil) -- no Stage 8 in the map
+		expect.equal(refunds, 0)
+	end)
+
 	t.test("the Teleport remote goes to the feature", function()
 		local env = setup(6)
 		expect.equal(env.handler.name, "Teleport")

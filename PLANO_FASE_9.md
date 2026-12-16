@@ -128,6 +128,29 @@ mudar.
   ícone do Robux, para não confundir com reais (o texto vem de
   `Labels.store.price`).
 
+### Etapa 3a pronta (16/12/2026): as compras avulsas no servidor
+- **Créditos** (`purchases.credits` nos dados, `Stats.creditsOf / addCredit /
+  useCredit`): uma compra que depende do momento vira um crédito usado na hora
+  quando dá, ou guardado para depois; nenhuma compra se perde.
+- **Skip Rebirth:** +1 Rebirth em todos os sentidos (multiplicador, contagem,
+  pads), sem zerar nada (especificação, seção 17).
+- **REVIVE e CLEAR THIS STAGE:** na tela de morte, o servidor aceita o acesso
+  grátis (Dev Test), senão um crédito; sem nenhum dos dois, pede ao cliente que
+  abra a compra (`BuyPrompt`). Comprado morto: usado na hora; comprado depois de
+  sair da tela: guardado para a próxima morte.
+- **Restore Streak:** só quando uma sequência foi perdida (um dia sem pegar
+  depois do dia 1); gasta o crédito e devolve a sequência na mesma mudança de
+  dados (`Rewards.canRestore / restore`).
+- **Skip Stage:** leva ao Stage `maior concluído + 2` (o próximo ainda não
+  desbloqueado), se existir no mapa, fora de jornada e vivo; começa a jornada
+  ali; o crédito volta se a jornada não puder começar.
+- `UseCredit` (pedido do cliente para usar um crédito guardado: Skip Stage,
+  Restore Streak) e `Purchased` (aviso de compra entregue).
+- Todas testáveis com `TestBuy` ("skipRebirth", "revive", "clearStage",
+  "restoreStreak", "skipStage").
+- Testado no jogo pelo usuário (16/12/2026) com `TestPaid` e `TestBuy`:
+  funcionou.
+
 ## 2. Etapas (proposta)
 
 | Etapa | Entrega | O usuário confere |

@@ -129,6 +129,19 @@ return function(t)
 					return env.owns[name] == true
 				end,
 			},
+			useCredit = function(_player, key)
+				env.credits = env.credits or {}
+				local count = env.credits[key] or 0
+				if count > 0 then
+					env.credits[key] = count - 1
+					return true
+				end
+				return false
+			end,
+			offerPurchase = function(_player, key)
+				env.offers = env.offers or {}
+				table.insert(env.offers, key)
+			end,
 			hold = function(player, held)
 				env.held[player] = held
 			end,
@@ -545,6 +558,18 @@ return function(t)
 		expect.falsy(env.feature.choose(PLAYER, "clear"))
 		expect.truthy(env.feature.isDead(PLAYER))
 		expect.falsy(env.feature.choose(PLAYER, "fly"))
+	end)
+
+	t.test("a paid choice takes a purchase credit, or asks the client to buy (Phase 9)", function()
+		local env = deadlyEnv({})
+		expect.falsy(env.feature.choose(PLAYER, "revive"))
+		expect.equal(env.offers[1], "revive")
+		expect.falsy(env.feature.choose(PLAYER, "clear"))
+		expect.equal(env.offers[2], "clearStage")
+		env.credits = { revive = 1 }
+		expect.truthy(env.feature.choose(PLAYER, "revive"))
+		expect.equal(env.credits.revive, 0)
+		expect.falsy(env.feature.isDead(PLAYER))
 	end)
 
 	t.test("revive: full health on the spot, the horde waits a moment", function()

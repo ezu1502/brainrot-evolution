@@ -211,6 +211,22 @@ return function(t)
 		Store.setOwned({})
 	end)
 
+	t.test("purchase credits: added, used one at a time, saved", function()
+		local data = Schema.default(1)
+		expect.equal(Stats.creditsOf(data, "revive"), 0)
+		expect.falsy(Stats.useCredit(data, "revive"))
+		Stats.addCredit(data, "revive")
+		Stats.addCredit(data, "revive")
+		expect.equal(Stats.creditsOf(data, "revive"), 2)
+		expect.equal(Schema.validate(data), nil)
+		expect.truthy(Stats.useCredit(data, "revive"))
+		expect.truthy(Stats.useCredit(data, "revive"))
+		expect.falsy(Stats.useCredit(data, "revive"))
+		expect.equal(data.purchases.credits.revive, nil)
+		data.purchases.credits = { revive = -1 }
+		expect.equal(Schema.validate(data), "purchases is invalid")
+	end)
+
 	t.test("every product and pass has a price and a name", function()
 		for _, group in { Products.passes, Products.products } do
 			for key, row in group do

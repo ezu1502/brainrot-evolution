@@ -223,6 +223,25 @@ return function(t)
 		expect.truthy(before > 0)
 	end)
 
+	t.test("Restore Streak: a lost streak comes back by taking one credit (Phase 9)", function()
+		local env = setup()
+		local today = rules.dayOf(env.now)
+		env.data.rewards.login = { next = 4, last = today - 3 } -- day 3 claimed, then days missed
+		expect.truthy(rules.canRestore(env.data.rewards, today))
+		expect.falsy(env.feature.restoreStreak(PLAYER :: any)) -- no credit
+		Stats.addCredit(env.data, "restoreStreak")
+		expect.truthy(env.feature.restoreStreak(PLAYER :: any))
+		expect.equal(Stats.creditsOf(env.data, "restoreStreak"), 0)
+		expect.equal(rules.login(env.data.rewards, today).day, 4) -- the streak goes on
+		expect.falsy(rules.canRestore(env.data.rewards, today))
+		-- Nothing to restore: the credit is kept.
+		local fresh = setup()
+		Stats.addCredit(fresh.data, "restoreStreak")
+		expect.falsy(fresh.feature.restoreStreak(PLAYER :: any))
+		expect.equal(Stats.creditsOf(fresh.data, "restoreStreak"), 1)
+		expect.equal(Schema.validate(env.data), nil)
+	end)
+
 	t.test("the remotes go to the feature", function()
 		local env = setup()
 		env.handlers.ClaimLogin(PLAYER)

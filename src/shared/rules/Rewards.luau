@@ -22,6 +22,11 @@
 	  rules.claimLogin(section, today) -> day?   marks today claimed in (a
 	      draft of) the section and returns the day of the cycle, nil if
 	      already claimed today
+	  rules.canRestore(section, today) -> boolean   a streak was lost (a day
+	      missed after day 1): Restore Streak (Robux, Phase 9) can bring it
+	      back
+	  rules.restore(section, today)     the streak goes on as if yesterday
+	      was claimed
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -48,6 +53,8 @@ export type Rules = {
 	read dayOf: (unixSeconds: number) -> number,
 	read login: (section: any, today: number) -> Login,
 	read claimLogin: (section: any, today: number) -> number?,
+	read canRestore: (section: any, today: number) -> boolean,
+	read restore: (section: any, today: number) -> (),
 }
 
 local Rewards = {}
@@ -216,6 +223,14 @@ function Rewards.new(config: any, stages: Stages.Rules?): Rules
 			local day = if last == today - 1 then nextDay else 1
 			section.login = { next = day % days + 1, last = today }
 			return day
+		end,
+		canRestore = function(section: any, today: number): boolean
+			local nextDay, last = read(section)
+			return last >= 0 and last < today - 1 and nextDay > 1
+		end,
+		restore = function(section: any, today: number)
+			local nextDay = read(section)
+			section.login = { next = nextDay, last = today - 1 }
 		end,
 	})
 end

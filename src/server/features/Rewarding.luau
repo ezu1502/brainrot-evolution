@@ -7,6 +7,9 @@
 	                           day; a missed day starts over at day 1
 	  claimTimer(player, id)   a playtime timer that is ready; it starts again
 	                           from 0 (a ready timer waits for the CLAIM)
+	  restoreStreak(player)    a lost streak back (Restore Streak, Robux,
+	                           Phase 9): only when one was lost, taking one
+	                           "restoreStreak" credit in the same change
 	  noteAction(player)       the player did something of their own (any
 	                           message from their client, or walking): not
 	                           AFK
@@ -138,6 +141,22 @@ function Rewarding.new(dependencies: Dependencies)
 			draft.rewards.timers[timer.id] = 0
 			return true
 		end)
+	end
+
+	function feature.restoreStreak(player: Player): boolean
+		local data = playerData.get(player)
+		if data == nil then
+			return false
+		end
+		local today = rules.dayOf(dependencies.now())
+		if not rules.canRestore(data.rewards, today) or Stats.creditsOf(data, "restoreStreak") <= 0 then
+			return false
+		end
+		local ok, done = pcall(playerData.update, player, function(draft: any)
+			assert(Stats.useCredit(draft, "restoreStreak"), "no credit")
+			rules.restore(draft.rewards, today)
+		end, { "rewards", "purchases" })
+		return ok and done == true
 	end
 
 	-- Runs every player's timers on by `seconds` of play.
