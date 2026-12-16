@@ -11,13 +11,20 @@
 	    card.setVisible(boolean)
 	    card.destroy()
 	    card.onOpen(callback(index, count)) / card.onAutoHatch(callback(index))
+	    card.onUse(callback(index))   a paid egg's kept eggs (credits)
 	    card.texts() -> { [string]: string }   (tests)
+
+	A paid egg (Robux, Phase 9, canvas board 27) gets a taller card: one row
+	per pet with its name, EXCLUSIVE for its own pets, the rarity and the
+	exact chance (Secret included), a note that they add up to 100%, and
+	"Open 1 - R$ 49" / "Open 3 - R$ 129"; "USE (n)" when eggs were kept.
 ]]
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local NumberFormat = require(ReplicatedStorage.Shared.core.NumberFormat)
+local Pets = require(ReplicatedStorage.Shared.rules.Pets)
 local Labels = require(ReplicatedStorage.Shared.content.Labels)
 local PetsView = require(script.Parent.Parent.state.PetsView)
 local PetsPanel = require(script.Parent.PetsPanel)
@@ -35,12 +42,235 @@ export type Card = {
 	destroy: () -> (),
 	onOpen: (callback: (index: number, count: number) -> ()) -> (),
 	onAutoHatch: (callback: (index: number) -> ()) -> (),
+	onUse: (callback: (index: number) -> ()) -> (),
 	texts: () -> { [string]: string },
 }
 
 local EggCard = {}
 
+-- The paid egg's card (board 27).
+local function newPaid(index: number, adornee: BasePart?): Card
+	local openListeners: { (number, number) -> () } = {}
+	local useListeners: { (number) -> () } = {}
+	local width = LOOK.paidCardWidth
+
+	local gui = Instance.new("BillboardGui")
+	gui.Name = `EggCard_{index}`
+	if adornee then
+		gui.Adornee = adornee
+	end
+	gui.StudsOffsetWorldSpace = Vector3.new(0, 11, 0)
+	gui.AlwaysOnTop = true
+	gui.Active = true
+	gui.ResetOnSpawn = false
+	gui.Enabled = false
+
+	local frame = Instance.new("Frame")
+	frame.Name = "Card"
+	frame.Size = UDim2.fromScale(1, 1)
+	frame.BackgroundColor3 = Theme.colors.cream
+	Widgets.corner(frame, UDim.new(0, 16))
+	Widgets.border(frame, 4)
+	frame.Parent = gui
+
+	local headerColor = LOOK.eggHeaders[index] or LOOK.eggHeaders[1]
+	local header = Instance.new("Frame")
+	header.Name = "Header"
+	header.Size = UDim2.new(1, 0, 0, 32)
+	header.BackgroundColor3 = headerColor
+	Widgets.corner(header, UDim.new(0, 16))
+	header.Parent = frame
+	local title = Widgets.text({ name = "Title", text = "", size = 17, stroke = Theme.stroke.small })
+	title.AnchorPoint = Vector2.new(0.5, 0.5)
+	title.Position = UDim2.new(0.5, 0, 0.5, -1)
+	title.ZIndex = 2
+	title.Parent = header
+
+	local body = Instance.new("Frame")
+	body.Name = "Body"
+	body.BackgroundTransparency = 1
+	body.Position = UDim2.fromOffset(0, 32)
+	body.Size = UDim2.new(1, 0, 1, -32)
+	Widgets.padding(body, 10, 10, 6, 8)
+	Widgets.list(body, Enum.FillDirection.Vertical, 4)
+	body.Parent = frame
+
+	local rows = Widgets.group("Pets")
+	rows.LayoutOrder = 1
+	Widgets.list(rows, Enum.FillDirection.Vertical, 2)
+	rows.Parent = body
+
+	local note = Widgets.text({ name = "Note", text = TEXT.paidNote, size = 10, color = Theme.colors.muted, bold = true })
+	note.LayoutOrder = 2
+	note.Parent = body
+
+	local buttons = Widgets.group("Buttons")
+	buttons.LayoutOrder = 3
+	Widgets.list(buttons, Enum.FillDirection.Horizontal, 6)
+	buttons.Parent = body
+
+	local openButtons: { [number]: TextButton } = {}
+	local useButton: TextButton? = nil
+	local useCaption: TextLabel? = nil
+	local built = false
+
+	local function build(egg: PetsView.Egg)
+		if built then
+			return
+		end
+		built = true
+		local rowWidth = width - 20
+		for order, entry in egg.entries do
+			local row = Instance.new("Frame")
+			row.Name = entry.species
+			row.LayoutOrder = order
+			row.BackgroundTransparency = 1
+			row.Size = UDim2.fromOffset(rowWidth, LOOK.paidRowHeight)
+			local list = Widgets.list(row, Enum.FillDirection.Horizontal, 6)
+			list.HorizontalAlignment = Enum.HorizontalAlignment.Left
+			local ball = PetsPanel.ball(entry.rarity, LOOK.paidRowHeight - 4)
+			ball.LayoutOrder = 1
+			ball.Parent = row
+			local name = Widgets.text({ name = "Name", text = entry.name or "", size = 12, color = INK, bold = true })
+			name.LayoutOrder = 2
+			name.Parent = row
+			if entry.exclusive then
+				local tag = Widgets.text({ name = "Exclusive", text = TEXT.exclusive, size = 9, color = Theme.colors.paleGold })
+				tag.LayoutOrder = 3
+				tag.BackgroundColor3 = INK
+				tag.BackgroundTransparency = 0
+				Widgets.corner(tag, UDim.new(0.5, 0))
+				Widgets.padding(tag, 6, 6, 1, 1)
+				tag.Parent = row
+			end
+			local rarityColor = (Theme.rarities :: any)[entry.rarity] or INK
+			local rarity = Widgets.text({ name = "Rarity", text = string.upper((Labels.rarities :: any)[entry.rarity] or entry.rarity), size = 10, color = rarityColor, stroke = Theme.stroke.small })
+			rarity.LayoutOrder = 4
+			rarity.Parent = row
+			local chance = Widgets.text({ name = "Chance", text = `{entry.chance}%`, size = 12, color = INK, bold = true })
+			chance.LayoutOrder = 5
+			chance.Parent = row
+			row.Parent = rows
+		end
+		for order, open in egg.opens do
+			local made, _, caption = Widgets.button({
+				name = `Open{open.count}`,
+				size = Vector2.new(116, 32),
+				color = LOOK.paidOpen,
+				text = string.format(TEXT.openPaid, open.count, Store.priceText(open.key or "")),
+				textSize = 12,
+				radius = 10,
+				border = 3,
+			})
+			local _ = caption
+			made.LayoutOrder = order
+			made.Activated:Connect(function()
+				for _, callback in openListeners do
+					callback(index, open.count)
+				end
+			end)
+			made.Parent = buttons
+			openButtons[open.count] = made
+		end
+		local made, _, caption = Widgets.button({
+			name = "Use",
+			size = Vector2.new(64, 32),
+			color = Theme.colors.magenta,
+			text = "",
+			textSize = 12,
+			radius = 10,
+			border = 3,
+		})
+		made.LayoutOrder = #egg.opens + 1
+		made.Visible = false
+		made.Activated:Connect(function()
+			for _, callback in useListeners do
+				callback(index)
+			end
+		end)
+		made.Parent = buttons
+		useButton, useCaption = made, caption
+		local height = 32 + 14 + #egg.entries * (LOOK.paidRowHeight + 2) + 4 + 26 + 4 + 32
+		gui.Size = UDim2.fromOffset(width, height)
+	end
+
+	local self = {}
+
+	function self.render(egg: PetsView.Egg, _autoHatch: { owned: boolean, on: boolean })
+		build(egg)
+		title.Text = egg.name
+		for _, open in egg.opens do
+			local made = openButtons[open.count]
+			if made then
+				made.BackgroundColor3 = if open.affordable then LOOK.paidOpen else Theme.colors.disabled
+			end
+		end
+		local credits = egg.credits or 0
+		if useButton and useCaption then
+			useButton.Visible = credits > 0
+			useCaption.Text = string.format(TEXT.useKept, credits)
+		end
+	end
+
+	function self.setVisible(visible: boolean)
+		gui.Enabled = visible
+	end
+
+	function self.destroy()
+		gui:Destroy()
+	end
+
+	function self.onOpen(callback: (number, number) -> ())
+		table.insert(openListeners, callback)
+	end
+
+	function self.onAutoHatch(_callback: (number) -> ()) end
+
+	function self.onUse(callback: (number) -> ())
+		table.insert(useListeners, callback)
+	end
+
+	function self.texts(): { [string]: string }
+		local result: { [string]: string } = { title = title.Text, note = note.Text }
+		local lines: { { order: number, text: string } } = {}
+		for _, row in rows:GetChildren() do
+			if row:IsA("Frame") then
+				local parts = {}
+				for _, part in { "Name", "Exclusive", "Rarity", "Chance" } do
+					local label = row:FindFirstChild(part)
+					if label and label:IsA("TextLabel") then
+						table.insert(parts, label.Text)
+					end
+				end
+				table.insert(lines, { order = row.LayoutOrder, text = table.concat(parts, " ") })
+			end
+		end
+		table.sort(lines, function(a: { order: number, text: string }, b: { order: number, text: string }): boolean
+			return a.order < b.order
+		end)
+		for order, line in lines do
+			result[`row{order}`] = line.text
+		end
+		result.pets = tostring(#lines)
+		for count, button in openButtons do
+			local caption = button:FindFirstChild("Text", true)
+			result[`open{count}`] = if caption and caption:IsA("TextLabel") then caption.Text else ""
+		end
+		result.use = if useButton and useButton.Visible and useCaption then useCaption.Text else ""
+		return result
+	end
+
+	local localPlayer = Players.LocalPlayer
+	local playerGui = localPlayer and localPlayer:FindFirstChildOfClass("PlayerGui")
+	gui.Parent = playerGui or nil
+	return (self :: any) :: Card
+end
+
 function EggCard.new(index: number, adornee: BasePart?): Card
+	local egg = Pets.default.eggAt(index)
+	if egg and Pets.default.isPaidEgg(egg) then
+		return newPaid(index, adornee)
+	end
 	local openListeners: { (number, number) -> () } = {}
 	local autoListeners: { (number) -> () } = {}
 
@@ -221,6 +451,8 @@ function EggCard.new(index: number, adornee: BasePart?): Card
 	function self.onAutoHatch(callback: (number) -> ())
 		table.insert(autoListeners, callback)
 	end
+
+	function self.onUse(_callback: (number) -> ()) end
 
 	function self.texts(): { [string]: string }
 		local result: { [string]: string } = { title = title.Text, auto = if autoCaption then autoCaption.Text else "" }

@@ -15,10 +15,15 @@
 	  rules.species(id) -> { rarity, multiplier, egg }   raises if unknown
 	  rules.hasSpecies(id) -> boolean
 	  rules.eggCount() / rules.eggAt(index) -> id?
-	  rules.eggPrice(egg) -> BigNum
+	  rules.eggPrice(egg) -> BigNum      (a paid egg: zero, it costs Robux)
+	  rules.isPaidEgg(egg) -> boolean    (Robux, Phase 9)
+	  rules.eggProducts(egg) -> { { count, key } }   empty for Trophy eggs
+	  rules.eggOfProduct(key) -> (egg?, count)
+	  rules.isExclusive(species) -> boolean   only from a paid egg
 	  rules.eggEntries(egg) -> { Draw.Entry }   for Draw.chances
 	  rules.multiplierOf(species, tier) -> number
-	  rules.sellPriceOf(species, tier) -> BigNum
+	  rules.sellPriceOf(species, tier, paid?) -> BigNum   paid: from a paid
+	                                      egg, worth 0 Trophies
 	  rules.total(multipliers) -> number  the equipped pets together (1 with
 	                                      none): summed or multiplied, as
 	                                      Balance.pets.combine says
@@ -32,6 +37,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local BigNum = require(ReplicatedStorage.Shared.core.BigNum)
 local Balance = require(ReplicatedStorage.Shared.config.Balance)
+local Products = require(ReplicatedStorage.Shared.config.Products)
 local Draw = require(script.Parent.Draw)
 local Stages = require(script.Parent.Stages)
 
@@ -43,9 +49,13 @@ export type Rules = {
 	read eggCount: () -> number,
 	read eggAt: (index: number) -> string?,
 	read eggPrice: (egg: string) -> BigNum.BigNum,
+	read isPaidEgg: (egg: string) -> boolean,
+	read eggProducts: (egg: string) -> { { count: number, key: string } },
+	read eggOfProduct: (key: string) -> (string?, number),
+	read isExclusive: (species: string) -> boolean,
 	read eggEntries: (egg: string) -> { Draw.Entry },
 	read multiplierOf: (species: string, tier: number) -> number,
-	read sellPriceOf: (species: string, tier: number) -> BigNum.BigNum,
+	read sellPriceOf: (species: string, tier: number, paid: boolean?) -> BigNum.BigNum,
 	read total: (multipliers: { number }) -> number,
 	read tierCount: () -> number,
 	read tierName: (tier: number) -> string,
@@ -106,36 +116,65 @@ function Pets.validate(config: any): string?
 	if type(config.eggs) ~= "table" then
 		return "eggs must be a list"
 	end
-	for index, egg in config.eggs do
-		if type(egg) ~= "table" or type(egg.id) ~= "string" or egg.id == "" then
-			return `egg {index}: id must be a text`
-		end
-		if eggSeen[egg.id] then
-			return `egg {egg.id} is listed twice`
-		end
-		eggSeen[egg.id] = true
-		if not isWhole(egg.price, 1) then
-			return `egg {egg.id}: price must be a whole Stage >= 1`
-		end
-		if type(egg.chances) ~= "table" then
-			return `egg {egg.id}: chances must be a list`
-		end
-		local entries = {}
-		for _, chance in egg.chances do
-			local owner = if type(chance) == "table" then speciesSeen[chance.pet] else nil
-			if owner == nil then
-				return `egg {egg.id}: unknown pet {tostring(type(chance) == "table" and chance.pet)}`
+	local productSeen: { [string]: boolean } = {}
+	-- Trophy eggs first (each pet comes from one of them), then the paid eggs
+	-- (their own pets, or Trophy eggs' pets again).
+	for _, paidPass in { false, true } do
+		for index, egg in config.eggs do
+			if type(egg) ~= "table" or type(egg.id) ~= "string" or egg.id == "" then
+				return `egg {index}: id must be a text`
 			end
-			if owner ~= "" then
-				return `pet {chance.pet} is in eggs {owner} and {egg.id}: a pet comes from one egg`
+			local paid = egg.products ~= nil
+			if paid ~= paidPass then
+				continue
 			end
-			speciesSeen[chance.pet] = egg.id
-			table.insert(entries, { id = chance.pet, rarity = "common", chance = chance.chance })
-		end
-		-- The rarities come from the species; checked again in Pets.new.
-		local problem = Draw.validate(entries)
-		if problem then
-			return `egg {egg.id}: {problem}`
+			if eggSeen[egg.id] then
+				return `egg {egg.id} is listed twice`
+			end
+			eggSeen[egg.id] = true
+			if paid then
+				if egg.price ~= nil or type(egg.products) ~= "table" or #egg.products == 0 then
+					return `egg {egg.id}: a paid egg has products and no price`
+				end
+				for _, product in egg.products do
+					if type(product) ~= "table" or not isWhole(product.count, 1) or type(product.key) ~= "string" then
+						return `egg {egg.id}: each product needs a count and a key`
+					end
+					if (Products.products :: any)[product.key] == nil then
+						return `egg {egg.id}: {product.key} is not in config/Products`
+					end
+					if productSeen[product.key] then
+						return `product {product.key} is used twice`
+					end
+					productSeen[product.key] = true
+				end
+			elseif not isWhole(egg.price, 1) then
+				return `egg {egg.id}: price must be a whole Stage >= 1`
+			end
+			if type(egg.chances) ~= "table" then
+				return `egg {egg.id}: chances must be a list`
+			end
+			local entries = {}
+			for _, chance in egg.chances do
+				local owner = if type(chance) == "table" then speciesSeen[chance.pet] else nil
+				if owner == nil then
+					return `egg {egg.id}: unknown pet {tostring(type(chance) == "table" and chance.pet)}`
+				end
+				local ownerPaid = owner ~= "" and string.sub(owner, 1, 1) == "$"
+				if owner ~= "" and (not paid or ownerPaid) then
+					local name = if ownerPaid then string.sub(owner, 2) else owner
+					return `pet {chance.pet} is in eggs {name} and {egg.id}: a pet comes from one egg`
+				end
+				if owner == "" then
+					speciesSeen[chance.pet] = if paid then "$" .. egg.id else egg.id
+				end
+				table.insert(entries, { id = chance.pet, rarity = "common", chance = chance.chance })
+			end
+			-- The rarities come from the species; checked again in Pets.new.
+			local problem = Draw.validate(entries, paid)
+			if problem then
+				return `egg {egg.id}: {problem}`
+			end
 		end
 	end
 	return nil
@@ -154,16 +193,31 @@ function Pets.new(config: any, stages: Stages.Rules?): Rules
 	local eggOrder: { string } = {}
 	local eggPrices: { [string]: BigNum.BigNum } = {}
 	local eggEntries: { [string]: { Draw.Entry } } = {}
+	local eggProducts: { [string]: { { count: number, key: string } } } = {}
+	local productEggs: { [string]: { egg: string, count: number } } = {}
+	local exclusive: { [string]: boolean } = {}
 	for _, egg in config.eggs do
 		table.insert(eggOrder, egg.id)
-		eggPrices[egg.id] = stageRules.rewardOf(egg.price, 1)
+		local paid = egg.products ~= nil
+		eggPrices[egg.id] = if paid then BigNum.ZERO else stageRules.rewardOf(egg.price, 1)
+		local products: { { count: number, key: string } } = {}
+		for _, product in egg.products or {} do
+			table.insert(products, table.freeze({ count = product.count, key = product.key }))
+			productEggs[product.key] = { egg = egg.id, count = product.count }
+		end
+		eggProducts[egg.id] = table.freeze(products)
 		local entries: { Draw.Entry } = {}
 		for _, chance in egg.chances do
 			local species = speciesById[chance.pet]
-			species.egg = egg.id
+			if not paid then
+				species.egg = egg.id
+			elseif species.egg == "" or exclusive[chance.pet] then
+				species.egg = egg.id
+				exclusive[chance.pet] = true
+			end
 			table.insert(entries, { id = chance.pet, rarity = species.rarity, chance = chance.chance })
 		end
-		local wrong = Draw.validate(entries)
+		local wrong = Draw.validate(entries, paid)
 		assert(wrong == nil, `Pets.new: egg {egg.id}: {wrong}`)
 		eggEntries[egg.id] = entries
 	end
@@ -212,6 +266,22 @@ function Pets.new(config: any, stages: Stages.Rules?): Rules
 			return eggOrder[index]
 		end,
 		eggPrice = eggPrice,
+		isPaidEgg = function(egg: string): boolean
+			return #(eggProducts[egg] or {}) > 0
+		end,
+		eggProducts = function(egg: string): { { count: number, key: string } }
+			return eggProducts[egg] or {}
+		end,
+		eggOfProduct = function(key: string): (string?, number)
+			local found = productEggs[key]
+			if found then
+				return found.egg, found.count
+			end
+			return nil, 0
+		end,
+		isExclusive = function(id: string): boolean
+			return exclusive[id] == true
+		end,
 		eggEntries = function(egg: string): { Draw.Entry }
 			local entries = eggEntries[egg]
 			if not entries then
@@ -223,9 +293,12 @@ function Pets.new(config: any, stages: Stages.Rules?): Rules
 			checkTier(tier)
 			return speciesOf(id).multiplier * tierFactors[tier + 1]
 		end,
-		sellPriceOf = function(id: string, tier: number): BigNum.BigNum
+		sellPriceOf = function(id: string, tier: number, paid: boolean?): BigNum.BigNum
 			checkTier(tier)
 			local species = speciesOf(id)
+			if paid or exclusive[id] then
+				return BigNum.ZERO
+			end
 			local made = fuse ^ tier -- what a fused pet was made of
 			local value = BigNum.mul(eggPrice(species.egg), BigNum.fromNumber(Draw.sellFactor(species.rarity) * made))
 			local plain = BigNum.toNumber(value)

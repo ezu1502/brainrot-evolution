@@ -136,6 +136,15 @@
 	  eggs        in the order of the egg stands (row N = EggStand Index N):
 	              id, price (what Stage `price`'s Return Pad pays) and the
 	              pets it gives with their base chance in % (adding up to 100)
+	  Paid eggs (Robux, Phase 9, decided 2026-12-16) are rows of `eggs` too,
+	  with `products` instead of `price`: how many one purchase opens and
+	  its product key in config/Products ({ count, key }). Their chances are
+	  fixed (no Pet Luck, so the card shows the exact odds, Roblox's rule) and
+	  need no Common. They may list pets of the Trophy eggs again ("returning",
+	  better chances there) and their own pets (exclusive: only from them).
+	  Pets from a paid egg are marked and sell for 0 Trophies (Robux never
+	  becomes Trophies: that would make the Trophy eggs and the titles paid
+	  random items too).
 	  opens       how many eggs one press opens (Open 1, 3, 10); each costs
 	              the egg's price (a discount for 3 and 10 may come later)
 	  autoHatchEvery  seconds between eggs with Auto Hatch (paid)
@@ -370,6 +379,13 @@ return table.freeze({
 			-- per egg, sharing the Common chance).
 			table.freeze({ id = "pet19", rarity = "common", multiplier = 1.1 }),
 			table.freeze({ id = "pet20", rarity = "common", multiplier = 4.4 }),
+			-- Exclusive to the paid eggs (Phase 9, names from 2026-12-16).
+			table.freeze({ id = "pet22", rarity = "epic", multiplier = 14 }),
+			table.freeze({ id = "pet23", rarity = "legendary", multiplier = 20 }),
+			table.freeze({ id = "pet24", rarity = "mythic", multiplier = 36 }),
+			table.freeze({ id = "pet25", rarity = "legendary", multiplier = 64 }),
+			table.freeze({ id = "pet26", rarity = "mythic", multiplier = 120 }),
+			table.freeze({ id = "pet27", rarity = "secret", multiplier = 200 }),
 			table.freeze({ id = "pet21", rarity = "common", multiplier = 17.6 }),
 		}),
 		eggs = table.freeze({
@@ -410,6 +426,40 @@ return table.freeze({
 					table.freeze({ pet = "pet16", chance = 4 }),
 					table.freeze({ pet = "pet17", chance = 0.99 }),
 					table.freeze({ pet = "pet18", chance = 0.01 }),
+				}),
+			}),
+			-- Paid eggs (Robux): pets of the Egg 2 level and its own three.
+			table.freeze({
+				id = "royalEgg",
+				products = table.freeze({
+					table.freeze({ count = 1, key = "royalEgg" }),
+					table.freeze({ count = 3, key = "royalEgg3" }),
+				}),
+				chances = table.freeze({
+					table.freeze({ pet = "pet08", chance = 40 }),
+					table.freeze({ pet = "pet09", chance = 25 }),
+					table.freeze({ pet = "pet22", chance = 15 }),
+					table.freeze({ pet = "pet10", chance = 10 }),
+					table.freeze({ pet = "pet23", chance = 6 }),
+					table.freeze({ pet = "pet11", chance = 3 }),
+					table.freeze({ pet = "pet24", chance = 1 }),
+				}),
+			}),
+			-- Pets of the Egg 3 level and above.
+			table.freeze({
+				id = "celestialEgg",
+				products = table.freeze({
+					table.freeze({ count = 1, key = "celestialEgg" }),
+					table.freeze({ count = 3, key = "celestialEgg3" }),
+				}),
+				chances = table.freeze({
+					table.freeze({ pet = "pet14", chance = 40 }),
+					table.freeze({ pet = "pet15", chance = 30 }),
+					table.freeze({ pet = "pet16", chance = 15 }),
+					table.freeze({ pet = "pet25", chance = 9 }),
+					table.freeze({ pet = "pet17", chance = 4 }),
+					table.freeze({ pet = "pet26", chance = 1.9 }),
+					table.freeze({ pet = "pet27", chance = 0.1 }),
 				}),
 			}),
 		}),

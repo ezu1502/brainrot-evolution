@@ -26,6 +26,16 @@
 	                          (unequipped first) become one of the next tier,
 	                          equipped if any of them was
 
+	Paid eggs (Robux, Phase 9, decided 2026-12-16): OpenEgg at a paid egg's
+	stand asks Roblox to open the purchase (promptProduct) when the player
+	may buy paid random items (paidEggsAllowed: PolicyService), is near and
+	has room; nothing is given then. The purchase gives the pets (grantEgg,
+	inside the purchase's data change; afterGrant tells and announces). The
+	chances are fixed (no Pet Luck) and the pets are marked paid (sell for 0).
+	Pets that do not fit become credits of that egg, opened later with
+	useEggCredit (up to the largest purchase at a time) when there is room.
+	Auto Hatch never runs on a paid egg.
+
 	The equipped pets' look (rarity and tier) is published on each player
 	every LOOK_EVERY seconds (setLook), so every client can draw everyone's
 	pets following them: "legendary:0,common:2" (empty: none).
@@ -46,6 +56,8 @@
 	  entitlements { has(player, name) -> boolean }
 	  onHeartbeat (callback(dt)) / onPlayerLeft (callback(player))
 	  setLook     (player, text) -> ()   publishes the pets' look
+	  paidEggsAllowed (player) -> boolean   (optional; missing: never)
+	  promptProduct   (player, key)         (optional) opens the purchase
 	  rules       Pets rules (optional)
 ]]
 
@@ -76,6 +88,8 @@ export type Dependencies = {
 	read onHeartbeat: (callback: (dt: number) -> ()) -> (),
 	read onPlayerLeft: (callback: (player: Player) -> ()) -> (),
 	read setLook: (player: Player, text: string) -> (),
+	read paidEggsAllowed: ((player: Player) -> boolean)?,
+	read promptProduct: ((player: Player, key: string) -> ())?,
 	read rules: Pets.Rules?,
 }
 
@@ -129,9 +143,118 @@ function Petting.new(dependencies: Dependencies)
 		return type(count) == "number" and table.find(Balance.pets.opens, count) ~= nil
 	end
 
+	local function paidAllowed(player: Player): boolean
+		local allowed = dependencies.paidEggsAllowed
+		return allowed ~= nil and allowed(player)
+	end
+
+	-- A paid egg's stand: asks Roblox to open the purchase of `count` eggs.
+	function feature.buyEgg(player: Player, index: number, count: number): boolean
+		local egg = if type(index) == "number" then rules.eggAt(index) else nil
+		if egg == nil or not rules.isPaidEgg(egg) or not paidAllowed(player) or not near(player, dependencies.eggAt(index)) then
+			return false
+		end
+		local key: string? = nil
+		for _, product in rules.eggProducts(egg) do
+			if product.count == count then
+				key = product.key
+			end
+		end
+		local data = playerData.get(player)
+		local prompt = dependencies.promptProduct
+		if key == nil or data == nil or prompt == nil or Stats.petCount(data) + count > rules.inventory() then
+			return false
+		end
+		prompt(player, key)
+		return true
+	end
+
+	-- What a purchase gave each player, told after it is saved.
+	local granted: { [Player]: { egg: string, pets: { any } } } = {}
+
+	-- Draws `count` pets of a paid egg into the draft (fixed chances), as
+	-- many as fit; returns how many did not.
+	local function hatchPaid(player: Player, draft: any, egg: string, count: number): number
+		local room = math.max(0, rules.inventory() - Stats.petCount(draft))
+		local opened = math.min(count, room)
+		local made = {}
+		local entries = rules.eggEntries(egg)
+		for _ = 1, opened do
+			local species = Draw.pick(entries, dependencies.random())
+			local uid = Stats.addPet(draft, species, 0, true)
+			if #Stats.equippedPetsOf(draft) < Stats.petSlotsOf(draft) then
+				Stats.equipPet(draft, uid)
+			end
+			table.insert(made, { uid = uid, species = species, tier = 0, rarity = rules.species(species).rarity })
+		end
+		granted[player] = { egg = egg, pets = made }
+		return count - opened
+	end
+
+	-- A paid egg purchase (inside its data change, sections pets and
+	-- purchases): the pets, and a credit for each one with no room.
+	function feature.grantEgg(player: Player, draft: any, egg: string, count: number)
+		for _ = 1, hatchPaid(player, draft, egg, count) do
+			Stats.addCredit(draft, egg)
+		end
+	end
+
+	-- After the purchase was saved: the reveal and the announcements.
+	function feature.afterGrant(player: Player)
+		local result = granted[player]
+		granted[player] = nil
+		if result == nil or #result.pets == 0 then
+			return
+		end
+		dependencies.net.send("PetHatched", player, { egg = result.egg, pets = result.pets })
+		for _, pet in result.pets do
+			announce(player, pet.rarity, pet.species)
+		end
+	end
+
+	-- Opens kept eggs of a paid egg (bought with a full inventory).
+	function feature.useEggCredit(player: Player, egg: string): boolean
+		if type(egg) ~= "string" or rules.eggCount() == 0 then
+			return false
+		end
+		local known = false
+		for index = 1, rules.eggCount() do
+			if rules.eggAt(index) == egg and rules.isPaidEgg(egg) then
+				known = true
+			end
+		end
+		local data = playerData.get(player)
+		if not known or data == nil then
+			return false
+		end
+		local most = 1
+		for _, product in rules.eggProducts(egg) do
+			most = math.max(most, product.count)
+		end
+		local count = math.min(Stats.creditsOf(data, egg), rules.inventory() - Stats.petCount(data), most)
+		if count <= 0 then
+			return false
+		end
+		local ok, done = pcall(playerData.update, player, function(draft: any)
+			for _ = 1, count do
+				assert(Stats.useCredit(draft, egg), "no credit")
+			end
+			assert(hatchPaid(player, draft, egg, count) == 0, "no room")
+		end, { "pets", "purchases" })
+		if ok and done then
+			feature.afterGrant(player)
+			return true
+		end
+		granted[player] = nil
+		return false
+	end
+
 	function feature.openEgg(player: Player, index: number, count: number?): boolean
 		local amount = count or 1
 		local egg = if type(index) == "number" then rules.eggAt(index) else nil
+		if egg ~= nil and rules.isPaidEgg(egg) then
+			return feature.buyEgg(player, index, amount)
+		end
 		if egg == nil or not allowedCount(amount) or not near(player, dependencies.eggAt(index)) then
 			return false
 		end
@@ -190,7 +313,8 @@ function Petting.new(dependencies: Dependencies)
 		if not dependencies.entitlements.has(player, "autoHatch") then
 			return false
 		end
-		if type(index) ~= "number" or rules.eggAt(index) == nil or not near(player, dependencies.eggAt(index)) then
+		local egg = if type(index) == "number" then rules.eggAt(index) else nil
+		if egg == nil or rules.isPaidEgg(egg) or not near(player, dependencies.eggAt(index)) then
 			return false
 		end
 		autoHatch[player] = index
@@ -269,7 +393,7 @@ function Petting.new(dependencies: Dependencies)
 		if pet == nil or not rules.hasSpecies(pet.s) or pet.t >= rules.tierCount() then
 			return false
 		end
-		local value = rules.sellPriceOf(pet.s, pet.t)
+		local value = rules.sellPriceOf(pet.s, pet.t, pet.p)
 		return playerData.update(player, function(draft: any)
 			assert(Stats.petsOf(draft)[uid], "pet gone")
 			Stats.removePet(draft, uid)
@@ -320,14 +444,16 @@ function Petting.new(dependencies: Dependencies)
 		local done = playerData.update(player, function(draft: any)
 			local chosen = fusable(draft, species, tier)
 			assert(chosen, "not enough pets to fuse")
-			local wasWorn = false
+			local wasWorn, paid = false, false
 			for _, uid in chosen do
 				if table.find(Stats.equippedPetsOf(draft), uid) then
 					wasWorn = true
 				end
+				-- Made of a paid egg's pet: still worth 0 Trophies.
+				paid = paid or Stats.petsOf(draft)[uid].p == true
 				Stats.removePet(draft, uid)
 			end
-			made = Stats.addPet(draft, species, tier + 1)
+			made = Stats.addPet(draft, species, tier + 1, paid)
 			if wasWorn then
 				Stats.equipPet(draft, made :: string)
 			end
@@ -387,6 +513,7 @@ function Petting.new(dependencies: Dependencies)
 		end)
 		dependencies.onPlayerLeft(function(player: Player)
 			autoHatch[player] = nil
+			granted[player] = nil
 		end)
 		dependencies.net.on("PetEquip", function(player: Player, uid: string)
 			feature.equip(player, uid)

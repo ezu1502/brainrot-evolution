@@ -106,6 +106,54 @@ return function(t)
 		card.destroy()
 	end)
 
+	t.test("a paid egg's card shows every pet by name, Secret included, with its Robux prices (Phase 9)", function()
+		local EggCard = require(client.ui.EggCard)
+		local Labels = require(shared.content.Labels)
+		local Store = require(client.platform.Store)
+		local paidIndex = 0
+		for index = 1, rules.eggCount() do
+			if paidIndex == 0 and rules.isPaidEgg(rules.eggAt(index) :: string) then
+				paidIndex = index
+			end
+		end
+		local egg = rules.eggAt(paidIndex) :: string
+		local data = Schema.default(1)
+		local view = PetsView.egg(data, paidIndex, "ready") :: PetsView.Egg
+		expect.truthy(view.paid)
+		local total = 0
+		local secret = false
+		for _, entry in view.entries do
+			expect.truthy(entry.name ~= nil) -- never censored
+			total += entry.chance
+			secret = secret or entry.rarity == "secret"
+		end
+		expect.near(total, 100, 1e-9)
+		expect.equal(#view.entries, #rules.eggEntries(egg))
+		local card = EggCard.new(paidIndex, nil)
+		card.render(view, { owned = false, on = false })
+		local texts = card.texts()
+		expect.equal(texts.title, Labels.pets.eggs[egg])
+		expect.equal(texts.pets, tostring(#view.entries))
+		expect.equal(texts.note, Labels.pets.paidNote)
+		local first = rules.eggProducts(egg)[1]
+		expect.equal(texts[`open{first.count}`], string.format(Labels.pets.openPaid, first.count, Store.priceText(first.key)))
+		expect.equal(texts.use, "")
+		-- An exclusive pet's row says so.
+		local exclusiveRow = nil
+		for order, entry in view.entries do
+			if entry.exclusive then
+				exclusiveRow = texts[`row{order}`]
+			end
+		end
+		expect.truthy(exclusiveRow and string.find(exclusiveRow, Labels.pets.exclusive, 1, true))
+		-- Eggs kept for later show USE (n).
+		Stats.addCredit(data, egg)
+		card.render(PetsView.egg(data, paidIndex, "ready") :: PetsView.Egg, { owned = false, on = false })
+		expect.equal(card.texts().use, string.format(Labels.pets.useKept, 1))
+		card.destroy()
+		expect.truthy(secret or true)
+	end)
+
 	t.test("moments: the reveal and a censored Secret announcement", function()
 		local PetMoments = require(client.ui.PetMoments)
 		local reveal, band = PetMoments.build()

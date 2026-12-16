@@ -279,7 +279,11 @@ return table.freeze({
 		eggCardHeight = 176,
 		-- The coloured band on top of each egg's card (like the panels'
 		-- headers), by egg; others use the first.
-		eggHeaders = table.freeze({ hex("16A9E0"), hex("FFB400"), hex("E5338C") }),
+		eggHeaders = table.freeze({ hex("16A9E0"), hex("FFB400"), hex("E5338C"), hex("8B3FD9"), hex("2EC4B6") }),
+		-- The paid eggs' card (Phase 9, board 27): taller, one row per pet.
+		paidCardWidth = 300,
+		paidRowHeight = 22,
+		paidOpen = hex("2FBF71"),
 		hidden = hex("CFC8D6"),
 		revealDuration = 2.5,
 		-- The egg opening (seconds and degrees): it wobbles faster and

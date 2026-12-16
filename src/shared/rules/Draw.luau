@@ -60,7 +60,8 @@ function Draw.sellFactor(rarity: string): number
 end
 
 -- Returns nil if the entries are a valid draw, otherwise the reason.
-function Draw.validate(entries: unknown): string?
+-- fixed: chances no Luck changes (paid eggs), so no Common is needed.
+function Draw.validate(entries: unknown, fixed: boolean?): string?
 	if type(entries) ~= "table" or #(entries :: { any }) == 0 then
 		return "a draw needs entries"
 	end
@@ -89,7 +90,7 @@ function Draw.validate(entries: unknown): string?
 	if math.abs(total - 100) > TOLERANCE then
 		return `the chances add up to {total}, not 100`
 	end
-	if not hasFirst then
+	if not hasFirst and not fixed then
 		return `a draw needs at least one {ORDER[1]} entry (it takes what is left)`
 	end
 	return nil

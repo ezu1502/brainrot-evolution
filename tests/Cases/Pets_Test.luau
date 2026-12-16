@@ -15,6 +15,9 @@ return function(t)
 
 	local N = BigNum.fromNumber
 	local rules = Pets.default
+	local function commonOfFirst(): string
+		return rules.eggEntries(rules.eggAt(1) :: string)[1].id
+	end
 
 	-- Rules ------------------------------------------------------------------------
 
@@ -22,11 +25,88 @@ return function(t)
 		expect.equal(Pets.validate(Balance.pets), nil)
 		expect.equal(rules.eggCount(), #Balance.pets.eggs)
 		for _, egg in Balance.pets.eggs do
+			local paid = rules.isPaidEgg(egg.id)
 			for _, chance in egg.chances do
-				expect.equal(rules.species(chance.pet).egg, egg.id)
+				if paid and not rules.isExclusive(chance.pet) then
+					-- Returning: it still belongs to its Trophy egg.
+					expect.falsy(rules.isPaidEgg(rules.species(chance.pet).egg))
+				else
+					expect.equal(rules.species(chance.pet).egg, egg.id)
+				end
 			end
-			expect.equal(Draw.validate(rules.eggEntries(egg.id)), nil)
+			expect.equal(Draw.validate(rules.eggEntries(egg.id), paid), nil)
 		end
+	end)
+
+	-- Paid eggs (Phase 9) ----------------------------------------------------------
+
+	local paidIndex, paidEgg = 0, ""
+	for index = 1, rules.eggCount() do
+		local id = rules.eggAt(index) :: string
+		if paidIndex == 0 and rules.isPaidEgg(id) then
+			paidIndex, paidEgg = index, id
+		end
+	end
+
+	t.test("paid eggs: products, own pets, worth 0 Trophies", function()
+		expect.truthy(paidIndex > 0)
+		local products = rules.eggProducts(paidEgg)
+		expect.truthy(#products >= 1)
+		for _, product in products do
+			local egg, count = rules.eggOfProduct(product.key)
+			expect.equal(egg, paidEgg)
+			expect.equal(count, product.count)
+		end
+		expect.equal(rules.eggOfProduct("revive"), nil)
+		expect.equal(#rules.eggProducts(rules.eggAt(1) :: string), 0)
+		expect.truthy(BigNum.isZero(rules.eggPrice(paidEgg)))
+		local exclusives, returning = 0, 0
+		for _, entry in rules.eggEntries(paidEgg) do
+			if rules.isExclusive(entry.id) then
+				exclusives += 1
+				expect.truthy(BigNum.isZero(rules.sellPriceOf(entry.id, 0)))
+			else
+				returning += 1
+				expect.falsy(BigNum.isZero(rules.sellPriceOf(entry.id, 0)))
+				expect.truthy(BigNum.isZero(rules.sellPriceOf(entry.id, 0, true))) -- from the paid egg
+			end
+		end
+		expect.truthy(exclusives > 0 and returning > 0)
+	end)
+
+	t.test("paid eggs are checked: products, no price, one paid egg per own pet", function()
+		local function withPaid(change)
+			local config = table.clone(Balance.pets)
+			local eggs = table.clone(config.eggs)
+			local row = table.clone(eggs[paidIndex])
+			change(row, eggs)
+			eggs[paidIndex] = row
+			config.eggs = eggs
+			return Pets.validate(config)
+		end
+		expect.equal(withPaid(function() end), nil)
+		expect.truthy(withPaid(function(row)
+			row.price = 5
+		end) ~= nil)
+		expect.truthy(withPaid(function(row)
+			row.products = { { count = 1, key = "notAProduct" } }
+		end) ~= nil)
+		-- Another paid egg's own pet cannot be listed again.
+		expect.truthy(withPaid(function(row, eggs)
+			local other = table.clone(row)
+			other.id = "copyEgg"
+			other.products = { { count = 1, key = "skipStage" } }
+			table.insert(eggs, other)
+		end) ~= nil)
+	end)
+
+	t.test("the data keeps the paid mark only as true", function()
+		local data = Schema.default(1)
+		local uid = Stats.addPet(data, commonOfFirst(), 0, true)
+		expect.equal(Stats.petsOf(data)[uid].p, true)
+		expect.equal(Schema.validate(data), nil)
+		data.pets.owned[uid].p = false
+		expect.equal(Schema.validate(data), "pets.owned is invalid")
 	end)
 
 	t.test("Requiem and Galaxy multiply the pet; selling gives back egg price x rarity x what it was made of", function()
@@ -170,6 +250,13 @@ return function(t)
 				env.looks = env.looks or {}
 				env.looks[player] = text
 			end,
+			paidEggsAllowed = function()
+				return options.paidAllowed == true
+			end,
+			promptProduct = function(_player, key)
+				env.prompts = env.prompts or {}
+				table.insert(env.prompts, key)
+			end,
 		})
 		env.feature.init()
 		return env
@@ -187,6 +274,87 @@ return function(t)
 
 	local egg1 = rules.eggAt(1) :: string
 	local commonOf1 = rules.eggEntries(egg1)[1].id
+	local paidSpot = Vector3.new(paidIndex * 20, 0, 0)
+
+	t.test("a paid egg's stand opens the purchase: allowed, near, room, a sold count", function()
+		local env = setup(N(0), { paidAllowed = true })
+		env.position = paidSpot
+		local products = rules.eggProducts(paidEgg)
+		expect.truthy(env.feature.openEgg(PLAYER :: any, paidIndex, products[1].count))
+		expect.equal(env.prompts[1], products[1].key)
+		expect.equal(Stats.petCount(env.data), 0) -- nothing given before paying
+		expect.falsy(env.feature.openEgg(PLAYER :: any, paidIndex, 10)) -- not sold
+		env.position = Vector3.new(20, 0, 0)
+		expect.falsy(env.feature.openEgg(PLAYER :: any, paidIndex, 1)) -- far
+		env.position = paidSpot
+		for _ = 1, rules.inventory() do
+			Stats.addPet(env.data, commonOf1, 0)
+		end
+		expect.falsy(env.feature.openEgg(PLAYER :: any, paidIndex, 1)) -- no room
+		local restricted = setup(N(0))
+		restricted.position = paidSpot
+		expect.falsy(restricted.feature.openEgg(PLAYER :: any, paidIndex, 1)) -- PolicyService
+		expect.equal(restricted.prompts, nil)
+		-- Auto Hatch never runs on a paid egg.
+		expect.falsy(env.feature.setAutoHatch(PLAYER :: any, paidIndex))
+	end)
+
+	t.test("a paid egg purchase gives marked pets with fixed chances; no room: credits", function()
+		local env = setup(N(0), { paidAllowed = true, roll = 0.999999 })
+		env.data.pets.owned = {}
+		for _ = 1, rules.inventory() - 1 do
+			Stats.addPet(env.data, commonOf1, 0)
+		end
+		env.feature.grantEgg(PLAYER :: any, env.data, paidEgg, 3)
+		expect.equal(Stats.petCount(env.data), rules.inventory())
+		expect.equal(Stats.creditsOf(env.data, paidEgg), 2)
+		local entries = rules.eggEntries(paidEgg)
+		local last = entries[#entries].id -- the top roll lands on the last entry
+		local found = nil
+		for uid, pet in Stats.petsOf(env.data) do
+			if pet.s == last then
+				found = uid
+				expect.equal(pet.p, true)
+			end
+		end
+		expect.truthy(found)
+		env.feature.afterGrant(PLAYER :: any)
+		local hatched = sentTo(env, "PetHatched", PLAYER)[1]
+		expect.equal(hatched.egg, paidEgg)
+		expect.equal(#hatched.pets, 1)
+		-- Sold: 0 Trophies.
+		expect.truthy(env.feature.sell(PLAYER :: any, found :: string))
+		expect.truthy(BigNum.isZero(Stats.trophiesOf(env.data)))
+		expect.equal(Schema.validate(env.data), nil)
+		-- The kept eggs open when there is room, up to the largest purchase.
+		Stats.removePet(env.data, next(Stats.petsOf(env.data)) :: string)
+		Stats.removePet(env.data, next(Stats.petsOf(env.data)) :: string)
+		expect.truthy(env.feature.useEggCredit(PLAYER :: any, paidEgg))
+		expect.equal(Stats.creditsOf(env.data, paidEgg), 0)
+		expect.equal(#sentTo(env, "PetHatched", PLAYER), 2)
+		expect.falsy(env.feature.useEggCredit(PLAYER :: any, paidEgg)) -- none left
+		expect.falsy(env.feature.useEggCredit(PLAYER :: any, egg1)) -- a Trophy egg
+	end)
+
+	t.test("a pet fused from paid egg pets stays worth 0 Trophies", function()
+		local env = setup(N(0), { paidAllowed = true })
+		env.position = Vector3.new(0, 0, 50)
+		local returning = nil
+		for _, entry in rules.eggEntries(paidEgg) do
+			if not rules.isExclusive(entry.id) then
+				returning = entry.id
+			end
+		end
+		Stats.addPet(env.data, returning :: string, 0, true)
+		for _ = 2, rules.fuseCount() do
+			Stats.addPet(env.data, returning :: string, 0)
+		end
+		expect.truthy(env.feature.fuse(PLAYER :: any, returning :: string, 0))
+		local uid, pet = next(Stats.petsOf(env.data))
+		expect.equal((pet :: any).p, true)
+		expect.truthy(env.feature.sell(PLAYER :: any, uid :: string))
+		expect.truthy(BigNum.isZero(Stats.trophiesOf(env.data)))
+	end)
 
 	t.test("opening an egg takes its price, adds the pet drawn and equips it in a free slot", function()
 		local price = rules.eggPrice(egg1)

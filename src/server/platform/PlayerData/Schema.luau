@@ -341,7 +341,7 @@ local function validatePets(pets: any): string?
 		return "pets is malformed"
 	end
 	for uid, pet in pets.owned do
-		if type(uid) ~= "string" or type(pet) ~= "table" or type(pet.s) ~= "string" or not isCount(pet.t) then
+		if type(uid) ~= "string" or type(pet) ~= "table" or type(pet.s) ~= "string" or not isCount(pet.t) or (pet.p ~= nil and pet.p ~= true) then
 			return "pets.owned is invalid"
 		end
 	end

@@ -10,6 +10,11 @@
 	    player walks away (decided 2026-12-11); closed by hand, it stays
 	    closed until the player comes back;
 	  * the reveal after hatching or fusing, and other players' big rolls.
+	  * a paid egg (Robux, Phase 9): its Open buttons also ask OpenEgg (the
+	    server checks and opens Roblox's purchase); USE (n) opens eggs kept
+	    for later (UseCredit). Where paid random items are not allowed
+	    (the server's PaidRandomAllowed attribute, from PolicyService) the
+	    stand is hidden on this screen and its card never shows.
 ]]
 
 local CollectionService = game:GetService("CollectionService")
@@ -31,6 +36,27 @@ local LOOK = Theme.pets
 local CHECK_EVERY = 0.2
 
 local Petting = {}
+
+-- Paid random items allowed for this player (PolicyService, on the server).
+local function paidAllowed(): boolean
+	local player = Players.LocalPlayer
+	return player ~= nil and player:GetAttribute("PaidRandomAllowed") == true
+end
+
+local function isPaidIndex(index: number): boolean
+	local egg = Pets.default.eggAt(index)
+	return egg ~= nil and Pets.default.isPaidEgg(egg)
+end
+
+-- Hides (or shows again) a paid egg's stand on this screen only.
+local function showStand(model: Instance, shown: boolean)
+	for _, part in model:GetDescendants() do
+		if part:IsA("BasePart") then
+			part.LocalTransparencyModifier = if shown then 0 else 1
+			part.CanCollide = shown and part:GetAttribute("WasCollidable") ~= false
+		end
+	end
+end
 
 local autoHatch = { owned = false, index = nil :: number? }
 local cards: { [Instance]: { card: EggCard.Card, index: number, part: BasePart } } = {}
@@ -77,6 +103,20 @@ local function trackStand(model: Instance)
 	card.onOpen(function(at: number, count: number)
 		Net.send("OpenEgg", at, count)
 	end)
+	card.onUse(function(at: number)
+		local egg = Pets.default.eggAt(at)
+		if egg then
+			Net.send("UseCredit", egg)
+		end
+	end)
+	if isPaidIndex(index) then
+		for _, piece in model:GetDescendants() do
+			if piece:IsA("BasePart") and piece:GetAttribute("WasCollidable") == nil then
+				piece:SetAttribute("WasCollidable", piece.CanCollide)
+			end
+		end
+		showStand(model, paidAllowed())
+	end
 	card.onAutoHatch(function(at: number)
 		if not autoHatch.owned then
 			Store.buy("autoHatch") -- Roblox's purchase window (Phase 9)
@@ -106,7 +146,8 @@ local function check()
 	if position and current then
 		for model, entry in cards do
 			local distance = (position - entry.part.Position).Magnitude
-			if distance <= LOOK.eggReach and distance < nearestDistance then
+			local hidden = isPaidIndex(entry.index) and not paidAllowed()
+			if not hidden and distance <= LOOK.eggReach and distance < nearestDistance then
 				nearest, nearestDistance = model, distance
 			end
 		end
@@ -246,6 +287,16 @@ function Petting.start()
 	end)
 	for _, model in CollectionService:GetTagged("EggStand") do
 		trackStand(model)
+	end
+	local player = Players.LocalPlayer
+	if player then
+		player:GetAttributeChangedSignal("PaidRandomAllowed"):Connect(function()
+			for model, entry in cards do
+				if isPaidIndex(entry.index) then
+					showStand(model, paidAllowed())
+				end
+			end
+		end)
 	end
 	Net.send("SetAutoHatch", 0) -- learns whether Auto Hatch is owned
 	task.spawn(function()

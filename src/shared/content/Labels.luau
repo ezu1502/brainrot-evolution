@@ -136,6 +136,11 @@ return table.freeze({
 	pets = table.freeze({
 		openCount = "Open %d",
 		autoHatch = "Auto Hatch",
+		-- The paid eggs' card (Phase 9, canvas board 27).
+		openPaid = "Open %d - %s",
+		exclusive = "EXCLUSIVE",
+		paidNote = "Every chance, Secret included. They add up to 100%.",
+		useKept = "USE (%d)", -- eggs bought with a full inventory
 		hidden = "???",
 		title = "PETS",
 		equipped = "Equipped %d / %d",
@@ -181,8 +186,21 @@ return table.freeze({
 			pet16 = "Neon Snake",
 			pet17 = "Curious Fairy",
 			pet18 = "Charles",
+			-- Exclusive to the paid eggs (Phase 9, 2026-12-16).
+			pet22 = "Velvet Panther",
+			pet23 = "Crowned Peacock",
+			pet24 = "Diamond Swan",
+			pet25 = "Platinum Dragon",
+			pet26 = "Eternal Phoenix",
+			pet27 = "Lady Margaret",
 		}),
-		eggs = table.freeze({ egg1 = "Egg 1", egg2 = "Egg 2", egg3 = "Egg 3" }),
+		eggs = table.freeze({
+			egg1 = "Egg 1",
+			egg2 = "Egg 2",
+			egg3 = "Egg 3",
+			royalEgg = "Royal Egg",
+			celestialEgg = "Celestial Egg",
+		}),
 	}),
 	-- The REWARDS panel (Phase 8, board 23). %d and %s are replaced.
 	rewards = table.freeze({

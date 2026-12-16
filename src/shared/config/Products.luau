@@ -28,7 +28,9 @@ return table.freeze({
 		petSlot7 = table.freeze({ price = 249, name = "Pet Slot 7" }),
 		powerX2 = table.freeze({ price = 299, name = "x2 Power" }),
 		trophiesX2 = table.freeze({ price = 249, name = "x2 Trophies" }),
-		luckX2 = table.freeze({ price = 199, name = "x2 Luck" }),
+		-- No x2 Luck pass (decided 2026-12-16): Luck bought with Robux would
+		-- make the Trophy eggs and the titles paid random items. Luck comes
+		-- only from potions earned in the game.
 	}),
 	products = table.freeze({
 		skipRebirth = table.freeze({ price = 49, name = "Skip Rebirth" }),
@@ -36,6 +38,11 @@ return table.freeze({
 		clearStage = table.freeze({ price = 25, name = "Clear This Stage" }),
 		restoreStreak = table.freeze({ price = 29, name = "Restore Streak" }),
 		skipStage = table.freeze({ price = 35, name = "Skip Stage" }),
+		-- Paid eggs (Phase 9): which egg and how many are in Balance.pets.eggs.
+		royalEgg = table.freeze({ price = 49, name = "Royal Egg" }),
+		royalEgg3 = table.freeze({ price = 129, name = "3 Royal Eggs" }),
+		celestialEgg = table.freeze({ price = 99, name = "Celestial Egg" }),
+		celestialEgg3 = table.freeze({ price = 259, name = "3 Celestial Eggs" }),
 	}),
 	ids = table.freeze({
 		-- "Brainrot - Dev Test". Filled when the items are created (step 2).

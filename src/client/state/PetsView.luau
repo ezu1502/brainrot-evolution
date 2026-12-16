@@ -7,7 +7,11 @@
 	  PetsView.inventory(data) -> Inventory   the PETS panel (board 20)
 	  PetsView.fusions(data) -> { Fusion }    what the Pet Fuser can make
 	  PetsView.egg(data, index, status) -> Egg?   the egg card (board 21):
-	      pets never had are censored, Secret never shows
+	      pets never had are censored, Secret never shows. A paid egg
+	      (Robux, Phase 9, board 27) shows every pet by name, Secret
+	      included, with its fixed chance (Roblox's rule), its own pets
+	      marked exclusive, Open 1 / 3 with their products, and the eggs
+	      kept for later (credits).
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -41,8 +45,16 @@ export type Inventory = {
 
 export type Fusion = { species: string, name: string, tier: number, count: number, into: number, multiplier: number, rarity: string }
 
-export type EggEntry = { species: string, name: string?, rarity: string, chance: number } -- name nil: censored
-export type Egg = { id: string, name: string, price: BigNum.BigNum, entries: { EggEntry }, opens: { { count: number, affordable: boolean } } }
+export type EggEntry = { species: string, name: string?, rarity: string, chance: number, exclusive: boolean? } -- name nil: censored
+export type Egg = {
+	id: string,
+	name: string,
+	price: BigNum.BigNum,
+	entries: { EggEntry },
+	opens: { { count: number, affordable: boolean, key: string? } },
+	paid: boolean?,
+	credits: number?,
+}
 
 local PetsView = {}
 
@@ -65,7 +77,7 @@ function PetsView.inventory(data: any): Inventory
 				rarity = rules.species(pet.s).rarity,
 				multiplier = rules.multiplierOf(pet.s, pet.t),
 				equipped = table.find(equippedList, uid) ~= nil,
-				sellPrice = rules.sellPriceOf(pet.s, pet.t),
+				sellPrice = rules.sellPriceOf(pet.s, pet.t, pet.p),
 			})
 		end
 	end
@@ -122,6 +134,32 @@ function PetsView.egg(data: any, index: number, status: string?): Egg?
 	local id = rules.eggAt(index)
 	if id == nil then
 		return nil
+	end
+	if rules.isPaidEgg(id) then
+		local entries: { EggEntry } = {}
+		for _, entry in rules.eggEntries(id) do
+			table.insert(entries, {
+				species = entry.id,
+				name = PetsView.nameOf(entry.id),
+				rarity = entry.rarity,
+				chance = entry.chance,
+				exclusive = rules.isExclusive(entry.id),
+			})
+		end
+		local room = rules.inventory() - Stats.petCount(data)
+		local opens = {}
+		for _, product in rules.eggProducts(id) do
+			table.insert(opens, { count = product.count, key = product.key, affordable = status == "ready" and room >= product.count })
+		end
+		return {
+			id = id,
+			name = (Labels.pets.eggs :: { [string]: string })[id] or id,
+			price = BigNum.ZERO,
+			entries = entries,
+			opens = opens,
+			paid = true,
+			credits = Stats.creditsOf(data, id),
+		}
 	end
 	local chances = Draw.visible(Draw.chances(rules.eggEntries(id), Stats.petLuckOf(data)))
 	local entries: { EggEntry } = {}

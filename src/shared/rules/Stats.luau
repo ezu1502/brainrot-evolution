@@ -233,7 +233,8 @@ local function petsSection(data: any): any
 	return if type(pets) == "table" then pets else nil
 end
 
-function Stats.petsOf(data: any): { [string]: { s: string, t: number } }
+-- p: true for a pet from a paid egg (Phase 9): it sells for 0 Trophies.
+function Stats.petsOf(data: any): { [string]: { s: string, t: number, p: boolean? } }
 	local pets = petsSection(data)
 	return if pets then pets.owned else {}
 end
@@ -290,11 +291,11 @@ function Stats.petsMultiplierOf(data: any): number
 	return Pets.default.total(multipliers)
 end
 
-function Stats.addPet(data: any, species: string, tier: number): string
+function Stats.addPet(data: any, species: string, tier: number, paid: boolean?): string
 	local pets = data.pets
 	local uid = tostring(pets.next)
 	pets.next += 1
-	pets.owned[uid] = { s = species, t = tier }
+	pets.owned[uid] = { s = species, t = tier, p = if paid then true else nil }
 	if type(pets.seen) == "table" then
 		pets.seen[species] = true
 	end

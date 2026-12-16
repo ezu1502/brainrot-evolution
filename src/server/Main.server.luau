@@ -102,6 +102,35 @@ end
 local function offerPurchase(player: Player, key: string)
 	Net.send("BuyPrompt", player, { key = key })
 end
+-- Opens Roblox's purchase window from the server (the paid eggs: checked
+-- here first). With no id in this experience (the Dev Test, decision (b)),
+-- the client shows that purchases open at launch.
+local function promptProduct(player: Player, key: string)
+	local ids = (Products.ids :: any)[game.GameId]
+	local id = ids and ids.products[key]
+	if type(id) == "number" and id > 0 then
+		MarketplaceService:PromptProductPurchase(player, id)
+	else
+		offerPurchase(player, key)
+	end
+end
+
+-- Paid random items (Phase 9, Roblox's rule): asked once per player from
+-- PolicyService; unknown or failed counts as not allowed. The attribute
+-- PaidRandomAllowed lets the client hide the paid eggs.
+local PolicyService = game:GetService("PolicyService")
+local paidRandom: { [Player]: boolean } = {}
+onPlayer(function(player: Player)
+	local ok, info = pcall(PolicyService.GetPolicyInfoForPlayerAsync, PolicyService, player)
+	local allowed = ok and type(info) == "table" and info.ArePaidRandomItemsRestricted == false
+	if player.Parent then
+		paidRandom[player] = allowed
+		player:SetAttribute("PaidRandomAllowed", allowed)
+	end
+end)
+onPlayerLeft(function(player: Player)
+	paidRandom[player] = nil
+end)
 
 local fighting = Fighting.new({
 	net = Net,
@@ -328,6 +357,10 @@ local petting = Petting.new({
 			player:SetAttribute("PetLook", text)
 		end
 	end,
+	paidEggsAllowed = function(player: Player): boolean
+		return paidRandom[player] == true
+	end,
+	promptProduct = promptProduct,
 })
 petting.init()
 for _, problem in WorldEggs.problems(Pets.default.eggCount()) do
@@ -526,11 +559,29 @@ for _, entry in {
 		end,
 	})
 end
+-- The paid eggs (Phase 9): each product opens its count of its egg.
+for index = 1, Pets.default.eggCount() do
+	local egg = Pets.default.eggAt(index) :: string
+	for _, product in Pets.default.eggProducts(egg) do
+		purchases.handle(product.key, {
+			sections = { "pets" },
+			give = function(player: Player, draft: any)
+				petting.grantEgg(player, draft, egg, product.count)
+			end,
+			after = function(player: Player)
+				told(product.key)(player)
+				petting.afterGrant(player)
+			end,
+		})
+	end
+end
 Net.on("UseCredit", function(player: Player, key: string)
 	if key == "skipStage" then
 		skipStage(player)
 	elseif key == "restoreStreak" then
 		rewarding.restoreStreak(player)
+	else
+		petting.useEggCredit(player, key) -- a paid egg kept for later
 	end
 end)
 testBuy = function(player: Player, key: string): boolean

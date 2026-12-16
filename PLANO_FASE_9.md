@@ -19,7 +19,7 @@ mudar.
 | Return Pad 10× | Game Pass | pads dos Stages | 399 |
 | Auto Rebirth | Game Pass | painel Rebirth | 199 |
 | Slot de pet 6 / 7 | Game Pass (um cada) | PETS, Upgrades | 149 / 249 |
-| ×2 Power / ×2 Troféus / ×2 Luck (poções permanentes) | Game Pass (um cada) | loja | 299 / 249 / 199 |
+| ×2 Power / ×2 Troféus (poções permanentes) | Game Pass (um cada) | loja | 299 / 249 |
 | Skip Rebirth | compra avulsa | painel Rebirth | 49 |
 | REVIVE | compra avulsa | "You Died!" | 15 |
 | CLEAR THIS STAGE | compra avulsa | "You Died!" | 25 |
@@ -165,6 +165,42 @@ mudar.
 - Aviso curto "Nome - thank you!" quando uma compra é entregue (`Purchased`).
 - Os textos provisórios "R$ [price]" saíram do `Labels`.
 - Testado e aprovado pelo usuário (16/12/2026).
+
+### Etapa 4 pronta (16/12/2026): os ovos pagos
+- **Decisão (16/12/2026), nomes do usuário e minha proposta aprovada:**
+  - **Royal Egg** (Open 1 R$ 49, Open 3 R$ 129): Quick Fox 40%, Disco Frog
+    25%, ★ Velvet Panther (Epic ×14) 15%, Thunder Goat 10%, ★ Crowned Peacock
+    (Legendary ×20) 6%, Cosmic Jellyfish 3%, ★ Diamond Swan (Mythic ×36) 1%.
+  - **Celestial Egg** (Open 1 R$ 99, Open 3 R$ 259): Grumpy Turtle 40%,
+    Jonathan 30%, Neon Snake 15%, ★ Platinum Dragon (Legendary ×64) 9%,
+    Curious Fairy 4%, ★ Eternal Phoenix (Mythic ×120) 1,9%, ★ **Lady
+    Margaret** (Secret ×200) 0,1%. A Margaret guardada virou a Lady Margaret.
+  - Chances **fixas** (a Pet Luck e a Luck Potion não mexem): o cartão mostra
+    sempre a chance exata, Secret incluído, somando 100%.
+  - Pets de ovo pago ficam **marcados** (`p` nos dados) e vendem por **0
+    troféus**, também depois de fundidos: Robux nunca vira troféus.
+  - Sem espaço no inventário o botão não abre a compra; se encher na hora da
+    entrega, os ovos que não couberam viram crédito ("USE (n)" no cartão).
+  - **PolicyService** no servidor; onde é proibido, o expositor some na tela
+    do jogador e o servidor recusa. A compra é aberta **pelo servidor**
+    (`OpenEgg` no expositor pago), depois de checar tudo.
+  - Auto Hatch nunca roda em ovo pago.
+- Tudo fácil de mudar: ovos, chances e pets em `Balance.pets` (linhas com
+  `products` no lugar de `price`), preços em `config/Products`, nomes em
+  `Labels`, cores em `Theme.pets.eggHeaders`.
+- Expositores 4 e 5 (`EggStand_04/05`, `Index` 4 e 5) colocados no mapa da
+  Dev Test na linha dos ovos.
+- Testado e aprovado pelo usuário (16/12/2026). O visual do cartão pago fica
+  para a fase visual.
+- **Decisão (16/12/2026): sem passe Luck x2.** Recomendação aceita pelo
+  usuário: nada pago mexe nos sorteios de troféus (ovos normais e títulos),
+  como na decisão de não vender troféus; a Luck vem só das poções ganhas no
+  jogo. Os únicos sorteios pagos são os dois ovos pagos. Motivo abaixo.
+- **Descoberta (regra oficial do Roblox):** o passe **Luck x2**
+  é um "modificador de chance pago": precisa explicar o efeito em números
+  antes da compra, e os cartões dos ovos de troféus e dos títulos precisam
+  mostrar as chances já com ele (já mostram com a Pet Luck); onde itens
+  aleatórios pagos são proibidos, o passe deve sumir.
 
 ## 2. Etapas (proposta)
 
