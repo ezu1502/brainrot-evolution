@@ -22,6 +22,7 @@
 	  game.Players:GetPlayers()[1]:SetAttribute("TestBuy", "opAuto")
 	  game.Players:GetPlayers()[1]:SetAttribute("TestPaid", true)
 	  game.Players:GetPlayers()[1]:SetAttribute("TestFriends", 3)
+	  game.Players:GetPlayers()[1]:SetAttribute("TestFeedback", "reset")
 	A Power or a Trophy count is a number or its text ("400000", "4e5",
 	"1.5e30"). TestUpgrade is one or more "id=level" separated by commas (ids
 	in Balance.upgrades; each level kept within 0..its maximum). TestPotion
@@ -39,7 +40,8 @@
 	test experience's free access off for that player, to see the paid game;
 	Entitlements reads it. TestFriends pretends that many friends are
 	playing in the server (Phase 10: Studio's test players are nobody's
-	friends); setting it back to nil uses the real ones again.
+	friends); setting it back to nil uses the real ones again. TestFeedback
+	"reset" lets the player send another FEEDBACK message today (Phase 10).
 
 	Set each attribute ONCE per command: Roblox reports attribute changes
 	after the command ends, so setting the same one twice in a command only
@@ -95,6 +97,7 @@ TestTools.REWARD = "TestReward"
 TestTools.QUEST = "TestQuest"
 TestTools.BUY = "TestBuy"
 TestTools.FRIENDS = "TestFriends"
+TestTools.FEEDBACK = "TestFeedback"
 
 -- A Power from a number or its text; nil when it is not one.
 function TestTools.parsePower(value: unknown): BigNum.BigNum?
@@ -243,6 +246,27 @@ function TestTools.new(dependencies: Dependencies)
 	end
 
 	-- A key of Shared.config.Products: bought, as the game would give it.
+	-- "reset": another FEEDBACK message may be sent today.
+	function feature.resetFeedback(player: Player, value: unknown): boolean
+		if value ~= "reset" then
+			dependencies.log(`[TestTools] TestFeedback takes "reset": {tostring(value)}`)
+			return false
+		end
+		if not allowed(player) then
+			dependencies.log(`[TestTools] refused for {player.Name}: not the test experience`)
+			return false
+		end
+		if not dependencies.playerData.freeze(player) then
+			dependencies.log(`[TestTools] {player.Name} has no data session yet`)
+			return false
+		end
+		dependencies.playerData.update(player, function(draft: any)
+			Stats.setFeedbackLast(draft, -1)
+		end, { "feedback" })
+		dependencies.log(`[TestTools] {player.Name} may send feedback again. This session will NOT be saved.`)
+		return true
+	end
+
 	-- A number of pretend friends (0 to 100); nil: the real ones again.
 	function feature.setFriends(player: Player, value: unknown): boolean
 		local set = dependencies.setFriends
@@ -376,6 +400,13 @@ function TestTools.new(dependencies: Dependencies)
 				local value = player:GetAttribute(TestTools.UPGRADE)
 				if value ~= nil then
 					feature.setUpgrade(player, value)
+				end
+			end)
+			player:GetAttributeChangedSignal(TestTools.FEEDBACK):Connect(function()
+				local value = player:GetAttribute(TestTools.FEEDBACK)
+				if value ~= nil then
+					player:SetAttribute(TestTools.FEEDBACK, nil) -- the same command works again
+					feature.resetFeedback(player, value)
 				end
 			end)
 			player:GetAttributeChangedSignal(TestTools.FRIENDS):Connect(function()

@@ -289,6 +289,31 @@ return table.freeze({
 		thanks = "%s - thank you!",
 		use = "USE (%d)", -- a purchase credit kept for later
 	}),
+	-- The FEEDBACK totem (Phase 10, canvas board 29).
+	feedback = table.freeze({
+		title = "FEEDBACK",
+		intro = "Tell us what to improve, what you love or what broke!",
+		label = "Your message",
+		minimum = "At least %d characters",
+		count = "%d / %d",
+		reward = "Once a day: %s",
+		send = "SEND",
+		sending = "SENDING...",
+		thanks = "Thanks! We read every one.",
+		got = "You got: %s",
+		again = "Come back in %s",
+		prompt = "Send feedback",
+		object = "Feedback",
+		-- The server's answers (FeedbackResult), shown under the box.
+		status = table.freeze({
+			short = "Write a bit more, please.",
+			long = "That is too long: make it shorter.",
+			words = "Use a few more words, please.",
+			today = "You already sent one today.",
+			busy = "Sending...",
+			error = "Could not send it. Try again in a moment.",
+		}),
+	}),
 	-- Playing with friends (Phase 10): the HUD pill beside the potions.
 	friends = table.freeze({
 		pill = "Friend Boost",

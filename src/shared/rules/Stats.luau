@@ -172,6 +172,19 @@ Stats.SETTINGS_SECTIONS = table.freeze({ "settings" })
 Stats.CODE_GIVE_SECTIONS = table.freeze({ "codes", "stats", "potions" })
 -- For the purchase credits.
 Stats.PURCHASE_SECTIONS = table.freeze({ "purchases" })
+-- A message at the FEEDBACK totem and its reward (Phase 10).
+Stats.FEEDBACK_GIVE_SECTIONS = table.freeze({ "feedback", "stats", "potions" })
+
+-- The UTC day of the last message sent at the FEEDBACK totem (-1: never).
+function Stats.feedbackLastOf(data: any): number
+	local feedback = data.feedback
+	local last = if type(feedback) == "table" then feedback.last else nil
+	return if type(last) == "number" then last else -1
+end
+
+function Stats.setFeedbackLast(data: any, day: number)
+	data.feedback.last = day
+end
 
 local CLICK_POWER = Balance.click.power
 assert(

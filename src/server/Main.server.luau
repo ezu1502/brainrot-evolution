@@ -30,6 +30,8 @@ local Questing = require(script.Parent.features.Questing)
 local Settings = require(script.Parent.features.Settings)
 local Shopping = require(script.Parent.features.Shopping)
 local Friends = require(script.Parent.features.Friends)
+local FeedbackFeature = require(script.Parent.features.Feedback)
+local FeedbackInbox = require(script.Parent.platform.FeedbackInbox)
 local Ranking = require(script.Parent.features.Ranking)
 local Labels = require(ReplicatedStorage.Shared.content.Labels)
 local Purchases = require(script.Parent.platform.Purchases)
@@ -290,6 +292,18 @@ local modules: { Bootstrap.Entry } = {
 		}) :: any,
 	},
 	{ name = "Boosting", module = boosting :: any },
+	-- The FEEDBACK totem (Phase 10): messages to the developer, one a day.
+	{
+		name = "Feedback",
+		module = FeedbackFeature.new({
+			net = Net,
+			playerData = PlayerDataService,
+			store = { save = FeedbackInbox.save },
+			now = function(): number
+				return os.time()
+			end,
+		}) :: any,
+	},
 	-- The SHOP's Trophy part (Phase 9): potions bought with Trophies.
 	{ name = "Shopping", module = Shopping.new({ net = Net, playerData = PlayerDataService }) :: any },
 	{ name = "Upgrading", module = Upgrading.new({ net = Net, playerData = PlayerDataService }) :: any },

@@ -19,7 +19,7 @@ return function(t)
 	end
 
 	t.test("every older version has a migration to the next", function()
-		expect.equal(Schema.VERSION, 18)
+		expect.equal(Schema.VERSION, 19)
 		for from = 1, Schema.VERSION - 1 do
 			expect.equal(type(Schema.migrations[from]), "function")
 		end

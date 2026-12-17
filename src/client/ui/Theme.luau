@@ -395,6 +395,17 @@ return table.freeze({
 		toastTop = 150, -- the "Luck Potion! ..." notice, from the top
 		toastDuration = 2.5,
 	}),
+	-- The FEEDBACK window (Phase 10, canvas board 29; pixels).
+	feedback = table.freeze({
+		header = hex("16A9E0"),
+		width = 560,
+		boxHeight = 150,
+		send = hex("2FBF71"),
+		sendOff = hex("CFC8D6"),
+		band = hex("E9DFC9"), -- behind the reward line
+		problem = hex("E0472E"), -- an answer that is not "ok"
+		promptDistance = 12, -- studs: the totem's E button
+	}),
 	-- The ranking boards on the map (Phase 10, canvas board 28): drawn on
 	-- each TV's screen (a landscape SurfaceGui; pixels at pixelsPerStud).
 	ranking = table.freeze({

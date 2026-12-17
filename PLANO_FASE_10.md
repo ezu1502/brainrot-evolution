@@ -94,6 +94,23 @@ números ficam em `Balance`, fáceis de mudar. O polimento ficou para a Phase 11
 - Ferramenta `TestFriends` (Dev Test; a sessão não é salva): os jogadores de
   teste do Studio não são amigos de ninguém.
 
+### Etapa 4 pronta (17/12/2026): o totem de feedback
+- O totem já estava no mapa (`Feedback`, tag `FeedbackTotem`); o botão E do
+  Roblox é criado no cliente, em `Anchors.Prompt`, e abre a janela FEEDBACK
+  (quadro 29). Nenhuma mudança no mapa.
+- Regras em `Balance.feedback`: 20 a 500 caracteres, pelo menos 4 palavras,
+  uma mensagem por dia UTC, recompensa fixa (Luck Potion de 10 min).
+- O servidor limpa o texto, confere, **guarda primeiro** (DataStore
+  `Feedback_v1`, chave `<dia>_<UserId>`, com o UserId informado ao Roblox
+  para apagar a pedido) e só então marca o dia e dá a poção (dados v19:
+  `feedback.last`). Se não conseguir guardar, nada é dado e dá para tentar
+  de novo. O texto nunca aparece para outros jogadores.
+- **Para ler as mensagens** (acesso à API ligado; Command Bar do Studio):
+  `require(game.ServerScriptService.Server.platform.FeedbackInbox).print(7)`
+  (hoje e os 7 dias anteriores).
+- Ferramenta `TestFeedback` = "reset" (Dev Test; a sessão não é salva) para
+  enviar de novo no mesmo dia.
+
 ## 2. Etapas
 
 | Etapa | Entrega | O usuário confere |

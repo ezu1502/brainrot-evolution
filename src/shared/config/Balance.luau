@@ -193,6 +193,14 @@
 	              (the saved time is at most this late)
 	PROVISIONAL numbers.
 
+	feedback      (Phase 10, decided 2026-12-17) the FEEDBACK totem:
+	  minLength / maxLength  the text's size in characters (after trimming)
+	  minWords    at least this many words (not just a few letters)
+	  reward      given once per UTC day for a message sent, as in `rewards`
+	              (a potion); a better reward for useful feedback comes in
+	              a later phase
+	PROVISIONAL numbers.
+
 	friends       (Phase 10, spec section 19) playing with friends:
 	  perFriend   Power added per friend of the player in the same server:
 	              the click is multiplied by 1 + perFriend x friends (no
@@ -664,6 +672,12 @@ return table.freeze({
 			table.freeze({ id = "trophy", factor = 2 }),
 			table.freeze({ id = "luck", factor = 2 }),
 		}),
+	}),
+	feedback = table.freeze({
+		minLength = 20,
+		maxLength = 500,
+		minWords = 4,
+		reward = table.freeze({ potions = table.freeze({ table.freeze({ kind = "luck", seconds = 600 }) }) }),
 	}),
 	friends = table.freeze({
 		perFriend = 0.2,

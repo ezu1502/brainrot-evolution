@@ -6,7 +6,7 @@
 	turns data of that version into the next one. Never edit a migration that
 	has already run against real players.
 
-	Version 18 (phase 10):
+	Version 19 (phase 10):
 	  meta.createdAt     Unix time the profile was created
 	  meta.sessionCount  sessions opened so far
 	  stats.power        the player's Power, a BigNum in its serialized text
@@ -63,6 +63,9 @@
 	                     "You Died!" screen waits for the next death);
 	                     robuxSpent (version 18): the Robux spent in the
 	                     game, a whole number (the Robux Spent ranking).
+	  feedback           a section of its own (version 19): { last = the UTC
+	                     day of the last message sent at the FEEDBACK totem
+	                     (-1: never) }: one a day, with its reward.
 
 	The top level holds SECTIONS under text keys (tables like meta and stats;
 	a plain value counts as a section too). An update declares which sections
@@ -77,7 +80,7 @@ local BigNum = require(ReplicatedStorage.Shared.core.BigNum)
 
 local Schema = {}
 
-Schema.VERSION = 18
+Schema.VERSION = 19
 
 local ZERO_TEXT = BigNum.serialize(BigNum.ZERO)
 
@@ -215,6 +218,12 @@ Schema.migrations = {
 		data.purchases.robuxSpent = 0
 		return data
 	end,
+	-- 18 -> 19: the FEEDBACK totem (Phase 10), nothing sent yet.
+	[18] = function(data: any): any
+		assert(data.feedback == nil, "version 18 data already has feedback")
+		data.feedback = { last = -1 }
+		return data
+	end,
 } :: { [number]: (data: any) -> any }
 
 -- Only for a player confirmed to have no save.
@@ -243,6 +252,7 @@ function Schema.default(now: number): any
 		quests = { day = -1, week = -1, daily = {}, weekly = {}, dailyClaimed = {}, weeklyClaimed = {}, history = {} },
 		codes = { redeemed = {} },
 		purchases = { receipts = {}, robuxSpent = 0 },
+		feedback = { last = -1 },
 	}
 end
 
@@ -479,6 +489,14 @@ local function validateCodes(codes: any): string?
 	return nil
 end
 
+local function validateFeedback(feedback: any): string?
+	local last = feedback.last
+	if type(last) ~= "number" or last ~= last or last < -1 or last % 1 ~= 0 or last == math.huge then
+		return "feedback is invalid"
+	end
+	return nil
+end
+
 local function validatePurchases(purchases: any): string?
 	if type(purchases.receipts) ~= "table" then
 		return "purchases is invalid"
@@ -542,10 +560,11 @@ local CHECKS: { [string]: (section: any) -> string? } = {
 	quests = validateQuests,
 	codes = validateCodes,
 	purchases = validatePurchases,
+	feedback = validateFeedback,
 }
 
 -- The sections every profile has, in the order they are checked.
-Schema.REQUIRED = table.freeze({ "meta", "stats", "pets", "settings", "titles", "trails", "potions", "rewards", "quests", "codes", "purchases" })
+Schema.REQUIRED = table.freeze({ "meta", "stats", "pets", "settings", "titles", "trails", "potions", "rewards", "quests", "codes", "purchases", "feedback" })
 
 local function validateSection(name: string, section: any): string?
 	local check = CHECKS[name]

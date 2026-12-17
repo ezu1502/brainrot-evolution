@@ -171,6 +171,15 @@ local toServer: { [string]: Inbound } = {
 	-- A paid egg from the SHOP (Phase 9): the same, from anywhere; the server
 	-- opens Roblox's purchase.
 	BuyPaidEgg = { burst = 3, perSecond = 1, validate = eggAndCount },
+	-- A message at the FEEDBACK totem (Phase 10): its text. A slow limit (one
+	-- a day counts); the server checks the size again.
+	SendFeedback = { burst = 2, perSecond = 0.1, validate = function(...: unknown): boolean
+		if select("#", ...) ~= 1 then
+			return false
+		end
+		local text = ...
+		return type(text) == "string" and #text >= 1 and #text <= 4000
+	end },
 	-- A potion of the SHOP, with Trophies (Phase 9): its kind.
 	BuyPotion = { burst = 4, perSecond = 2, validate = oneShortId },
 	-- Auto Hatch at an egg stand's index; 0 turns it off.
@@ -330,5 +339,9 @@ return table.freeze({
 		-- the tops of the ranking boards (Phase 10): every few minutes and on
 		-- joining.
 		"Rankings",
+		-- { status } the answer to the receiving player's FEEDBACK message
+		-- (Phase 10): "ok", "short", "long", "words", "today", "busy" or
+		-- "error".
+		"FeedbackResult",
 	}),
 })
