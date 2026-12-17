@@ -394,6 +394,21 @@ return table.freeze({
 		toastTop = 150, -- the "Luck Potion! ..." notice, from the top
 		toastDuration = 2.5,
 	}),
+	-- The ranking boards on the map (Phase 10, canvas board 28): drawn on
+	-- each TV's screen (a landscape SurfaceGui; pixels at pixelsPerStud).
+	ranking = table.freeze({
+		pixelsPerStud = 60,
+		maxDistance = 220, -- studs: farther, the board is not drawn
+		headers = table.freeze({ power = hex("FF8A2A"), rebirths = hex("E5338C"), robux = hex("2FBF71") }),
+		headerHeight = 66,
+		rowHeight = 38,
+		rowGap = 5,
+		youHeight = 46,
+		medals = table.freeze({ hex("FFC21C"), hex("C9CED6"), hex("D98C4A") }), -- 1st, 2nd, 3rd
+		medalRows = table.freeze({ hex("FFF4CC"), hex("F1F3F6"), hex("FBE7D6") }),
+		rowLine = hex("E3DACB"),
+		mine = hex("FFF1A8"), -- the player's own row
+	}),
 	-- The SHOP (Phase 9, canvas board 26; pixels). On top, with no title, the
 	-- Robux part (Game Passes, exclusive trails, paid eggs) in a list that
 	-- scrolls; under it, on a darker band, the Trophy part (potions).

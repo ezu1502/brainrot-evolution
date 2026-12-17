@@ -67,6 +67,20 @@ números ficam em `Balance`, fáceis de mudar. O polimento ficou para a Phase 11
   de quem está fora da lista lida; a faixa "YOU" mostra a posição no Top 50
   ou "50+", sempre com o seu valor (etapa 2).
 
+### Etapa 2 pronta (17/12/2026): os painéis no mapa
+- O gerador já tinha a parede de TVs (`LeaderboardPanel_01` a `03`, tag
+  `Leaderboard`, `Index` 1 a 3, tela `Anchors.Screen` de 12,5 × 8,5 studs):
+  **nenhuma mudança no mapa**. Index 1, 2 e 3 = Power, Rebirths e Robux Spent
+  (a ordem de `Balance.rankings`).
+- A tela é **deitada** (o quadro 28 era em pé): a mesma composição, com cerca
+  de 9 linhas à vista e rolagem até o 50º; o resto fica para a Phase 11.
+- Cada painel é um SurfaceGui só deste jogador (no PlayerGui, para a rolagem
+  funcionar): cabeçalho com a cor do painel, linhas com posição, foto do
+  avatar, nome e valor, 1º a 3º em ouro, prata e bronze, a sua linha em
+  amarelo, a faixa YOU (posição ou "50+", com o seu valor ao vivo) e o
+  rodapé "Top 50 - updates every 2 min".
+- Textos em `Labels.ranking`, visual em `Theme.ranking`.
+
 ## 2. Etapas
 
 | Etapa | Entrega | O usuário confere |

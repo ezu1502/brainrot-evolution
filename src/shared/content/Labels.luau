@@ -293,6 +293,14 @@ return table.freeze({
 	ranking = table.freeze({
 		tabPower = "Power",
 		tabRebirths = "Rebirths",
+		-- The boards on the map (board 28), by id (Balance.rankings).
+		titles = table.freeze({ power = "TOP POWER", rebirths = "TOP REBIRTHS", robux = "TOP ROBUX SPENT" }),
+		you = "YOU",
+		place = "#%d",
+		outside = "%d+", -- below the top read
+		robux = "R$ %s",
+		footer = "Top %d - updates every %d min",
+		empty = "No one yet: be the first!",
 	}),
 	-- The SHOP (Phase 9, decided 2026-12-16): no titles over its parts.
 	shop = table.freeze({
