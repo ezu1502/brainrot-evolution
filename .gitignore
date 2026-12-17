@@ -10,3 +10,5 @@ sourcemap.json
 map/*
 !map/brainrot-world.rbxl
 references/
+# Screenshots for reviewing the look (Phase 11): local only, like references/
+captures/

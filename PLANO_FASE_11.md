@@ -1,0 +1,158 @@
+# Phase 11 — polimento: de "projeto" para "jogo terminado"
+
+Plano de 17/12/2026, aprovado pelo usuário. Ler antes:
+[CONTINUIDADE.md](CONTINUIDADE.md), a
+[especificação](brainrot_evolution_scope.txt) (seção 26, identidade visual e
+experiência sensorial) e as capturas em `captures/` (só locais).
+
+**Objetivo (usuário, 17/12/2026):** quem entra no Brainrot Evolution sente um
+jogo terminado. O desenho do mapa fica; mudam textura, luz, céu, som e
+acabamento. Regras e números não mudam (isso é da fase final de números).
+
+Cada etapa: canvas primeiro quando for interface, um passo por vez, o teste do
+usuário com capturas de antes e depois, commit só com autorização.
+
+## 1. Decisões (17/12/2026)
+
+- **Os botões "+[QTD] Power"** (os 3 de baixo da HUD) eram da monetização e
+  passaram despercebidos na Phase 9. **Ficam para depois da Phase 11**, numa
+  correção própria; a Phase 11 não mexe neles.
+- **Arte da HUD:** imagens PNG (fundo transparente) desenhadas pelo usuário em
+  `art/hud/`, **versionadas no git**; enviadas ao Roblox e usadas por id no
+  `Theme`. A lista de cada imagem está na seção 3.
+- **`captures/`:** capturas de trabalho, **fora do git** (como `references/`).
+- **Referências:** por enquanto nenhuma em `references/`; o ponto de partida é
+  o próprio mapa.
+- **Modelos 3D** (Brainrots, ovos, inimigos, pets): pela geração 3D do próprio
+  Roblox no Studio (um pedido curto por modelo), cada um aprovado pelo usuário.
+  Blender pela API fica de fora (gasta tokens demais). Alternativas se o
+  resultado não agradar: Creator Store (conferir licença) ou um artista.
+- **Som:** identidade sonora própria: música e SFX da biblioteca de áudio
+  licenciada do Roblox, escolhidos pelo usuário a partir de uma lista minha;
+  tudo na Audio API.
+- **Opinião registrada:** objetivo viável; o que mais rende é luz, céu e
+  atmosfera, tirar o que é provisório e os bugs, e o som; o mais caro são os
+  modelos 3D. Cuidado com desempenho no celular (o Low Detail Mode desliga o
+  que pesar).
+
+## 2. Lista única, por etapa
+
+Origem entre parênteses.
+
+### Etapa 1: bugs e provisórios à vista
+1. **Z-fighting** na entrada dos Stages: duas peças no mesmo plano na parede
+   (`visual_glitch.png`). Corrigir no gerador e **varrer o mapa inteiro** por
+   código atrás de peças coplanares sobrepostas.
+2. **Expositores 4 e 5** (ovos pagos) fora da base verde e em cima do Pet Fuser
+   (`eggs.png`): lugar próprio, com base.
+3. **Placa "STAGE 1"** grande da entrada, cortada atrás da HUD ao olhar para
+   trás (`in_stage.png`).
+4. As placas "STAGE N" viram texto 2D "STAGE X - Recommended Power: Y"
+   (10/12); barreira vermelha da saída mais visível na luta (10/12).
+
+### Etapa 2: luz e céu
+5. Iluminação Future, Atmosphere, céu próprio, correção de cor, bloom leve,
+   raios de sol; dia e noite com cara própria (hoje: luz chapada, céu padrão,
+   sombras duras).
+6. O pad em que o jogador está emitindo luz de verdade, bonito à noite (Phase 3).
+7. Low Detail Mode passa a desligar os efeitos pesados (Phase 8).
+
+### Etapa 3: texturas e materiais
+8. Chão com variação (hoje uma pedra repetida com emendas); caminhos com borda.
+9. Muros de caixas pastel lisas: material, topo, profundidade (fachadas da
+   "Piazza in festa"); terreno e horizonte atrás dos muros.
+10. Chão dos Stages também repete (`in_stage.png`).
+
+### Etapa 4: bolhas dos Training Pads (usuário, 17/12)
+11. Bolha com brilho, reflexo e leve balanço; ao estourar, animação curta (a
+    bolha estica, estoura em gotas e faíscas da cor do multiplicador, o "+N"
+    salta), com o lugar pronto para o som. Fade in e fade out (08/12).
+    Canvas primeiro.
+
+### Etapa 5: objetos e modelos
+12. Postes, placas, pedestais, expositores e totens com acabamento.
+13. Brainrots nos pedestais (hoje estátuas cinzas), ovos (brancos), inimigos
+    (cubo e bola) e pets (a bola branca nas costas): modelos gerados e
+    aprovados um a um.
+14. Rastro das trails mais visível (12/12).
+
+### Etapa 6: interface
+15. Ícones de verdade no lugar dos emoji (seção 3) e o **ícone do Robux** no
+    lugar de "R$" (16/12).
+16. Painel de pets menos "iniciante" (`pets_panel.png`): ícone do pet,
+    raridade no cartão, ordenar e filtrar, menos espaço vazio, detalhe mais
+    rico.
+17. SHOP e cartão do ovo pago mais bonitos (17/12); painéis de ranking (a
+    tela deitada, 17/12); painel TELEPORT (só a primeira versão, 10/12);
+    faixa "STAGE N CLEAR!" mais bonita (10/12); animação do roll de títulos
+    (12/12); efeitos do auto-clicker menos poluídos.
+
+### Etapa 7: identidade sonora
+18. Música da praça e dos Stages; SFX novos (clique, compra, ovo, Rebirth,
+    Stage concluído com som (10/12), boss, estouro de bolha, UI).
+19. Audio API no lugar de `Sound`, com Music e SFX dos Settings funcionando
+    (Phase 8, revisão 10.5 P5).
+
+### Junto, quando tocar no código de entrada
+20. Clique e golpes no Input Action System; detecção de toque pelo
+    `PreferredInput` (revisão 10.5, P5).
+
+### Etapa 8: fechamento
+21. Capturas finais, documentos, tag e push com autorização.
+
+**Fora da Phase 11:** os botões "+[QTD] Power" (depois dela); o bug da volta a
+um Stage anterior depois de teleportar (espera a ideia do usuário para os
+Return Pads); Server Authority (perto do lançamento); avaliação da qualidade
+do feedback (fase própria); números (fase final).
+
+## 3. Arte da HUD para o usuário desenhar (`art/hud/`)
+
+PNG com fundo transparente, **256 × 256** (o jogo reduz), estilo da HUD
+(contorno escuro grosso, cores chapadas). Nome do arquivo = o nome abaixo.
+Hoje cada um é um emoji.
+
+**HUD principal**
+- `rebirths.png` (contador e botão Rebirth: 🔄), `trophies.png` (🏆),
+  `rewards.png` (🎁), `quests.png` (📜), `settings.png` (⚙️),
+  `upgrades.png` (📈), `titles.png` (👑), `pets.png` (🐾), `trails.png` (✨),
+  `shop.png` (🛒), `teleport.png` (🌀), `op_auto.png` (⚡),
+  `auto_click.png` (👆), `robux.png` (o ícone do Robux, no lugar de "R$").
+
+**Upgrades**
+- `upgrade_damage.png` (⚔️), `upgrade_attack_speed.png` (⚡),
+  `upgrade_max_health.png` (❤️), `upgrade_move_speed.png` (👟),
+  `upgrade_trophy_bonus.png` (🏆), `upgrade_pet_slots.png` (🐾),
+  `upgrade_pet_luck.png` (🍀), `upgrade_title_luck.png` (👑),
+  `upgrade_global_multiplier.png` (🌐).
+
+**Poções e Friend Boost**
+- `potion_power.png` (⚡), `potion_trophy.png` (🏆), `potion_luck.png` (🍀),
+  `friend_boost.png` (👥).
+
+**Missões** (podem repetir os de cima quando o tema é o mesmo)
+- `quest_enemies.png` (⚔️), `quest_stages.png` (🚩), `quest_bosses.png` (👹),
+  `quest_eggs.png` (🥚), `quest_clicks.png` (👆), `quest_fusions.png` (🌀),
+  `quest_playtime.png` (⏰), `quest_brainrots.png` (🧠).
+
+**SHOP (Game Passes)**
+- `pass_power_x2.png` (💪), `pass_trophies_x2.png` (🏆),
+  `pass_return_pad_2x.png` (💰), `pass_return_pad_10x.png` (💎),
+  `pass_auto_rebirth.png` (🔁), `egg.png` (🥚). Os outros passes usam os
+  ícones da HUD (OP Auto, Auto Hatch = ovo, slots = pets).
+
+Prioridade, se quiser desenhar aos poucos: HUD principal → poções → SHOP →
+Upgrades → missões.
+
+## 4. Etapas
+
+| Etapa | Entrega | O usuário confere |
+|---|---|---|
+| 0 | Esta lista e as decisões | o documento |
+| 1 | Bugs e provisórios à vista | capturas |
+| 2 | Luz e céu | capturas antes e depois |
+| 3 | Texturas e materiais | capturas |
+| 4 | Bolhas (canvas, depois o jogo) | jogar |
+| 5 | Objetos e modelos 3D | cada modelo |
+| 6 | Interface (canvas primeiro) | jogar |
+| 7 | Identidade sonora | ouvir e escolher |
+| 8 | Fechamento | revisar |
