@@ -212,6 +212,21 @@ Upgrades → missões.
 - Aplicado: 12 meios-fios, 49 prédios (193 janelas e uma porta cada), 70
   paredes de Stage.
 
+### Etapa 4 (17/12/2026): bolhas dos Training Pads
+- **Decisão do usuário:** sem canvas (economia de tokens); programado direto
+  e testado no pad.
+- Bolha de sabão: degradê do branco para a cor, aro de brilho interno, dois
+  reflexos, ondulação de gelatina; surge crescendo ("pop" de entrada) e, ao
+  acabar o tempo, encolhe e some.
+- Estouro: a bolha estica e some, clarão branco, anel, gotas da cor da bolha
+  que caem com gravidade, faíscas, e o "+N" salta antes de subir. O som toca
+  no estouro (`Theme.sounds.bubblePop`, a trocar na etapa 7).
+- Números em `Theme.bubbles` (wobble, appear*, vanishDuration, popDrops,
+  dropFall...).
+- Pedido do usuário: bolhas um quinto maiores, com sombra suave, sombreado
+  embaixo e um segundo reflexo (meia-lua de luz rebatida). Aprovado
+  ("ficaram lindas").
+
 ## 6. Designs guardados (para não esquecer)
 
 ### Céu "outro mundo denso" (sky_4, 17/12/2026)

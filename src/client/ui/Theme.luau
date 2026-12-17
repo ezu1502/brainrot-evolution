@@ -14,10 +14,11 @@ export type BubbleStyle = { color: Color3, size: number, textSize: number, glow:
 -- Power bubbles by multiplier (sizes in pixels on the reference screen). A
 -- multiplier added to Balance without a look here uses the smallest one.
 local bubbleStyles: { [number]: BubbleStyle } = {
-	[2] = { color = hex("16A9E0"), size = 86, textSize = 30 },
-	[3] = { color = hex("2FBF71"), size = 96, textSize = 34 },
-	[5] = { color = hex("E5338C"), size = 110, textSize = 38 },
-	[10] = { color = hex("FFC21C"), size = 130, textSize = 46, glow = hex("FFE04A") },
+	-- Phase 11: about a fifth bigger (user, 2026-12-17).
+	[2] = { color = hex("16A9E0"), size = 104, textSize = 34 },
+	[3] = { color = hex("2FBF71"), size = 116, textSize = 38 },
+	[5] = { color = hex("E5338C"), size = 132, textSize = 44 },
+	[10] = { color = hex("FFC21C"), size = 156, textSize = 52, glow = hex("FFE04A") },
 }
 
 return table.freeze({
@@ -131,6 +132,24 @@ return table.freeze({
 		gainTextSize = 48,
 		gainRise = 60,
 		gainDuration = 0.9,
+		-- Phase 11: the soap look, the jelly wobble and the cute pop.
+		rimTransparency = 0.45,
+		-- The soft shadow under each bubble (pixels down and right) and the
+		-- darker bottom that makes it round.
+		shadowOffset = Vector2.new(6, 10),
+		shadowTransparency = 0.72,
+		shadeTransparency = 0.55,
+		wobble = 0.035, -- share of the size it stretches each way
+		wobbleSpeed = 3.1,
+		appearFrom = 0.35, -- pops in from this scale
+		appearDuration = 0.35,
+		vanishDuration = 0.25,
+		stretchDuration = 0.12,
+		flashDuration = 0.22,
+		popDrops = 10,
+		dropDuration = 0.7,
+		dropFall = 70, -- pixels the drops fall
+		gainJumpDuration = 0.3,
 	}),
 	-- Fighting: the provisional enemies (shapes until the Brainrots come),
 	-- their health bars, the damage numbers and the strike ring. Sizes in
