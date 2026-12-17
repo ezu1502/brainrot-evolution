@@ -19,7 +19,32 @@
 	  stageSigns  the big "STAGE N" signs over the room doors are hidden (the
 	              part stays, as the anchor of the floating text the client
 	              draws: RouteVisuals).
+
+	Step 2 (Phase 11):
+	  sky         the saved (Edit) light becomes the cycle's daytime
+	              (Shared.world.DayCycle at 13:30), with Roblox's volumetric
+	              clouds under Terrain and 5000 stars; in play the client
+	              (DayNight) drives all of it through the day and night.
+
+	Step 3 (Phase 11, the user's choices of 2026-12-17; every piece added
+	lives in a folder named "Polish_<step>", and every property changed keeps
+	its original in attributes "Polish_Original_<property>", so REVERT can
+	undo a step alone):
+	  paths       a purple curb on both sides of every plaza path (stopping at
+	              the spawn medallion), and the paths in a light lilac marble.
+	              The ground keeps its stone (the user's choice).
+	  facades     the perimeter boxes become piazza buildings: windows with
+	              sills and coloured shutters, a door, a light cornice on top,
+	              a darker base (accepted for now: the user may change it).
+	  stageWalls  a darker baseboard and a top coping along the long walls of
+	              every Stage room.
+
+	REVERT: list step names there and run the script to undo them (nothing
+	else runs then).
 ]]
+
+-- Steps to undo instead of applying (e.g. { "facades" }). Empty: apply.
+local REVERT: { string } = {}
 
 local CollectionService = game:GetService("CollectionService")
 
@@ -224,9 +249,246 @@ local function sky()
 	note("sky: daytime light of the cycle saved, clouds and stars set")
 end
 
-zFighting()
-premiumEggs()
-stageSigns()
-sky()
+-- step 3 helpers ------------------------------------------------------------------
+
+local function folderOf(parent: Instance, step: string): (Folder, boolean)
+	local name = `Polish_{step}`
+	local existing = parent:FindFirstChild(name)
+	if existing then
+		return existing :: Folder, false
+	end
+	local made = Instance.new("Folder")
+	made.Name = name
+	made.Parent = parent
+	return made, true
+end
+
+local function setKeeping(part: BasePart, property: string, value: any)
+	local key = `Polish_Original_{property}`
+	if part:GetAttribute(key) == nil then
+		local original = (part :: any)[property]
+		part:SetAttribute(key, if typeof(original) == "EnumItem" then original.Name else original)
+	end
+	(part :: any)[property] = value
+end
+
+local function restore(part: BasePart)
+	for key, value in part:GetAttributes() do
+		local property = string.match(key, "^Polish_Original_(.+)$")
+		if property then
+			if property == "Material" then
+				part.Material = (Enum.Material :: any)[value]
+			else
+				(part :: any)[property] = value
+			end
+			part:SetAttribute(key, nil)
+		end
+	end
+end
+
+local function piece(folder: Instance, size: Vector3, cf: CFrame, color: Color3, material: Enum.Material?)
+	local p = Instance.new("Part")
+	p.Anchored = true
+	p.CanCollide = false
+	p.CanQuery = false
+	p.CanTouch = false
+	p.Size = size
+	p.CFrame = cf
+	p.Color = color
+	p.Material = material or Enum.Material.SmoothPlastic
+	p.Parent = folder
+	return p
+end
+
+-- paths ------------------------------------------------------------------------
+
+local PATHS = {
+	lilac = Color3.fromHex("D9C9E6"),
+	curb = Color3.fromHex("5B3F63"),
+	curbWidth = 1.2,
+	curbHeight = 0.5,
+	spawnRadius = 20.5, -- the spawn medallion's rim (40 across) and a margin
+}
+
+local function paths()
+	local plaza = map:FindFirstChild("Plaza")
+	local visual = plaza and plaza:FindFirstChild("Paths") and plaza.Paths:FindFirstChild("Visual")
+	if not visual then
+		note("paths: no Plaza.Paths found, skipped")
+		return
+	end
+	local folder, fresh = folderOf(plaza.Paths, "paths")
+	local curbs = 0
+	for _, path in visual:GetChildren() do
+		if path:IsA("BasePart") then
+			setKeeping(path, "Material", Enum.Material.Marble)
+			setKeeping(path, "Color", PATHS.lilac)
+			if fresh then
+				for _, side in { -1, 1 } do
+					-- The curb's line, clipped where it enters the spawn medallion.
+					local offset = side * (path.Size.X / 2 + PATHS.curbWidth / 2)
+					local half = path.Size.Z / 2
+					local a = (path.CFrame * CFrame.new(offset, 0, -half)).Position
+					local b = (path.CFrame * CFrame.new(offset, 0, half)).Position
+					local function outside(point: Vector3): boolean
+						return Vector2.new(point.X, point.Z).Magnitude >= PATHS.spawnRadius
+					end
+					local function clip(from: Vector3, to: Vector3): Vector3
+						-- moves `from` toward `to` until it is out of the medallion
+						for step = 0, 100 do
+							local point = from:Lerp(to, step / 100)
+							if outside(point) then
+								return point
+							end
+						end
+						return to
+					end
+					if not outside(a) then
+						a = clip(a, b)
+					end
+					if not outside(b) then
+						b = clip(b, a)
+					end
+					local length = (b - a).Magnitude
+					if length > 1 then
+						local middle = (a + b) / 2
+						local look = CFrame.lookAt(middle, b)
+						piece(folder, Vector3.new(PATHS.curbWidth, PATHS.curbHeight, length),
+							look * CFrame.new(0, PATHS.curbHeight / 2 - path.Size.Y / 2, 0), PATHS.curb, Enum.Material.Concrete)
+						curbs += 1
+					end
+				end
+			end
+		end
+	end
+	note(`paths: lilac paths, {curbs} curbs added`)
+end
+
+-- facades ----------------------------------------------------------------------
+
+local FACADES = {
+	trim = Color3.fromHex("F4EEE3"),
+	glass = Color3.fromHex("3B2A45"),
+	door = Color3.fromHex("5B3F63"),
+	shutters = { Color3.fromHex("2EC4B6"), Color3.fromHex("E5338C"), Color3.fromHex("16A9E0"), Color3.fromHex("FFFFFF") },
+}
+
+local function facades()
+	local perimeter = map:FindFirstChild("Perimeter", true)
+	if not perimeter then
+		note("facades: no Perimeter found, skipped")
+		return
+	end
+	local folder, fresh = folderOf(perimeter, "facades")
+	if not fresh then
+		note("facades: already done")
+		return
+	end
+	local windows, index = 0, 0
+	for _, f in perimeter:GetDescendants() do
+		if f:IsA("BasePart") and f.Name == "Facade" and f.Transparency < 1 then
+			index += 1
+			local cf, s = f.CFrame, f.Size
+			local inward = if (Vector3.zero - f.Position):Dot(cf.RightVector) > 0 then 1 else -1
+			local h, sat, val = f.Color:ToHSV()
+			local base = Color3.fromHSV(h, math.min(1, sat * 1.1), val * 0.72)
+			local shutter = FACADES.shutters[(index % #FACADES.shutters) + 1]
+			piece(folder, Vector3.new(s.X + 1.6, 1.2, s.Z + 0.8), cf * CFrame.new(inward * 0.8, s.Y / 2 + 0.6, 0), FACADES.trim)
+			piece(folder, Vector3.new(s.X + 0.4, 2.4, s.Z + 0.2), cf * CFrame.new(0, -s.Y / 2 + 1.2, 0), base)
+			local cols = math.max(1, math.floor((s.Z - 3) / 6.5))
+			local rows = math.max(1, math.floor((s.Y - 6) / 7))
+			-- The door takes the ground floor's middle column.
+			local doorColumn = math.ceil(cols / 2)
+			for r = 1, rows do
+				for c = 1, cols do
+					local z = -s.Z / 2 + (c - 0.5) * (s.Z / cols)
+					local y = -s.Y / 2 + 4 + (r - 0.5) * 7 + 2
+					local face = cf * CFrame.new(inward * (s.X / 2 + 0.06), y, z)
+					if r == 1 and c == doorColumn then
+						local door = cf * CFrame.new(inward * (s.X / 2 + 0.06), -s.Y / 2 + 2.4 + 2.6, z)
+						piece(folder, Vector3.new(0.12, 5.2, 3.2), door, FACADES.door, Enum.Material.WoodPlanks)
+						piece(folder, Vector3.new(0.4, 0.5, 4), door * CFrame.new(inward * 0.15, 2.85, 0), FACADES.trim)
+					else
+						piece(folder, Vector3.new(0.12, 3.6, 2.6), face, FACADES.glass, Enum.Material.Glass)
+						piece(folder, Vector3.new(0.5, 0.35, 3.2), face * CFrame.new(inward * 0.2, -1.9, 0), FACADES.trim)
+						for _, side in { -1, 1 } do
+							piece(folder, Vector3.new(0.16, 3.6, 0.9), face * CFrame.new(inward * 0.04, 0, side * 1.85), shutter)
+						end
+						windows += 1
+					end
+				end
+			end
+		end
+	end
+	note(`facades: {index} buildings, {windows} windows`)
+end
+
+-- stageWalls -------------------------------------------------------------------
+
+local function stageWalls()
+	local stages = map:FindFirstChild("Stages")
+	if not stages then
+		return
+	end
+	local folder, fresh = folderOf(stages, "stageWalls")
+	if not fresh then
+		note("stageWalls: already done")
+		return
+	end
+	local count = 0
+	for _, wall in stages:GetDescendants() do
+		if wall:IsA("BasePart") and wall.Name == "SideWall" and wall.Transparency < 1 then
+			local cf, s = wall.CFrame, wall.Size
+			local room = wall:FindFirstAncestorWhichIsA("Model")
+			local centre = if room then (room :: Model):GetBoundingBox().Position else Vector3.zero
+			local inward = if (centre - wall.Position):Dot(cf.RightVector) > 0 then 1 else -1
+			local h, sat, val = wall.Color:ToHSV()
+			local dark = Color3.fromHSV(h, math.min(1, sat * 1.15), val * 0.62)
+			piece(folder, Vector3.new(0.5, 2.2, s.Z), cf * CFrame.new(inward * (s.X / 2 + 0.25), -s.Y / 2 + 1.1, 0), dark)
+			piece(folder, Vector3.new(s.X + 1.2, 0.8, s.Z), cf * CFrame.new(inward * 0.3, s.Y / 2 + 0.4, 0), FACADES.trim)
+			count += 1
+		end
+	end
+	note(`stageWalls: {count} walls finished`)
+end
+
+local STEP3: { [string]: { parent: () -> Instance?, apply: () -> () } } = {
+	paths = { parent = function() return map:FindFirstChild("Plaza") and map.Plaza:FindFirstChild("Paths") end, apply = paths },
+	facades = { parent = function() return map:FindFirstChild("Perimeter", true) end, apply = facades },
+	stageWalls = { parent = function() return map:FindFirstChild("Stages") end, apply = stageWalls },
+}
+
+local function revert(step: string)
+	local entry = STEP3[step]
+	local parent = entry and entry.parent()
+	if not parent then
+		note(`revert {step}: nothing to undo`)
+		return
+	end
+	local folder = parent:FindFirstChild(`Polish_{step}`)
+	if folder then
+		folder:Destroy()
+	end
+	for _, part in parent:GetDescendants() do
+		if part:IsA("BasePart") then
+			restore(part)
+		end
+	end
+	note(`revert {step}: undone`)
+end
+
+if #REVERT > 0 then
+	for _, step in REVERT do
+		revert(step)
+	end
+else
+	zFighting()
+	premiumEggs()
+	stageSigns()
+	sky()
+	paths()
+	facades()
+	stageWalls()
+end
 print("[polish] " .. table.concat(report, "\n[polish] "))
 return table.concat(report, "\n")

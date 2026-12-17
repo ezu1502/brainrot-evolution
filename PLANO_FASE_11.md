@@ -196,6 +196,22 @@ Upgrades → missões.
 - **Para testar:** atributo `PreviewClock` no Workspace (0 a 24) fixa a hora
   do céu, só no visual.
 
+### Etapa 3 (17/12/2026): texturas e acabamento
+- Testes com capturas (`chao_*`, `fachadas_*`): trocar só o material do chão
+  muda pouco na distância do jogador; o que mais pesava eram os caminhos
+  lisos sem borda e as caixas lisas em volta.
+- **Decisões do usuário:** o chão **fica como estava** (a pedra de hoje); os
+  caminhos ganham **meio-fio roxo** e ficam **lilás** (mármore claro); as
+  **fachadas** com janelas, peitoris, venezianas coloridas, porta, cornija e
+  base foram **aceitas provisoriamente** (o usuário pode mudar); as paredes
+  das salas dos Stages ganham rodapé escuro e acabamento claro no topo.
+- **Reversível:** cada parte do passo fica numa pasta `Polish_<passo>` e
+  cada propriedade trocada guarda a original em atributos
+  `Polish_Original_<propriedade>`; para desfazer, pôr o passo em `REVERT`
+  no `polish.luau` e rodar (ex.: `{ "facades" }`).
+- Aplicado: 12 meios-fios, 49 prédios (193 janelas e uma porta cada), 70
+  paredes de Stage.
+
 ## 6. Designs guardados (para não esquecer)
 
 ### Céu "outro mundo denso" (sky_4, 17/12/2026)
