@@ -19,7 +19,8 @@ para um commit local, autorizado um a um; push só com autorização explícita.
 | 6: Brainrots (personagens, base do Power) | Concluída em 11/12/2026 (533 de 533). Plano e decisões em [PLANO_FASE_6.md](PLANO_FASE_6.md); lista em [CATALOGO.md](CATALOGO.md) |
 | 7: coleções aleatórias (pets, títulos, trails) | Concluída em 14/12/2026 (616 de 616). Plano, decisões e histórico em [PLANO_FASE_7.md](PLANO_FASE_7.md); nomes e números em [CATALOGO.md](CATALOGO.md). Também tornou o Power sempre inteiro (dados v11) |
 | 8: retenção (poções, login diário, recompensas por tempo, missões, Settings) | Concluída em 15/12/2026 (663 de 663). Plano, decisões e histórico em [PLANO_FASE_8.md](PLANO_FASE_8.md); números em [CATALOGO.md](CATALOGO.md) |
-| 9, 10 e final | 9 monetização, 10 rankings, social e polimento; por fim, a fase de números (plano de fases de 11/12/2026) |
+| 9: monetização (Game Passes, compras avulsas, ovos pagos, loja) | Concluída em 17/12/2026 (701 de 701). Plano e decisões em [PLANO_FASE_9.md](PLANO_FASE_9.md); preços e itens em [CATALOGO.md](CATALOGO.md). Os produtos de verdade só serão criados no jogo público |
+| 10, visual e final | 10 rankings, social e polimento; uma fase de visual; por fim, a fase de números (plano de fases de 11/12/2026) |
 
 Phase 4, etapa por etapa:
 

@@ -24,24 +24,32 @@ acompanha o arquivo: se o mapa mudar, é preciso publicar de novo.
 
 ## 2. Onde paramos
 
-Atualizado em 15/12/2026.
+Atualizado em 17/12/2026.
 
+- **Phase 9 (monetização) concluída em 17/12/2026** (701 de 701): Game
+  Passes com efeito (×2 Power, ×2 Trophies, slots 6 e 7, Auto Rebirth,
+  Return Pads pagos), compras avulsas (Skip Rebirth, Revive, Clear This
+  Stage, Restore Streak, Skip Stage) com recibo salvo e créditos guardados,
+  2 ovos pagos (PolicyService, todas as chances, pets exclusivos que vendem
+  por 0), 3 trails exclusivas (Game Pass, só Power) e o painel SHOP (Robux em
+  cima, poções por troféus embaixo). Sem passe de Luck, sem troféus por
+  Robux, sem VIP Teleport. Na Dev Test nada é vendido de verdade: testar com
+  `TestPaid` e `TestBuy`. **Antes do lançamento:** criar os passes e
+  produtos no jogo público (o usuário libera `game-pass:write` e
+  `developer-product:write`; não dá para apagar depois), pôr os ids em
+  `Products.ids` e responder o questionário de classificação (itens
+  aleatórios pagos). **Próximo:** Phase 10 (rankings, social, polimento).
 - **Fases 0 a 8 concluídas** (a Phase 8 terminou em 15/12/2026; tag
   `phase-8-completed` no GitHub). Planos, decisões e histórico
   em [PLANO_FASE_7.md](PLANO_FASE_7.md) e [PLANO_FASE_8.md](PLANO_FASE_8.md);
   nomes e números em [CATALOGO.md](CATALOGO.md). A Phase 8 trouxe poções,
   login diário, recompensas de 5, 15 e 60 minutos (com AFK), missões e o
   painel Settings (Music, SFX, Low Detail, avisos e códigos).
-- **Phase 9 (monetização) em andamento:** plano em
-  [PLANO_FASE_9.md](PLANO_FASE_9.md); etapa 0 (canvas 26 e 27) aprovada;
-  etapa 1 (base das compras no servidor) feita em 15/12. **Próximo:** etapa 2,
-  com a ferramenta `TestBuy` (compras simuladas no servidor, porque o jogo
-  público ainda não existe e os produtos não serão criados na Dev Test) e os
-  Game Passes que já têm botão.
 - **Retoques visuais (usuário, 15/12/2026):** ficam para uma **fase própria de
   visual**; o usuário vai passar os detalhes. Junta-se a ela a lista de
   polimento abaixo. Já anotado para ela: trocar o "R$" dos preços em Robux
-  pelo ícone do Robux (16/12/2026).
+  pelo ícone do Robux (16/12/2026); o cartão do ovo pago e o painel SHOP
+  mais bonitos (17/12/2026).
 - **Pedidos para depois:**
   - da Phase 7: animação do roll de títulos; rastro das trails mais visível;
     desconto no Open 3 e Open 10 (fase de números); ovos e Auto Hatch por
@@ -52,9 +60,9 @@ Atualizado em 15/12/2026.
     sequência do login com Robux (Phase 9); o Roblox desconectar quem fica
     20 minutos parado (especificação, seção 16).
 - **GitHub:** tudo até o fechamento da Phase 8 e a tag `phase-8-completed`
-  foram enviados em 15/12. O commit `24dafd2` (plano e etapa 1 da Phase 9)
-  está só local.
-- Suíte: **671 de 671** em 15/12.
+  foram enviados em 15/12. Os commits da Phase 9 estão só locais até o
+  usuário autorizar o push.
+- Suíte: **701 de 701** em 17/12.
 - Ferramentas de teste (só na Dev Test, nada é salvo): `TestPower`,
   `TestRebirths`, `TestHighestStage`, `TestTrophies`, `TestUpgrade`,
   `TestPotion` ("luck=300"), `TestReward` ("every60=3590",

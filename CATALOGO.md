@@ -1,6 +1,6 @@
 # Catálogo de conteúdo
 
-Listas concretas do jogo (Brainrots, pets, títulos, trails, retenção e depois loja...),
+Listas concretas do jogo (Brainrots, pets, títulos, trails, retenção e loja),
 como pede a seção 29 da [especificação](brainrot_evolution_scope.txt): aqui
 ficam os itens, nomes e números de cada um; as regras ficam na especificação.
 Começado em 11/12/2026 (Phase 6), com só o que cada fase precisa.
@@ -103,8 +103,41 @@ absurdo do usuário e fica **raro**. Números **provisórios**.
 | `pet17` | Curious Fairy | Mythic | 0,99% | ×80 | ×240 | ×960 | 951 mil |
 | `pet18` | Charles | Secret | 0,01% | ×128 | ×384 | ×1536 | 1,27 mi |
 
-**Guardados para depois:** os nomes **Gerald** e **Margaret** (pets de nome
-próprio, para um mundo futuro ou um evento). **Ideia futura:** trocas de pets
+### Ovos pagos (Robux, Phase 9, decidido em 16/12/2026)
+
+Itens aleatórios pagos (regra do Roblox): **chances fixas** (a Pet Luck e a
+Luck Potion não mexem), **todas mostradas** antes da compra, Secret incluído;
+onde o PolicyService proíbe, o ovo some (expositor e loja). Os pets vindos
+deles **vendem por 0** (Robux nunca vira troféus). Pets exclusivos com nomes
+"premium" sugeridos por mim e escolhidos pelo usuário. Os outros voltam dos
+ovos de troféus com chance melhor. Preços em `Products.products`.
+
+**Royal Egg** (`royalEgg`, índice 4): R$ 49 (1) · R$ 129 (3)
+
+| id (permanente) | Nome | Raridade | Chance | Power | Requiem | Galaxy |
+|---|---|---|---|---|---|---|
+| `pet08` | Quick Fox | Rare | 40% | ×6 | ×18 | ×72 |
+| `pet09` | Disco Frog | Epic | 25% | ×8 | ×24 | ×96 |
+| `pet22` | **Velvet Panther** (exclusivo) | Epic | 15% | ×14 | ×42 | ×168 |
+| `pet10` | Thunder Goat | Legendary | 10% | ×12 | ×36 | ×144 |
+| `pet23` | **Crowned Peacock** (exclusivo) | Legendary | 6% | ×20 | ×60 | ×240 |
+| `pet11` | Cosmic Jellyfish | Mythic | 3% | ×20 | ×60 | ×240 |
+| `pet24` | **Diamond Swan** (exclusivo) | Mythic | 1% | ×36 | ×108 | ×432 |
+
+**Celestial Egg** (`celestialEgg`, índice 5): R$ 99 (1) · R$ 259 (3)
+
+| id (permanente) | Nome | Raridade | Chance | Power | Requiem | Galaxy |
+|---|---|---|---|---|---|---|
+| `pet14` | Grumpy Turtle | Rare | 40% | ×24 | ×72 | ×288 |
+| `pet15` | Jonathan | Epic | 30% | ×32 | ×96 | ×384 |
+| `pet16` | Neon Snake | Legendary | 15% | ×48 | ×144 | ×576 |
+| `pet25` | **Platinum Dragon** (exclusivo) | Legendary | 9% | ×64 | ×192 | ×768 |
+| `pet17` | Curious Fairy | Mythic | 4% | ×80 | ×240 | ×960 |
+| `pet26` | **Eternal Phoenix** (exclusivo) | Mythic | 1,9% | ×120 | ×360 | ×1440 |
+| `pet27` | **Lady Margaret** (exclusivo) | Secret | 0,1% | ×200 | ×600 | ×2400 |
+
+**Guardados para depois:** o nome **Gerald** (pet de nome próprio, para um
+mundo futuro ou um evento; **Margaret** virou a Lady Margaret). **Ideia futura:** trocas de pets
 entre jogadores (Trading).
 
 ## Títulos
@@ -190,9 +223,16 @@ que sugeri. Números **provisórios**.
 | 4 | `trail04` | Mysterious Green | 3,25 mi | 28 | ×3 | ×1,4 |
 | 5 | `trail05` | Ember\* | 87,1 mi | 35 | ×4,5 | ×1,6 |
 | especial | `special01` | Prism\* | não se vende | — | ×5 | ×2 |
+| exclusiva | `royalVelvet` | Royal Velvet | R$ 149 (Game Pass) | — | ×5 | ×1 |
+| exclusiva | `goldenComet` | Golden Comet | R$ 299 (Game Pass) | — | ×7 | ×1 |
+| exclusiva | `auroraCrown` | Aurora Crown | R$ 499 (Game Pass) | — | ×10 | ×1 |
 
 - **Prism**, a especial: não se vende, fica escondida até o jogador ter;
   virá por roleta ou Robux em outra fase.
+- **Exclusivas** (Phase 9, 16/12/2026): vendidas na loja como Game Pass
+  (`trailRoyalVelvet`, `trailGoldenComet`, `trailAuroraCrown`); o servidor dá
+  a trail e a equipa quando o passe aparece. Dão **só Power**: Title Luck
+  comprada com Robux tornaria os títulos itens aleatórios pagos.
 - **Nomes guardados para os mundos futuros**, do mais fraco ao mais forte:
   Ice Crystal, Thunderstorm, Lava, Golden, Diamond, Aurora, Plasma, Comet,
   Void e, por último, **Supernova**.
@@ -335,3 +375,57 @@ fim. Os que existem hoje são provisórios, para teste.
 - Missão nova é uma linha na lista do `Balance`; o texto sai do contador ou
   do marco (`Labels.quests`). Um contador ou marco novo precisa de código.
 - Código novo é uma linha em `Codes.luau`; nunca mudar um código já lançado.
+
+## Loja e Robux (Phase 9)
+
+Decidido em 15 e 16/12/2026. Preços **provisórios**: o preço que vale é o
+cadastrado no Roblox (manter iguais). **Nada de troféus por Robux**, sem VIP
+Teleport e sem passe de Luck (deixaria os ovos de troféus e os títulos
+regulados como itens aleatórios pagos).
+
+| O quê | Onde |
+|---|---|
+| Passes, produtos, preços, ordem na loja, ids por jogo | `src/shared/config/Products.luau` |
+| Efeito dos passes, poções da loja | `src/shared/config/Balance.luau` (`passes`, `shop`) |
+| Textos | `src/shared/content/Labels.luau` (`shop`, `store`) |
+| Ícones e cores da loja | `src/client/ui/Theme.luau` (`shop`) |
+
+### Game Passes (uma vez, para sempre)
+
+| key | Nome | Preço | O que faz |
+|---|---|---|---|
+| `powerX2` | x2 Power | R$ 299 | ×2 no clique, como uma poção que nunca acaba |
+| `trophiesX2` | x2 Trophies | R$ 249 | ×2 nos troféus das recompensas |
+| `opAuto` | OP Auto | R$ 249 | auto-clicker de 20 cliques por segundo |
+| `autoHatch` | Auto Hatch | R$ 149 | abre ovos um atrás do outro |
+| `autoRebirth` | Auto Rebirth | R$ 199 | faz o Rebirth sozinho (ON/OFF no painel Rebirth) |
+| `petSlot6` / `petSlot7` | Pet Slot 6 / 7 | R$ 149 / 249 | +1 pet equipado cada |
+| `returnPad2x` / `returnPad10x` | Return Pad 2x / 10x | R$ 99 / 399 | libera o Return Pad que paga 2× / 10× |
+| `trail...` | as 3 trails exclusivas | R$ 149 / 299 / 499 | ver Trails |
+
+### Compras avulsas (Developer Products)
+
+| key | Nome | Preço | O que faz |
+|---|---|---|---|
+| `skipRebirth` | Skip Rebirth | R$ 49 | +1 Rebirth sem o reset |
+| `revive` | Revive | R$ 15 | volta no lugar ao morrer |
+| `clearStage` | Clear This Stage | R$ 25 | derrota o resto da horda ao morrer |
+| `restoreStreak` | Restore Streak | R$ 29 | recupera a sequência do login diário |
+| `skipStage` | Skip Stage | R$ 35 | começa a jornada no Stage depois do próximo |
+| `royalEgg` / `royalEgg3` | 1 / 3 Royal Eggs | R$ 49 / 129 | ver Ovos pagos |
+| `celestialEgg` / `celestialEgg3` | 1 / 3 Celestial Eggs | R$ 99 / 259 | ver Ovos pagos |
+
+Uma compra que não pode ser usada na hora vira um **crédito guardado**
+(USE (n)): nunca se perde.
+
+### Poções por troféus (parte de baixo da loja)
+
+| Poção | Duração | Preço |
+|---|---|---|
+| Power Potion | 10 min | ×3 Return Pad |
+| Trophy Potion | 10 min | ×3 Return Pad |
+| Luck Potion | 10 min | ×3 Return Pad |
+
+"×3 Return Pad" = 3 vezes o que paga o Return Pad do maior Stage concluído
+(Stage 1 se nenhum). Somam tempo como as poções ganhas. Itens novos por
+troféus são linhas novas em `Balance.shop`.

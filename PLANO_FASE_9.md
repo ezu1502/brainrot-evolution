@@ -238,6 +238,14 @@ mudar.
   servidor confere o PolicyService (sem exigir estar perto do expositor) e
   abre a compra. Onde é proibido, os ovos nem aparecem na loja.
 
+### Etapa 6 e fechamento (17/12/2026)
+- CATALOGO.md: ovos pagos com todas as chances, trails exclusivas e a seção
+  "Loja e Robux" (passes, compras avulsas, poções por troféus).
+- Fase concluída com 701 de 701. Fica para o lançamento: criar os produtos
+  no jogo público e pôr os ids em `Products.ids`; questionário de
+  classificação; testar no Player Emulator um país onde itens aleatórios
+  pagos são proibidos.
+
 ## 2. Etapas (proposta)
 
 | Etapa | Entrega | O usuário confere |
