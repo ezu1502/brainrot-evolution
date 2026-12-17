@@ -264,6 +264,7 @@ OBTENÇÃO E OBJETIVO
 - Poções permanentes por Robux.
 - Valores, produtos exatos, limites e balanceamento da monetização ainda não foram definidos.
 - Ideia do usuário (14/12/2026), para a Phase 9: pagar em Robux para recuperar a sequência perdida do login diário.
+- Decisão (15 a 17/12/2026), Phase 9 (substitui o que conflitar acima; detalhes em PLANO_FASE_9.md, preços em CATALOGO.md): não se vendem troféus por Robux (tornaria os ovos de troféus e os títulos itens aleatórios pagos); sem VIP Teleport (estragaria a progressão); sem passe de Luck (Luck comprada também tornaria os sorteios de troféus pagos). Game Passes: OP Auto, Auto Hatch, Return Pad 2x e 10x, Auto Rebirth, Pet Slot 6 e 7, x2 Power e x2 Troféus (como poções que nunca acabam) e 3 trails exclusivas (Royal Velvet, Golden Comet, Aurora Crown: só Power). Compras avulsas, com recibo salvo antes de confirmar ao Roblox e crédito guardado quando não dá para usar na hora: Skip Rebirth, Revive, Clear This Stage, Restore Streak e Skip Stage (começa a jornada no Stage depois do próximo; ainda é preciso lutar). 2 ovos pagos (Royal e Celestial) com pets exclusivos e pets que voltam dos ovos normais, chances fixas e todas à mostra (Secret incluído), PolicyService por jogador (onde é proibido, o ovo some e uma compra feita por fora vira crédito guardado: decisão de 17/12/2026, Phase 10.5); pets de ovo pago vendem por 0. Painel SHOP: Robux em cima (passes, trails exclusivas, ovos pagos) e, numa faixa mais escura, poções de 10 min compradas com troféus (preço proporcional ao maior Stage). Os produtos de verdade só são criados no jogo público.
 
 ======================================================================
 9. RECOMPENSAS POR TEMPO DE JOGO
@@ -534,6 +535,12 @@ TOTEM DE FEEDBACK
 - A intenção é evitar que mensagens aleatórias, vazias ou sem conteúdo sejam usadas apenas para farmar recompensas.
 - Poderá ser criado um algoritmo para avaliar fatores como relevância, especificidade, clareza e utilidade do texto. O método de avaliação, revisão humana, limites de envio e recompensas ainda precisam ser definidos.
 
+RANKINGS E SOCIAL (PHASE 10)
+- Decisão (17/12/2026), rankings: três painéis com rolagem na parede de TVs da praça, Top 50 de todos os tempos: Power (o MAIOR Power já alcançado, para o Rebirth não derrubar ninguém), Rebirths e Robux Spent (Robux gastos no jogo, para incentivar compras). Sem Stage (não diz quanto o jogador é forte) e sem troféus (são moeda). A faixa do jogador mostra a posição no Top 50 ou "50+" (o Roblox não informa posições mais abaixo). O código permite um ranking semanal depois. A lista de jogadores do Roblox (Tab) mostra só Power e Rebirths; as abas Friends e Global usam Rebirths (registrar no Creator Hub no lançamento).
+- Decisão (17/12/2026), amigos: o bônus acima foi implementado como está (+0,2 por amigo no mesmo servidor, em todo ganho de Power), com a pílula "Friend Boost" no HUD.
+- Decisão (17/12/2026), feedback: por enquanto, recompensa fixa (uma Luck Potion de 10 min), uma mensagem por dia, de 20 a 500 caracteres e pelo menos 4 palavras; o desenvolvedor lê as mensagens depois. A avaliação da qualidade fica para uma fase própria.
+- Decisão (17/12/2026), comunidade: a recompensa por entrar no grupo oficial fica para quando o grupo existir (perto do lançamento); curtir e seguir não podem ser verificados e ficam com os códigos.
+
 ======================================================================
 20. INCENTIVO PARA O JOGADOR NÃO SAIR (EXIT INTENT)
 ======================================================================
@@ -544,6 +551,7 @@ TOTEM DE FEEDBACK
 - A oferta não deve aparecer constantemente nem se tornar irritante.
 - O Roblox controla o menu nativo de saída; não presumir que o jogo consiga detectar diretamente todo pressionamento de Esc ou toda tentativa de sair. A implementação deverá usar apenas eventos e interfaces que a plataforma permita observar/controlar.
 - Gatilho exato, frequência, conteúdo e recompensas ainda estão em aberto.
+- Decisão (17/12/2026): fica de fora do lançamento, talvez num update. O jogo só consegue saber que o menu do Roblox abriu (não mostra nada por cima dele nem segura a saída); a versão possível ("fique mais 5 minutos" ao fechar o menu) só pegaria quem hesitou.
 
 
 
@@ -750,6 +758,7 @@ ESTADO DA UI
 - A seção da Shop prevê uma pequena seleção de itens compráveis com Trophies e várias opções compráveis com Robux.
 - Decisão (11/12/2026), plano de fases: depois das fases 0 a 5 (concluídas), a Phase 6 são os Brainrots (seção 14: personagens comprados com troféus, base do Power), começando pela etapa técnica de dados que precede as coleções; depois 7 coleções aleatórias (pets, títulos, trails, poções), 8 retenção, 9 monetização, 10 rankings, social e polimento, e uma fase final de números. O documento de catálogos começa na Phase 6, só com o que cada fase precisa. O usuário fornecerá a lista de nomes dos Brainrots; os modelos 3D ficam para uma fase posterior.
 - Decisão (17/12/2026), plano de fases: o polimento sai da Phase 10. A Phase 10 é rankings e social; a Phase 11 é o polimento (com a fase de visual combinada em 15/12/2026); depois, a fase final de números. O jogo ainda não será lançado.
+- Decisão (17/12/2026), Phase 10.5: antes do polimento, uma revisão do projeto inteiro (bugs, segurança dos dados, integridade, documentos contra o código), com o relatório em REVISAO_FASE_10_5.md e cada correção escolhida pelo usuário.
 - A barra de Level/XP deve mostrar valores absolutos no formato ilustrativo “Lvl. 20   1M / 2.4M”. O ícone de Rebirth também deve indicar o percentual de progresso até o próximo Rebirth.
 - A arquitetura atual de BigNumber permanece com dois componentes (mantissa e expoente); não há requisito de suportar googolplex ou tiers adicionais.
 

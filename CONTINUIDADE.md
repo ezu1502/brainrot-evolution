@@ -26,6 +26,14 @@ acompanha o arquivo: se o mapa mudar, é preciso publicar de novo.
 
 Atualizado em 17/12/2026.
 
+- **Phase 10.5 (revisão geral) em andamento** (pedida em 17/12/2026, antes do
+  polimento): relatório em [REVISAO_FASE_10_5.md](REVISAO_FASE_10_5.md).
+  Nada crítico. Corrigidos: proteção por jogador nos laços, novas tentativas
+  na checagem dos Game Passes, ovo pago guardado como crédito onde a regra
+  proíbe, missões gravadas antes de fechar os dados, Robux de passe e
+  rankings ao desligar, documentos. **Falta:** jogar de verdade com o
+  usuário (fluxos e teste com 2 jogadores), depois tag e push.
+  **Depois:** preparar e documentar a Phase 11 para a sessão seguinte.
 - **Phase 10 (rankings e social) concluída em 17/12/2026** (727 de 727):
   três painéis de ranking na parede de TVs (maior Power já alcançado,
   Rebirths, Robux Spent; Top 50 com rolagem, sua posição ou "50+"), o Tab com
@@ -62,19 +70,21 @@ Atualizado em 17/12/2026.
   (polimento)**, separada da Phase 10. Já anotado para ela: trocar o "R$" dos preços em Robux
   pelo ícone do Robux (16/12/2026); o cartão do ovo pago e o painel SHOP
   mais bonitos (17/12/2026).
-- **Pedidos para depois:**
+- **Pedidos para depois** (revisados na Phase 10.5, 17/12/2026):
   - da Phase 7: animação do roll de títulos; rastro das trails mais visível;
-    desconto no Open 3 e Open 10 (fase de números); ovos e Auto Hatch por
-    Robux e os slots 6 e 7 (Phase 9, com PolicyService e todas as chances à
-    mostra); Trading (ideia futura); os nomes Gerald e Margaret guardados;
+    desconto no Open 3 e Open 10 (fase de números); Trading (ideia futura);
+    o nome Gerald guardado (Margaret virou a Lady Margaret);
   - da Phase 8: o pad mais lento em AFK; Music e Low Detail Mode fazerem
-    efeito; os códigos de verdade (perto do lançamento); recuperar a
-    sequência do login com Robux (Phase 9); o Roblox desconectar quem fica
-    20 minutos parado (especificação, seção 16).
+    efeito; os códigos de verdade (perto do lançamento); o Roblox desconectar
+    quem fica 20 minutos parado (especificação, seção 16);
+  - da Phase 10.5: trocar as APIs antigas (entrada do clique e dos golpes,
+    som, detecção de toque) pelas recomendadas (Phase 11); avaliar o Server
+    Authority do Roblox contra trapaça de teleporte (perto do lançamento).
 - **GitHub:** tudo até o fechamento da Phase 8 e a tag `phase-8-completed`
-  foram enviados em 15/12; a Phase 9 e a tag `phase-9-completed` em 17/12.
-  Os commits da Phase 10 estão só locais até o usuário autorizar o push.
-- Suíte: **727 de 727** em 17/12.
+  foram enviados em 15/12; as Phases 9 e 10 e as tags `phase-9-completed` e
+  `phase-10-completed` em 17/12. Os commits da Phase 10.5 ficam só locais
+  até ela terminar (decisão do usuário, 17/12).
+- Suíte: **734 de 734** em 17/12 (Phase 10.5).
 - Ferramentas de teste (só na Dev Test, nada é salvo): `TestPower`,
   `TestRebirths`, `TestHighestStage`, `TestTrophies`, `TestUpgrade`,
   `TestPotion` ("luck=300"), `TestBuy`, `TestPaid`, `TestFriends` (3),

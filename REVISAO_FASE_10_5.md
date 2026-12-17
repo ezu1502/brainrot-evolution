@@ -146,11 +146,17 @@ nenhum valor do cliente vira número sem checagem. Não achei nenhum problema
   Rebirths e Robux Spent (sem Stage e sem troféus), Tab com Power e
   Rebirths, Friend Boost implementado, feedback com poção 1 vez por dia, a
   oferta ao sair adiada. Correção: acrescentar as "Decisão (17/12/2026)".
+- **Corrigido:** a seção 8 ganhou as decisões da Phase 9 (também faltavam),
+  a seção 19 as da Phase 10, a 20 a oferta adiada e a 29 a Phase 10.5;
+  README e CONTINUIDADE registram a Phase 10.5.
 
 **D2. "Pedidos para depois" do CONTINUIDADE desatualizados**
 - Ainda lista como pendentes coisas já feitas na Phase 9 (ovos e Auto Hatch
   por Robux, slots 6 e 7, recuperar a sequência do login com Robux) e o nome
   Margaret (virou Lady Margaret). Correção: limpar a lista.
+- **Corrigido:** a lista tirou o que já foi feito e ganhou os itens adiados
+  da Phase 10.5 (APIs novas na Phase 11, Server Authority perto do
+  lançamento); a linha do GitHub foi atualizada.
 
 ## 3. Etapa 3 (falta): jogar de verdade
 
