@@ -5,7 +5,8 @@
 
 	  Entitlements.has(player, "opAuto") -> boolean
 	  Entitlements.load(player)        asks Roblox which Game Passes the player
-	                                   has (yields; on joining)
+	                                   has (yields; on joining; asks again
+	                                   those Roblox did not answer)
 	  Entitlements.grant(player, name) a pass just bought (Roblox's purchase
 	                                   finished)
 	  Entitlements.forget(player)      on leaving
@@ -53,9 +54,17 @@ export type Dependencies = {
 	read ownsPass: (player: Player, passId: number) -> boolean,
 	-- Whether a tester asked to see the paid game ("TestPaid").
 	read testPaid: (player: Player) -> boolean,
+	-- (tests) the pass ids instead of this universe's in Products.ids.
+	read passIds: { [string]: number }?,
+	-- Waits between the rounds of a load (may yield). Default task.wait.
+	read wait: ((seconds: number) -> ())?,
+	read log: ((message: string) -> ())?,
 }
 
 local Entitlements = {}
+
+-- Seconds before each new try of the passes Roblox did not answer.
+Entitlements.RETRY_WAITS = table.freeze({ 2, 5, 15, 30 })
 
 function Entitlements.new(universeId: number, dependencies: Dependencies?)
 	local testing = TEST_UNIVERSES[universeId] == true
@@ -68,10 +77,11 @@ function Entitlements.new(universeId: number, dependencies: Dependencies?)
 		end,
 	}
 	local ids = (Products.ids :: any)[universeId]
+	local given = deps.passIds
 	local passIds: { [string]: number } = {}
 	local passKeys: { [number]: string } = {}
 	for key in Products.passes :: { [string]: any } do
-		local id = ids and ids.passes[key]
+		local id = if given then given[key] else ids and ids.passes[key]
 		if type(id) == "number" and id > 0 then
 			passIds[key] = id
 			passKeys[id] = key
@@ -100,16 +110,50 @@ function Entitlements.new(universeId: number, dependencies: Dependencies?)
 		return mine ~= nil and mine[entitlement] == true
 	end
 
+	-- Phase 10.5: a question Roblox does not answer (an outage) is asked
+	-- again after each of RETRY_WAITS, so a pass bought is not missing for
+	-- the whole session; a pass confirmed is never taken back. Stops if the
+	-- player leaves (forget).
 	function entitlements.load(player: Player)
 		local mine = owned[player] or {}
 		owned[player] = mine
-		for key, id in passIds do
-			local ok, result = pcall(deps.ownsPass, player, id)
-			if ok and result == true then
-				mine[key] = true
+		local wait = deps.wait or task.wait
+		local log = deps.log or warn
+		local asking: { [string]: number } = table.clone(passIds)
+		for round = 1, #Entitlements.RETRY_WAITS + 1 do
+			if round > 1 then
+				wait(Entitlements.RETRY_WAITS[round - 1])
+				if owned[player] ~= mine then
+					return -- gone
+				end
 			end
+			local failed: { [string]: number } = {}
+			local found = false
+			for key, id in asking do
+				local ok, result = pcall(deps.ownsPass, player, id)
+				if owned[player] ~= mine then
+					return -- left while Roblox answered
+				end
+				if not ok then
+					failed[key] = id
+				elseif result == true and not mine[key] then
+					mine[key] = true
+					found = true
+				end
+			end
+			if round == 1 or found then
+				changed(player)
+			end
+			if next(failed) == nil then
+				return
+			end
+			asking = failed
 		end
-		changed(player)
+		local names = {}
+		for key in asking do
+			table.insert(names, key)
+		end
+		log(`[Entitlements] could not check {table.concat(names, ", ")} for {player.Name}`)
 	end
 
 	function entitlements.grant(player: Player, entitlement: string)

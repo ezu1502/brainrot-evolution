@@ -45,6 +45,7 @@ local Draw = require(ReplicatedStorage.Shared.rules.Draw)
 local Titles = require(ReplicatedStorage.Shared.rules.Titles)
 local Stats = require(ReplicatedStorage.Shared.rules.Stats)
 local Balance = require(ReplicatedStorage.Shared.config.Balance)
+local PerPlayer = require(script.Parent.Parent.platform.PerPlayer)
 
 export type Dependencies = {
 	read net: {
@@ -71,6 +72,8 @@ Titling.LOOK_EVERY = 1
 Titling.ANNOUNCED = table.freeze({ mythic = true, secret = true })
 
 function Titling.new(dependencies: Dependencies)
+	-- One player's error stays with them (Phase 10.5).
+	local guard = PerPlayer.new("titles", warn)
 	local rules = dependencies.rules or Titles.default
 	local playerData = dependencies.playerData
 
@@ -168,7 +171,11 @@ function Titling.new(dependencies: Dependencies)
 	-- One roll for everyone rolling; those who cannot roll stop.
 	function feature.autoRollTick()
 		for player in autoRoll do
-			if not feature.roll(player) then
+			local rolled = false
+			guard.run(player, function()
+				rolled = feature.roll(player)
+			end)
+			if not rolled then
 				autoRoll[player] = nil
 				sendAutoRoll(player)
 			end
@@ -206,10 +213,12 @@ function Titling.new(dependencies: Dependencies)
 
 	function feature.publishLooks()
 		for _, player in dependencies.players() do
-			local data = playerData.get(player)
-			if data then
-				dependencies.setTitle(player, feature.lookOf(data))
-			end
+			guard.run(player, function()
+				local data = playerData.get(player)
+				if data then
+					dependencies.setTitle(player, feature.lookOf(data))
+				end
+			end)
 		end
 	end
 

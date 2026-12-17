@@ -70,6 +70,7 @@ local Draw = require(ReplicatedStorage.Shared.rules.Draw)
 local Pets = require(ReplicatedStorage.Shared.rules.Pets)
 local Stats = require(ReplicatedStorage.Shared.rules.Stats)
 local Balance = require(ReplicatedStorage.Shared.config.Balance)
+local PerPlayer = require(script.Parent.Parent.platform.PerPlayer)
 
 export type Dependencies = {
 	read net: {
@@ -104,6 +105,8 @@ Petting.LOOK_EVERY = 1
 Petting.ANNOUNCED = table.freeze({ mythic = true, secret = true })
 
 function Petting.new(dependencies: Dependencies)
+	-- One player's error stays with them (Phase 10.5).
+	local guard = PerPlayer.new("pets", warn)
 	local rules = dependencies.rules or Pets.default
 	local playerData = dependencies.playerData
 
@@ -335,7 +338,11 @@ function Petting.new(dependencies: Dependencies)
 	-- One egg for everyone hatching; those who cannot open one stop.
 	function feature.autoHatchTick()
 		for player, index in autoHatch do
-			if not feature.openEgg(player, index, 1) then
+			local opened = false
+			guard.run(player, function()
+				opened = feature.openEgg(player, index, 1)
+			end)
+			if not opened then
 				autoHatch[player] = nil
 				sendAutoHatch(player)
 			end
@@ -487,10 +494,12 @@ function Petting.new(dependencies: Dependencies)
 
 	function feature.publishLooks()
 		for _, player in dependencies.players() do
-			local data = playerData.get(player)
-			if data then
-				dependencies.setLook(player, feature.lookOf(data))
-			end
+			guard.run(player, function()
+				local data = playerData.get(player)
+				if data then
+					dependencies.setLook(player, feature.lookOf(data))
+				end
+			end)
 		end
 	end
 

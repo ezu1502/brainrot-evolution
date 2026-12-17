@@ -28,6 +28,7 @@ local BigNum = require(ReplicatedStorage.Shared.core.BigNum)
 local Stats = require(ReplicatedStorage.Shared.rules.Stats)
 local RebirthRules = require(ReplicatedStorage.Shared.rules.Rebirth)
 local Balance = require(ReplicatedStorage.Shared.config.Balance)
+local PerPlayer = require(script.Parent.Parent.platform.PerPlayer)
 
 export type Dependencies = {
 	read net: {
@@ -47,6 +48,8 @@ export type Dependencies = {
 local Rebirth = {}
 
 function Rebirth.new(dependencies: Dependencies)
+	-- One player's error stays with them (Phase 10.5).
+	local guard = PerPlayer.new("auto rebirth", warn)
 	local playerData = dependencies.playerData
 	local rules = RebirthRules.default
 
@@ -112,7 +115,9 @@ function Rebirth.new(dependencies: Dependencies)
 				auto[player] = nil
 				sendAuto(player)
 			else
-				feature.rebirth(player)
+				guard.run(player, function()
+					feature.rebirth(player)
+				end)
 			end
 		end
 	end

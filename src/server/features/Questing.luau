@@ -32,6 +32,7 @@ local BigNum = require(ReplicatedStorage.Shared.core.BigNum)
 local Quests = require(ReplicatedStorage.Shared.rules.Quests)
 local Rewards = require(ReplicatedStorage.Shared.rules.Rewards)
 local Stats = require(ReplicatedStorage.Shared.rules.Stats)
+local PerPlayer = require(script.Parent.Parent.platform.PerPlayer)
 
 export type Dependencies = {
 	read net: {
@@ -86,6 +87,8 @@ function Questing.countsOf(name: string, payload: any): (string?, number)
 end
 
 function Questing.new(dependencies: Dependencies)
+	-- One player's error stays with them (Phase 10.5).
+	local guard = PerPlayer.new("quests", warn)
 	local rules = dependencies.rules or Quests.default
 	local rewardRules = Rewards.default
 	local playerData = dependencies.playerData
@@ -147,7 +150,9 @@ function Questing.new(dependencies: Dependencies)
 
 	function feature.flush()
 		for player in pending do
-			flushPlayer(player)
+			guard.run(player, function()
+				flushPlayer(player)
+			end)
 		end
 	end
 

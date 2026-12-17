@@ -41,6 +41,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local BigNum = require(ReplicatedStorage.Shared.core.BigNum)
 local Rewards = require(ReplicatedStorage.Shared.rules.Rewards)
 local Stats = require(ReplicatedStorage.Shared.rules.Stats)
+local PerPlayer = require(script.Parent.Parent.platform.PerPlayer)
 
 export type Dependencies = {
 	read net: {
@@ -67,6 +68,8 @@ local Rewarding = {}
 Rewarding.MOVED = 1
 
 function Rewarding.new(dependencies: Dependencies)
+	-- One player's error stays with them (Phase 10.5).
+	local guard = PerPlayer.new("playtime rewards", warn)
 	local rules = dependencies.rules or Rewards.default
 	local playerData = dependencies.playerData
 
@@ -162,39 +165,41 @@ function Rewarding.new(dependencies: Dependencies)
 	-- Runs every player's timers on by `seconds` of play.
 	function feature.count(seconds: number)
 		for _, player in dependencies.players() do
-			local data = playerData.get(player)
-			if data then
-				local position = dependencies.positionOf(player)
-				local previous = lastPosition[player]
-				if position and previous and (position - previous).Magnitude >= Rewarding.MOVED then
-					feature.noteAction(player)
-				end
-				if position then
-					lastPosition[player] = position
-				end
-				local afk = feature.isAfk(player)
-				if afkShown[player] ~= afk then
-					afkShown[player] = afk
-					dependencies.setAfk(player, afk)
-				end
-				local run = seconds * (if afk then rules.afkSpeed() else 1)
-				local anyRunning = false
-				for _, timer in rules.timers() do
-					if Stats.rewardTimerOf(data, timer.id) < timer.every then
-						anyRunning = true
+			guard.run(player, function()
+				local data = playerData.get(player)
+				if data then
+					local position = dependencies.positionOf(player)
+					local previous = lastPosition[player]
+					if position and previous and (position - previous).Magnitude >= Rewarding.MOVED then
+						feature.noteAction(player)
+					end
+					if position then
+						lastPosition[player] = position
+					end
+					local afk = feature.isAfk(player)
+					if afkShown[player] ~= afk then
+						afkShown[player] = afk
+						dependencies.setAfk(player, afk)
+					end
+					local run = seconds * (if afk then rules.afkSpeed() else 1)
+					local anyRunning = false
+					for _, timer in rules.timers() do
+						if Stats.rewardTimerOf(data, timer.id) < timer.every then
+							anyRunning = true
+						end
+					end
+					if anyRunning then
+						playerData.update(player, function(draft: any)
+							for _, timer in rules.timers() do
+								local have = Stats.rewardTimerOf(draft, timer.id)
+								if have < timer.every then
+									draft.rewards.timers[timer.id] = math.min(timer.every, have + run)
+								end
+							end
+						end, Stats.REWARD_SECTIONS)
 					end
 				end
-				if anyRunning then
-					playerData.update(player, function(draft: any)
-						for _, timer in rules.timers() do
-							local have = Stats.rewardTimerOf(draft, timer.id)
-							if have < timer.every then
-								draft.rewards.timers[timer.id] = math.min(timer.every, have + run)
-							end
-						end
-					end, Stats.REWARD_SECTIONS)
-				end
-			end
+			end)
 		end
 	end
 

@@ -34,6 +34,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local NumberFormat = require(ReplicatedStorage.Shared.core.NumberFormat)
 local Rankings = require(ReplicatedStorage.Shared.rules.Rankings)
 local Stats = require(ReplicatedStorage.Shared.rules.Stats)
+local PerPlayer = require(script.Parent.Parent.platform.PerPlayer)
 
 export type Entry = { u: number, n: string, s: number }
 
@@ -60,6 +61,8 @@ export type Dependencies = {
 local Ranking = {}
 
 function Ranking.new(dependencies: Dependencies)
+	-- One player's error stays with them (Phase 10.5).
+	local guard = PerPlayer.new("rankings", warn)
 	local rules = dependencies.rules or Rankings.default
 	local playerData = dependencies.playerData
 
@@ -74,15 +77,17 @@ function Ranking.new(dependencies: Dependencies)
 	-- Reads every player's scores and sets their Tab stats.
 	function feature.tick()
 		for _, player in dependencies.players() do
-			local data = playerData.get(player)
-			if data then
-				local scores = {}
-				for _, board in rules.boards() do
-					scores[board.id] = rules.scoreOf(board.id, data)
+			guard.run(player, function()
+				local data = playerData.get(player)
+				if data then
+					local scores = {}
+					for _, board in rules.boards() do
+						scores[board.id] = rules.scoreOf(board.id, data)
+					end
+					latest[player] = scores
+					dependencies.setStats(player, NumberFormat.short(Stats.powerOf(data)), Stats.rebirthsOf(data))
 				end
-				latest[player] = scores
-				dependencies.setStats(player, NumberFormat.short(Stats.powerOf(data)), Stats.rebirthsOf(data))
-			end
+			end)
 		end
 	end
 
@@ -105,7 +110,9 @@ function Ranking.new(dependencies: Dependencies)
 
 	function feature.writeChanged()
 		for _, player in dependencies.players() do
-			writePlayer(player)
+			guard.run(player, function()
+				writePlayer(player)
+			end)
 		end
 	end
 

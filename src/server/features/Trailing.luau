@@ -36,6 +36,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local BigNum = require(ReplicatedStorage.Shared.core.BigNum)
 local Trails = require(ReplicatedStorage.Shared.rules.Trails)
 local Stats = require(ReplicatedStorage.Shared.rules.Stats)
+local PerPlayer = require(script.Parent.Parent.platform.PerPlayer)
 
 export type Dependencies = {
 	read net: {
@@ -58,6 +59,8 @@ local Trailing = {}
 Trailing.LOOK_EVERY = 1
 
 function Trailing.new(dependencies: Dependencies)
+	-- One player's error stays with them (Phase 10.5).
+	local guard = PerPlayer.new("trails", warn)
 	local rules = dependencies.rules or Trails.default
 	local playerData = dependencies.playerData
 
@@ -148,10 +151,12 @@ function Trailing.new(dependencies: Dependencies)
 
 	function feature.publishLooks()
 		for _, player in dependencies.players() do
-			local data = playerData.get(player)
-			if data then
-				dependencies.setTrail(player, feature.lookOf(data))
-			end
+			guard.run(player, function()
+				local data = playerData.get(player)
+				if data then
+					dependencies.setTrail(player, feature.lookOf(data))
+				end
+			end)
 		end
 	end
 
@@ -162,7 +167,9 @@ function Trailing.new(dependencies: Dependencies)
 			if waited >= Trailing.LOOK_EVERY then
 				waited = 0
 				for _, player in dependencies.players() do
-					feature.grantPassTrails(player)
+					guard.run(player, function()
+						feature.grantPassTrails(player)
+					end)
 				end
 				feature.publishLooks()
 			end

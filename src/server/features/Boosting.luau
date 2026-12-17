@@ -29,6 +29,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Potions = require(ReplicatedStorage.Shared.rules.Potions)
 local Stats = require(ReplicatedStorage.Shared.rules.Stats)
+local PerPlayer = require(script.Parent.Parent.platform.PerPlayer)
 
 export type Dependencies = {
 	read net: {
@@ -46,6 +47,8 @@ export type Dependencies = {
 local Boosting = {}
 
 function Boosting.new(dependencies: Dependencies)
+	-- One player's error stays with them (Phase 10.5).
+	local guard = PerPlayer.new("potions", warn)
 	local rules = dependencies.rules or Potions.default
 	local playerData = dependencies.playerData
 
@@ -84,18 +87,20 @@ function Boosting.new(dependencies: Dependencies)
 
 	function feature.countdown(seconds: number)
 		for _, player in dependencies.players() do
-			local data = playerData.get(player)
-			if data and anyActive(data) then
-				playerData.update(player, function(draft: any)
-					for kind, left in draft.potions do
-						if type(left) == "number" and left > 0 then
-							local after = left - seconds
-							-- A potion that ran out leaves no entry behind.
-							draft.potions[kind] = if after > 0 then after else nil
+			guard.run(player, function()
+				local data = playerData.get(player)
+				if data and anyActive(data) then
+					playerData.update(player, function(draft: any)
+						for kind, left in draft.potions do
+							if type(left) == "number" and left > 0 then
+								local after = left - seconds
+								-- A potion that ran out leaves no entry behind.
+								draft.potions[kind] = if after > 0 then after else nil
+							end
 						end
-					end
-				end, Stats.POTION_SECTIONS)
-			end
+					end, Stats.POTION_SECTIONS)
+				end
+			end)
 		end
 	end
 

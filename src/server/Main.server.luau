@@ -30,6 +30,7 @@ local Questing = require(script.Parent.features.Questing)
 local Settings = require(script.Parent.features.Settings)
 local Shopping = require(script.Parent.features.Shopping)
 local Friends = require(script.Parent.features.Friends)
+local PerPlayer = require(script.Parent.platform.PerPlayer)
 local FeedbackFeature = require(script.Parent.features.Feedback)
 local FeedbackInbox = require(script.Parent.platform.FeedbackInbox)
 local Ranking = require(script.Parent.features.Ranking)
@@ -526,7 +527,10 @@ settings.init()
 -- Products: given and SAVED before Roblox is told (Purchases); each feature
 -- adds what its products give (later steps).
 local function sendPasses(player: Player)
-	Net.send("Passes", player, { owned = Entitlements.owned(player) })
+	-- The check can end after the player left (Phase 10.5).
+	if player.Parent then
+		Net.send("Passes", player, { owned = Entitlements.owned(player) })
+	end
 end
 Entitlements.onChange(sendPasses)
 -- The passes with an effect on the numbers are copied into the data
@@ -534,6 +538,8 @@ Entitlements.onChange(sendPasses)
 -- them. Checked every second: it covers the data loading after the passes,
 -- a purchase, and the test experience's TestPaid.
 local passesWaited = 0
+-- One player's error stays with them (Phase 10.5).
+local passesGuard = PerPlayer.new("passes", warn)
 onHeartbeat(function(dt: number)
 	passesWaited += dt
 	if passesWaited < 1 then
@@ -541,22 +547,24 @@ onHeartbeat(function(dt: number)
 	end
 	passesWaited = 0
 	for _, player in Players:GetPlayers() do
-		local data = PlayerDataService.get(player)
-		if data == nil then
-			continue
-		end
-		local owned = {}
-		for key in Balance.passes.effects :: { [string]: any } do
-			if Entitlements.has(player, key) then
-				table.insert(owned, key)
+		passesGuard.run(player, function()
+			local data = PlayerDataService.get(player)
+			if data == nil then
+				return
 			end
-		end
-		local probe = { purchases = { passes = data.purchases.passes } }
-		if Stats.setPasses(probe, owned) then
-			PlayerDataService.update(player, function(draft: any)
-				Stats.setPasses(draft, owned)
-			end, Stats.PURCHASE_SECTIONS)
-		end
+			local owned = {}
+			for key in Balance.passes.effects :: { [string]: any } do
+				if Entitlements.has(player, key) then
+					table.insert(owned, key)
+				end
+			end
+			local probe = { purchases = { passes = data.purchases.passes } }
+			if Stats.setPasses(probe, owned) then
+				PlayerDataService.update(player, function(draft: any)
+					Stats.setPasses(draft, owned)
+				end, Stats.PURCHASE_SECTIONS)
+			end
+		end)
 	end
 end)
 local function watchTestPaid(player: Player)
