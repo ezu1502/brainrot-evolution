@@ -81,6 +81,19 @@ números ficam em `Balance`, fáceis de mudar. O polimento ficou para a Phase 11
   rodapé "Top 50 - updates every 2 min".
 - Textos em `Labels.ranking`, visual em `Theme.ranking`.
 
+### Etapa 3 pronta (17/12/2026): o bônus de amigos
+- `Balance.friends.perFriend` (0,2); `Stats.friendsFactorOf(n)` = 1 + 0,2 × n
+  multiplica o clique, como o pad: as funções do Power recebem `friends`
+  depois de `pad`. Vale para clique, auto-clicker, Training Pad e bolhas.
+- O servidor (`features/Friends`) pergunta ao Roblox (`IsFriendsWithAsync`,
+  uma vez por par) quando alguém entra, conta só quem está no servidor e
+  publica no atributo `FriendsHere`; sem resposta do Roblox conta como não
+  amigo. Nada é salvo.
+- O cliente usa a contagem na previsão do clique, no multiplicador do HUD,
+  no "+N/s" do pad e na pílula "x1.4 Friend Boost" ao lado das poções (some com 0; nome do usuário, 17/12/2026).
+- Ferramenta `TestFriends` (Dev Test; a sessão não é salva): os jogadores de
+  teste do Studio não são amigos de ninguém.
+
 ## 2. Etapas
 
 | Etapa | Entrega | O usuário confere |

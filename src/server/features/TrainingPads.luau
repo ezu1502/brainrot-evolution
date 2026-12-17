@@ -25,6 +25,7 @@
 	  positionOf    (player) -> Vector3?   nil with no living character
 	  onHeartbeat   (callback(dt))
 	  onPlayerLeft  (callback(player))
+	  friendsOf     (player) -> number   friends here (Phase 10; optional: none)
 	  log           (message)  reports a player's failure (optional: warn)
 ]]
 
@@ -51,6 +52,7 @@ export type Dependencies = {
 	read positionOf: (player: Player) -> Vector3?,
 	read onHeartbeat: (callback: (dt: number) -> ()) -> (),
 	read onPlayerLeft: (callback: (player: Player) -> ()) -> (),
+	read friendsOf: ((player: Player) -> number)?,
 	read log: ((message: string) -> ())?,
 }
 
@@ -120,9 +122,11 @@ function TrainingPads.new(dependencies: Dependencies)
 			if due > 0 then
 				passiveGuard.run(player, function()
 					local pad = active[player]
+					local friendsOf = dependencies.friendsOf
+					local friends = if friendsOf then friendsOf(player) else nil
 					-- Refused (not ready): lost, like any click.
 					dependencies.playerData.update(player, function(draft: any)
-						Stats.addClicks(draft, due, pad)
+						Stats.addClicks(draft, due, pad, friends)
 					end, Stats.SECTIONS)
 				end)
 			end

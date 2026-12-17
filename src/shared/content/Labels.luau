@@ -289,6 +289,10 @@ return table.freeze({
 		thanks = "%s - thank you!",
 		use = "USE (%d)", -- a purchase credit kept for later
 	}),
+	-- Playing with friends (Phase 10): the HUD pill beside the potions.
+	friends = table.freeze({
+		pill = "Friend Boost",
+	}),
 	-- Rankings (Phase 10): the Tab list's columns (leaderstats).
 	ranking = table.freeze({
 		tabPower = "Power",

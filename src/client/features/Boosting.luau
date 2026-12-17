@@ -4,7 +4,8 @@
 	down; this only shows them:
 	  * the pills under the counters, ticking every second between the
 	    server's countdowns (PotionHud, PotionsView);
-	  * the short notice when one is given (PotionGranted).
+	  * the short notice when one is given (PotionGranted);
+	  * the Friends pill with them (Phase 10: friends in the server).
 ]]
 
 local Net = require(script.Parent.Parent.platform.Net)
@@ -12,6 +13,7 @@ local ShownState = require(script.Parent.Parent.state.ShownState)
 local PotionsView = require(script.Parent.Parent.state.PotionsView)
 local PotionHud = require(script.Parent.Parent.ui.PotionHud)
 local Store = require(script.Parent.Parent.platform.Store)
+local FriendsHere = require(script.Parent.Parent.state.FriendsHere)
 
 local REDRAW_EVERY = 0.5
 
@@ -51,6 +53,11 @@ function Boosting.init()
 end
 
 function Boosting.start()
+	-- The Friends pill (Phase 10).
+	PotionHud.setFriends(FriendsHere.count())
+	FriendsHere.onChange(function()
+		PotionHud.setFriends(FriendsHere.count())
+	end)
 	task.spawn(function()
 		while true do
 			task.wait(REDRAW_EVERY)

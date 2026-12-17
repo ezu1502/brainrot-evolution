@@ -29,6 +29,7 @@ local Rewarding = require(script.Parent.features.Rewarding)
 local Questing = require(script.Parent.features.Questing)
 local Settings = require(script.Parent.features.Settings)
 local Shopping = require(script.Parent.features.Shopping)
+local Friends = require(script.Parent.features.Friends)
 local Ranking = require(script.Parent.features.Ranking)
 local Labels = require(ReplicatedStorage.Shared.content.Labels)
 local Purchases = require(script.Parent.platform.Purchases)
@@ -52,6 +53,31 @@ local function onPlayerLeft(callback: (player: Player) -> ())
 	end)
 end
 
+-- Playing with friends (Phase 10): each friend of a player in the server
+-- adds to their Power; the count is published as the attribute FriendsHere.
+local friends = Friends.new({
+	players = function()
+		return Players:GetPlayers()
+	end,
+	isFriends = function(a: Player, b: Player): boolean?
+		local ok, result = pcall(a.IsFriendsWithAsync, a, b.UserId)
+		return if ok and type(result) == "boolean" then result else nil
+	end,
+	setCount = function(player: Player, count: number)
+		if player:GetAttribute("FriendsHere") ~= count then
+			player:SetAttribute("FriendsHere", count)
+		end
+	end,
+	onPlayerJoined = function(callback: (player: Player) -> ())
+		Players.PlayerAdded:Connect(callback)
+		for _, player in Players:GetPlayers() do
+			task.spawn(callback, player)
+		end
+	end,
+	onPlayerLeft = onPlayerLeft,
+})
+friends.init()
+
 local trainingPads = TrainingPads.new({
 	net = Net,
 	playerData = PlayerDataService,
@@ -64,6 +90,7 @@ local trainingPads = TrainingPads.new({
 	positionOf = WorldPads.positionOf,
 	onHeartbeat = onHeartbeat,
 	onPlayerLeft = onPlayerLeft,
+	friendsOf = friends.friendsOf,
 })
 local activePad = trainingPads.activeOf
 local random = Random.new()
@@ -75,6 +102,7 @@ local autoClick = AutoClick.new({
 	onHeartbeat = onHeartbeat,
 	onPlayerLeft = onPlayerLeft,
 	activePad = activePad,
+	friendsOf = friends.friendsOf,
 })
 
 -- Every player, those already here and those joining.
@@ -208,7 +236,7 @@ local modules: { Bootstrap.Entry } = {
 	{ name = "Net", module = Net :: any },
 	{ name = "PlayerData", module = PlayerDataService :: any },
 	{ name = "TrainingPads", module = trainingPads :: any },
-	{ name = "Click", module = Click.new({ net = Net, playerData = PlayerDataService, activePad = activePad }) :: any },
+	{ name = "Click", module = Click.new({ net = Net, playerData = PlayerDataService, activePad = activePad, friendsOf = friends.friendsOf }) :: any },
 	{
 		name = "Rebirth",
 		module = Rebirth.new({
@@ -235,6 +263,7 @@ local modules: { Bootstrap.Entry } = {
 			end,
 			onHeartbeat = onHeartbeat,
 			onPlayerLeft = onPlayerLeft,
+			friendsOf = friends.friendsOf,
 		}) :: any,
 	},
 	{ name = "AutoClick", module = autoClick :: any },
@@ -257,6 +286,7 @@ local modules: { Bootstrap.Entry } = {
 			testBuy = function(player: Player, key: string): boolean
 				return testBuy ~= nil and (testBuy :: any)(player, key)
 			end,
+			setFriends = friends.setTest,
 		}) :: any,
 	},
 	{ name = "Boosting", module = boosting :: any },

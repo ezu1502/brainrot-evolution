@@ -21,6 +21,7 @@
 	  game.Players:GetPlayers()[1]:SetAttribute("TestQuest", "enemies=50")
 	  game.Players:GetPlayers()[1]:SetAttribute("TestBuy", "opAuto")
 	  game.Players:GetPlayers()[1]:SetAttribute("TestPaid", true)
+	  game.Players:GetPlayers()[1]:SetAttribute("TestFriends", 3)
 	A Power or a Trophy count is a number or its text ("400000", "4e5",
 	"1.5e30"). TestUpgrade is one or more "id=level" separated by commas (ids
 	in Balance.upgrades; each level kept within 0..its maximum). TestPotion
@@ -36,7 +37,9 @@
 	Shared.config.Products) by the game's own purchase path (Phase 9: the
 	real products exist only in the public game). TestPaid (true) turns the
 	test experience's free access off for that player, to see the paid game;
-	Entitlements reads it.
+	Entitlements reads it. TestFriends pretends that many friends are
+	playing in the server (Phase 10: Studio's test players are nobody's
+	friends); setting it back to nil uses the real ones again.
 
 	Set each attribute ONCE per command: Roblox reports attribute changes
 	after the command ends, so setting the same one twice in a command only
@@ -53,6 +56,7 @@
 	                game's way of counting for the quests
 	  testBuy       (player, key) -> boolean   (optional) the game's way of
 	                giving a purchase
+	  setFriends    (player, count?) -> ()   (optional) pretend friends here
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -75,6 +79,7 @@ export type Dependencies = {
 	read grantPotion: ((player: Player, kind: string, seconds: number) -> boolean)?,
 	read countQuest: ((player: Player, counter: string, amount: number) -> boolean)?,
 	read testBuy: ((player: Player, key: string) -> boolean)?,
+	read setFriends: ((player: Player, count: number?) -> ())?,
 }
 
 local TestTools = {}
@@ -89,6 +94,7 @@ TestTools.POTION_DELAY = 3
 TestTools.REWARD = "TestReward"
 TestTools.QUEST = "TestQuest"
 TestTools.BUY = "TestBuy"
+TestTools.FRIENDS = "TestFriends"
 
 -- A Power from a number or its text; nil when it is not one.
 function TestTools.parsePower(value: unknown): BigNum.BigNum?
@@ -237,6 +243,35 @@ function TestTools.new(dependencies: Dependencies)
 	end
 
 	-- A key of Shared.config.Products: bought, as the game would give it.
+	-- A number of pretend friends (0 to 100); nil: the real ones again.
+	function feature.setFriends(player: Player, value: unknown): boolean
+		local set = dependencies.setFriends
+		if set == nil then
+			return false
+		end
+		if value == nil then
+			set(player, nil)
+			dependencies.log(`[TestTools] real friends again for {player.Name}`)
+			return true
+		end
+		local count = if type(value) == "number" and value == value then value else nil
+		if count == nil or count < 0 or count > 100 or count % 1 ~= 0 then
+			dependencies.log(`[TestTools] not a number of friends (0 to 100): {tostring(value)}`)
+			return false
+		end
+		if not allowed(player) then
+			dependencies.log(`[TestTools] refused for {player.Name}: not the test experience`)
+			return false
+		end
+		if not dependencies.playerData.freeze(player) then
+			dependencies.log(`[TestTools] {player.Name} has no data session yet`)
+			return false
+		end
+		set(player, count)
+		dependencies.log(`[TestTools] {count} pretend friends for {player.Name}. This session will NOT be saved.`)
+		return true
+	end
+
 	function feature.buy(player: Player, value: unknown): boolean
 		local key = if type(value) == "string" then string.match(value, "^%s*([%w_]+)%s*$") else nil
 		local buy = dependencies.testBuy
@@ -342,6 +377,9 @@ function TestTools.new(dependencies: Dependencies)
 				if value ~= nil then
 					feature.setUpgrade(player, value)
 				end
+			end)
+			player:GetAttributeChangedSignal(TestTools.FRIENDS):Connect(function()
+				feature.setFriends(player, player:GetAttribute(TestTools.FRIENDS))
 			end)
 			player:GetAttributeChangedSignal(TestTools.BUY):Connect(function()
 				local value = player:GetAttribute(TestTools.BUY)

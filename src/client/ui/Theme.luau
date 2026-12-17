@@ -386,9 +386,10 @@ return table.freeze({
 	}),
 	-- Potions on the HUD (canvas board 25; pixels unless said).
 	potions = table.freeze({
-		colors = table.freeze({ power = hex("FF8A2A"), trophy = hex("FFC21C"), luck = hex("2FBF71") }),
+		-- friends: the Friends pill (Phase 10), shown with the potions.
+		colors = table.freeze({ power = hex("FF8A2A"), trophy = hex("FFC21C"), luck = hex("2FBF71"), friends = hex("16A9E0") }),
 		-- PROVISIONAL emoji, like the HUD's other icons.
-		icons = table.freeze({ power = "⚡", trophy = "🏆", luck = "🍀" }),
+		icons = table.freeze({ power = "⚡", trophy = "🏆", luck = "🍀", friends = "👥" }),
 		height = 44,
 		gap = 8,
 		toastTop = 150, -- the "Luck Potion! ..." notice, from the top

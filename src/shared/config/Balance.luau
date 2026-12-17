@@ -193,6 +193,11 @@
 	              (the saved time is at most this late)
 	PROVISIONAL numbers.
 
+	friends       (Phase 10, spec section 19) playing with friends:
+	  perFriend   Power added per friend of the player in the same server:
+	              the click is multiplied by 1 + perFriend x friends (no
+	              limit; added, not compounded)
+
 	rankings      (Phase 10, decided 2026-12-17) the rankings kept in
 	              OrderedDataStores, one per board:
 	  boards      in order: id (in the store's name: never change it) and
@@ -659,6 +664,9 @@ return table.freeze({
 			table.freeze({ id = "trophy", factor = 2 }),
 			table.freeze({ id = "luck", factor = 2 }),
 		}),
+	}),
+	friends = table.freeze({
+		perFriend = 0.2,
 	}),
 	rankings = table.freeze({
 		boards = table.freeze({

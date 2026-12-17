@@ -24,6 +24,7 @@
 	  random        () -> [0, 1)
 	  onHeartbeat   (callback(dt))
 	  onPlayerLeft  (callback(player))
+	  friendsOf     (player) -> number   friends here (Phase 10; optional: none)
 	  log           (message)  reports a player's failure (optional: warn)
 ]]
 
@@ -48,6 +49,7 @@ export type Dependencies = {
 	read random: () -> number,
 	read onHeartbeat: (callback: (dt: number) -> ()) -> (),
 	read onPlayerLeft: (callback: (player: Player) -> ()) -> (),
+	read friendsOf: ((player: Player) -> number)?,
 	read log: ((message: string) -> ())?,
 }
 
@@ -131,8 +133,10 @@ function Bubbles.new(dependencies: Dependencies)
 		end
 		-- Removed first: a bubble counts once, whatever happens next.
 		state.bubbles[id] = nil
+		local friendsOf = dependencies.friendsOf
+		local friends = if friendsOf then friendsOf(player) else nil
 		return dependencies.playerData.update(player, function(draft: any)
-			Stats.addClicks(draft, bubble.multiplier, pad)
+			Stats.addClicks(draft, bubble.multiplier, pad, friends)
 		end, Stats.SECTIONS)
 	end
 

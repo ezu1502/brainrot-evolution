@@ -4,7 +4,8 @@
 	beside the Power. Pure: no Instances, so it is tested on its own.
 
 	  PadView.of(index, rebirths) -> View?     nil for a pad not in the table
-	  PadView.rateText(data, pad) -> "+36/s"   passive Power per second on it
+	  PadView.rateText(data, pad, friends?) -> "+36/s"   passive Power per
+	                                 second on it (friends here: Phase 10)
 	  PadView.textRect(point, extent, fieldOfView, viewportHeight, margin?) -> Rect?
 	      where a floating text of `extent` studs is on screen, grown by
 	      `margin` pixels on every side
@@ -52,8 +53,8 @@ function PadView.of(index: number, rebirths: number): View?
 	}
 end
 
-function PadView.rateText(data: any, pad: number): string
-	local perSecond = BigNum.mul(Stats.clickGain(data, pad), BigNum.fromNumber(Balance.padPassive.perSecond))
+function PadView.rateText(data: any, pad: number, friends: number?): string
+	local perSecond = BigNum.mul(Stats.clickGain(data, pad, friends), BigNum.fromNumber(Balance.padPassive.perSecond))
 	return string.format(Labels.pad.rate, NumberFormat.short(perSecond))
 end
 

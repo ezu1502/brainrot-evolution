@@ -13,11 +13,15 @@
 	  PotionHud.build(row?, toast?)    (tests: frames of their own) else the
 	                                   HUD's regions
 	  PotionHud.texts() -> { pills, notice }   (tests) what is drawn
+	  PotionHud.setFriends(count)      the Friends pill (Phase 10): "x1.4
+	                                   Friend Boost" after the potions; hidden at 0
 
 	Looks in Theme.potions, texts in Labels.potions.
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Labels = require(ReplicatedStorage.Shared.content.Labels)
+local Stats = require(ReplicatedStorage.Shared.rules.Stats)
 local TweenService = game:GetService("TweenService")
 
 local BigNum = require(ReplicatedStorage.Shared.core.BigNum)
@@ -87,6 +91,23 @@ local function makePill(kind: string, order: number): Pill
 	return { frame = frame, time = time, factor = factor }
 end
 
+-- After every potion, whatever runs.
+local FRIENDS_ORDER = 1000
+
+function PotionHud.setFriends(count: number)
+	if not row then
+		return
+	end
+	local pill = pills.friends
+	if not pill then
+		pill = makePill("friends", FRIENDS_ORDER)
+		pills.friends = pill
+	end
+	pill.frame.Visible = count > 0
+	pill.factor.Text = "x" .. NumberFormat.short(BigNum.fromNumber(Stats.friendsFactorOf(count)))
+	pill.time.Text = Labels.friends.pill
+end
+
 function PotionHud.render(list: { PotionsView.Active })
 	if not row then
 		return
@@ -105,7 +126,7 @@ function PotionHud.render(list: { PotionsView.Active })
 		shown[entry.kind] = true
 	end
 	for kind, pill in pills do
-		if not shown[kind] then
+		if not shown[kind] and kind ~= "friends" then
 			pill.frame.Visible = false
 		end
 	end

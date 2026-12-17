@@ -15,6 +15,7 @@
 	  net         { on(name, handler) }
 	  playerData  { update(player, mutator) -> boolean }
 	  activePad   (player) -> pad number?  where the player stands (optional)
+	  friendsOf   (player) -> number   friends here (Phase 10; optional: none)
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -29,6 +30,7 @@ export type Dependencies = {
 		read update: (player: Player, mutator: (draft: any) -> (), sections: { string }?) -> boolean,
 	},
 	read activePad: ((player: Player) -> number?)?,
+	read friendsOf: ((player: Player) -> number)?,
 }
 
 local Click = {}
@@ -45,8 +47,10 @@ function Click.new(dependencies: Dependencies)
 	-- Applies one click; returns whether it counted.
 	function feature.click(player: Player): boolean
 		local pad = activePad(player)
+		local friendsOf = dependencies.friendsOf
+		local friends = if friendsOf then friendsOf(player) else nil
 		return playerData.update(player, function(draft: any)
-			Stats.addClicks(draft, 1, pad)
+			Stats.addClicks(draft, 1, pad, friends)
 		end, Stats.SECTIONS)
 	end
 

@@ -21,6 +21,13 @@
 	                                 on (a locked pad counts as none) x the
 	                                 Global Multiplier Upgrade x the pets x
 	                                 the title x the trail x a Power potion
+	                                 x the friends here (Phase 10)
+	  Stats.friendsFactorOf(friends) 1 + perFriend x the player's friends in
+	                                 the same server (spec 19; not saved: the
+	                                 server counts them, the client gets the
+	                                 count in the attribute FriendsHere)
+	  Every function below that takes `pad?` also takes `friends?` after it
+	  (nil: none).
 	  Stats.clickGain(data, pad?)    Power earned by one click:
 	                                 base x clickMultiplier; the base is the
 	                                 equipped Brainrot's (none: click.power)
@@ -280,7 +287,15 @@ function Stats.setPasses(data: any, owned: { string }): boolean
 	return true
 end
 
-function Stats.clickMultiplier(data: any, pad: number?): BigNum
+local PER_FRIEND = Balance.friends.perFriend
+assert(type(PER_FRIEND) == "number" and PER_FRIEND >= 0 and PER_FRIEND < math.huge, "Balance.friends.perFriend must be a number >= 0")
+
+function Stats.friendsFactorOf(friends: number?): number
+	local count = if type(friends) == "number" and friends == friends then math.clamp(math.floor(friends), 0, 1000) else 0
+	return 1 + PER_FRIEND * count
+end
+
+function Stats.clickMultiplier(data: any, pad: number?, friends: number?): BigNum
 	local rebirths = Stats.rebirthsOf(data)
 	local multiplier = BigNum.mul(Rebirth.default.multiplierOf(rebirths), Pads.default.multiplierFor(pad, rebirths))
 	multiplier = BigNum.mul(multiplier, BigNum.fromNumber(Stats.upgradeValue(data, "globalMultiplier")))
@@ -288,6 +303,7 @@ function Stats.clickMultiplier(data: any, pad: number?): BigNum
 	multiplier = BigNum.mul(multiplier, BigNum.fromNumber(Stats.titleMultiplierOf(data)))
 	multiplier = BigNum.mul(multiplier, BigNum.fromNumber(Stats.trailMultiplierOf(data)))
 	multiplier = BigNum.mul(multiplier, BigNum.fromNumber(Stats.passFactorOf(data, "power")))
+	multiplier = BigNum.mul(multiplier, BigNum.fromNumber(Stats.friendsFactorOf(friends)))
 	return BigNum.mul(multiplier, BigNum.fromNumber(Stats.potionFactorOf(data, "power")))
 end
 
@@ -613,8 +629,8 @@ function Stats.announcementsOn(data: any): boolean
 	return Stats.settingOf(data, "announcements")
 end
 
-function Stats.clickGain(data: any, pad: number?): BigNum
-	return BigNum.mul(Stats.clickBaseOf(data), Stats.clickMultiplier(data, pad))
+function Stats.clickGain(data: any, pad: number?, friends: number?): BigNum
+	return BigNum.mul(Stats.clickBaseOf(data), Stats.clickMultiplier(data, pad, friends))
 end
 
 -- Beyond this the Power has no fractions to keep (BigNum keeps 15 digits).
@@ -627,8 +643,8 @@ end
 
 -- The whole Power `count` clicks give now, starting from `carry` (the
 -- data's by default), and the fraction left for the next gain.
-function Stats.clicksGain(data: any, count: number, pad: number?, carry: number?): (BigNum, number)
-	local gain = BigNum.mul(Stats.clickGain(data, pad), BigNum.fromNumber(count))
+function Stats.clicksGain(data: any, count: number, pad: number?, carry: number?, friends: number?): (BigNum, number)
+	local gain = BigNum.mul(Stats.clickGain(data, pad, friends), BigNum.fromNumber(count))
 	local kept = carry or Stats.powerCarryOf(data)
 	if gain.e >= CARRY_LIMIT then
 		return gain, kept
@@ -641,8 +657,8 @@ end
 
 -- Adds `count` clicks (by hand, automatic or passive) to (a draft of) the
 -- data: the Power gains a whole number and keeps the fraction for later.
-function Stats.addClicks(data: any, count: number, pad: number?)
-	local whole, carry = Stats.clicksGain(data, count, pad)
+function Stats.addClicks(data: any, count: number, pad: number?, friends: number?)
+	local whole, carry = Stats.clicksGain(data, count, pad, nil, friends)
 	Stats.setPower(data, BigNum.add(Stats.powerOf(data), whole))
 	data.stats.powerCarry = carry
 end

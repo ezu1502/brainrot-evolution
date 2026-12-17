@@ -23,6 +23,7 @@ local Net = require(script.Parent.Parent.platform.Net)
 local Replica = require(script.Parent.Parent.platform.Replica)
 local ClickPrediction = require(script.Parent.ClickPrediction)
 local ShownState = require(script.Parent.ShownState)
+local FriendsHere = require(script.Parent.FriendsHere)
 
 -- A predicted gain not confirmed in this time was dropped by the server.
 local PREDICTION_TTL = 1.5
@@ -76,7 +77,7 @@ function PlayerStats.new(clock: () -> number, publish: (shown: ShownState.Shown)
 		if not state or state.status ~= "ready" or not state.data then
 			return nil
 		end
-		local gain, left = Stats.clicksGain(state.data, count, pad, carry)
+		local gain, left = Stats.clicksGain(state.data, count, pad, carry, FriendsHere.count())
 		carry = left
 		prediction.predict(gain)
 		render()

@@ -19,6 +19,7 @@
 	  onHeartbeat    (callback(dt)) -> ()  called every frame
 	  onPlayerLeft   (callback(player)) -> ()
 	  activePad      (player) -> pad number?  where the player stands (optional)
+	  friendsOf      (player) -> number   friends here (Phase 10; optional: none)
 	  log            (message)  reports a player's failure (optional: warn)
 ]]
 
@@ -45,6 +46,7 @@ export type Dependencies = {
 	read onHeartbeat: (callback: (dt: number) -> ()) -> (),
 	read onPlayerLeft: (callback: (player: Player) -> ()) -> (),
 	read activePad: ((player: Player) -> number?)?,
+	read friendsOf: ((player: Player) -> number)?,
 	read log: ((message: string) -> ())?,
 }
 
@@ -121,8 +123,10 @@ function AutoClick.new(dependencies: Dependencies)
 				-- they are simply lost, like hand clicks.
 				guard.run(player, function()
 					local pad = activePad(player)
+					local friendsOf = dependencies.friendsOf
+					local friends = if friendsOf then friendsOf(player) else nil
 					playerData.update(player, function(draft: any)
-						Stats.addClicks(draft, due, pad)
+						Stats.addClicks(draft, due, pad, friends)
 					end, Stats.SECTIONS)
 				end)
 			end
