@@ -38,7 +38,8 @@ Atualizado em 17/12/2026.
   produtos no jogo público (o usuário libera `game-pass:write` e
   `developer-product:write`; não dá para apagar depois), pôr os ids em
   `Products.ids` e responder o questionário de classificação (itens
-  aleatórios pagos). **Próximo:** Phase 10 (rankings, social, polimento).
+  aleatórios pagos). **Ainda não vamos lançar** (usuário, 17/12/2026).
+  **Próximo:** Phase 10 (rankings e social).
 - **Fases 0 a 8 concluídas** (a Phase 8 terminou em 15/12/2026; tag
   `phase-8-completed` no GitHub). Planos, decisões e histórico
   em [PLANO_FASE_7.md](PLANO_FASE_7.md) e [PLANO_FASE_8.md](PLANO_FASE_8.md);
@@ -47,7 +48,8 @@ Atualizado em 17/12/2026.
   painel Settings (Music, SFX, Low Detail, avisos e códigos).
 - **Retoques visuais (usuário, 15/12/2026):** ficam para uma **fase própria de
   visual**; o usuário vai passar os detalhes. Junta-se a ela a lista de
-  polimento abaixo. Já anotado para ela: trocar o "R$" dos preços em Robux
+  polimento abaixo. **Decisão (17/12/2026):** essa fase é a **Phase 11
+  (polimento)**, separada da Phase 10. Já anotado para ela: trocar o "R$" dos preços em Robux
   pelo ícone do Robux (16/12/2026); o cartão do ovo pago e o painel SHOP
   mais bonitos (17/12/2026).
 - **Pedidos para depois:**
@@ -308,6 +310,8 @@ ainda encobrir um pouco).
   aleatórias** (pets, títulos, trails, poções e os Upgrades Pet Slots, Pet Luck
   e Title Luck); **8 retenção** (recompensas por tempo, AFK, missões, códigos);
   **9 monetização**; **10 rankings, social e polimento**; e uma **fase final de
-  números**. Fora do plano: roleta, eventos, mundos extras. Super Rebirth a
+  números**. **Decisão (17/12/2026):** o polimento sai da Phase 10: **10
+  rankings e social**, **11 polimento** (visual incluído), depois a fase de
+  números. Fora do plano: roleta, eventos, mundos extras. Super Rebirth a
   decidir. O documento de catálogos começa na Phase 6, só com o que cada fase
   precisa; os modelos 3D dos Brainrots ficam para uma fase posterior.

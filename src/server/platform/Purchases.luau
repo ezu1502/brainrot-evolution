@@ -13,9 +13,11 @@
 	      with error: then nothing is given, Roblox is told to retry),
 	      after = function(player)? (messages, once given and saved) }
 	  purchases.processReceipt(info) -> Enum.ProductPurchaseDecision
-	  purchases.grantKey(player, key, receiptId) -> Enum.ProductPurchaseDecision
+	  purchases.grantKey(player, key, receiptId, spent?) -> Enum.ProductPurchaseDecision
 	      the same, from a product key (processReceipt's own path; the test
-	      tool TestBuy uses it to simulate a purchase)
+	      tool TestBuy uses it to simulate a purchase, with nothing spent).
+	      `spent`: the Robux paid (the receipt's CurrencySpent), added to
+	      the Robux Spent ranking with the receipt (Phase 10)
 	  purchases.productKey(id) -> key?
 
 	Dependencies are injected so tests can run it without Roblox services:
@@ -25,6 +27,10 @@
 	  now         () -> number          unix seconds
 	  log         (message)
 ]]
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Stats = require(ReplicatedStorage.Shared.rules.Stats)
 
 export type Handler = {
 	sections: { string },
@@ -88,7 +94,7 @@ function Purchases.new(dependencies: Dependencies)
 		end
 	end
 
-	function purchases.grantKey(player: Player, key: string, receiptId: string): Enum.ProductPurchaseDecision
+	function purchases.grantKey(player: Player, key: string, receiptId: string, spent: number?): Enum.ProductPurchaseDecision
 		local NOT_YET = Enum.ProductPurchaseDecision.NotProcessedYet
 		local handler = handlers[key]
 		if handler == nil then
@@ -107,6 +113,9 @@ function Purchases.new(dependencies: Dependencies)
 				assert(draft.purchases.receipts[receipt] == nil, "already given")
 				handler.give(player, draft)
 				draft.purchases.receipts[receipt] = dependencies.now()
+				if spent then
+					Stats.addRobuxSpent(draft, spent)
+				end
 				prune(draft.purchases.receipts)
 			end, sections)
 			if not ok or not given then
@@ -133,7 +142,8 @@ function Purchases.new(dependencies: Dependencies)
 			-- sends it again later.
 			return Enum.ProductPurchaseDecision.NotProcessedYet
 		end
-		return purchases.grantKey(player, key, tostring(info.PurchaseId))
+		local spent = if type(info.CurrencySpent) == "number" then info.CurrencySpent else nil
+		return purchases.grantKey(player, key, tostring(info.PurchaseId), spent)
 	end
 
 	return table.freeze(purchases)

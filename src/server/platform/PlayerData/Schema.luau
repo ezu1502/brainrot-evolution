@@ -6,12 +6,15 @@
 	turns data of that version into the next one. Never edit a migration that
 	has already run against real players.
 
-	Version 17 (phase 9):
+	Version 18 (phase 10):
 	  meta.createdAt     Unix time the profile was created
 	  meta.sessionCount  sessions opened so far
 	  stats.power        the player's Power, a BigNum in its serialized text
 	                     form ("0e0" for zero), always whole (version 11). The
 	                     Level is derived from it and never stored.
+	  stats.bestPower    the highest Power ever reached, BigNum text (version
+	                     18): only grows (a Rebirth does not lower it); the
+	                     Power ranking.
 	  stats.powerCarry   the fraction of the click gains not added yet, in
 	                     [0, 1): it joins the next gain (version 11).
 	  stats.rebirths     Rebirths done so far, a whole number (version 3).
@@ -57,7 +60,9 @@
 	                     sends again is never given twice; credits = { [key]
 	                     = count } (optional, Phase 9 step 3): products bought
 	                     but not used yet (a Revive bought after leaving the
-	                     "You Died!" screen waits for the next death).
+	                     "You Died!" screen waits for the next death);
+	                     robuxSpent (version 18): the Robux spent in the
+	                     game, a whole number (the Robux Spent ranking).
 
 	The top level holds SECTIONS under text keys (tables like meta and stats;
 	a plain value counts as a section too). An update declares which sections
@@ -72,7 +77,7 @@ local BigNum = require(ReplicatedStorage.Shared.core.BigNum)
 
 local Schema = {}
 
-Schema.VERSION = 17
+Schema.VERSION = 18
 
 local ZERO_TEXT = BigNum.serialize(BigNum.ZERO)
 
@@ -201,6 +206,15 @@ Schema.migrations = {
 		data.purchases = { receipts = {} }
 		return data
 	end,
+	-- 17 -> 18: the rankings (Phase 10). The best Power starts at the Power
+	-- now (the past is not known); nothing spent counted yet.
+	[17] = function(data: any): any
+		assert(type(data.stats) == "table" and data.stats.bestPower == nil, "version 17 data already has bestPower")
+		assert(type(data.purchases) == "table" and data.purchases.robuxSpent == nil, "version 17 data already has robuxSpent")
+		data.stats.bestPower = data.stats.power
+		data.purchases.robuxSpent = 0
+		return data
+	end,
 } :: { [number]: (data: any) -> any }
 
 -- Only for a player confirmed to have no save.
@@ -212,6 +226,7 @@ function Schema.default(now: number): any
 		},
 		stats = {
 			power = ZERO_TEXT,
+			bestPower = ZERO_TEXT,
 			powerCarry = 0,
 			rebirths = 0,
 			trophies = ZERO_TEXT,
@@ -227,7 +242,7 @@ function Schema.default(now: number): any
 		rewards = { login = { next = 1, last = -1 }, timers = {} },
 		quests = { day = -1, week = -1, daily = {}, weekly = {}, dailyClaimed = {}, weeklyClaimed = {}, history = {} },
 		codes = { redeemed = {} },
-		purchases = { receipts = {} },
+		purchases = { receipts = {}, robuxSpent = 0 },
 	}
 end
 
@@ -294,6 +309,9 @@ local function validateStats(stats: any): string?
 	-- deserialize accepts only canonical, non-negative BigNum text.
 	if BigNum.deserialize(stats.power) == nil then
 		return "stats.power is invalid"
+	end
+	if BigNum.deserialize(stats.bestPower) == nil then
+		return "stats.bestPower is invalid"
 	end
 	local carry = stats.powerCarry
 	if type(carry) ~= "number" or carry ~= carry or carry < 0 or carry >= 1 then
@@ -469,6 +487,9 @@ local function validatePurchases(purchases: any): string?
 		if type(id) ~= "string" or not isCount(at) then
 			return "purchases is invalid"
 		end
+	end
+	if not isCount(purchases.robuxSpent) then
+		return "purchases.robuxSpent is invalid"
 	end
 	-- The Game Passes with an effect on the numbers, copied by the server
 	-- from Roblox (Phase 9): key -> true.

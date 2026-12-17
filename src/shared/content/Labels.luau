@@ -289,6 +289,11 @@ return table.freeze({
 		thanks = "%s - thank you!",
 		use = "USE (%d)", -- a purchase credit kept for later
 	}),
+	-- Rankings (Phase 10): the Tab list's columns (leaderstats).
+	ranking = table.freeze({
+		tabPower = "Power",
+		tabRebirths = "Rebirths",
+	}),
 	-- The SHOP (Phase 9, decided 2026-12-16): no titles over its parts.
 	shop = table.freeze({
 		title = "SHOP",

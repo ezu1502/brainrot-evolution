@@ -10,6 +10,10 @@
 
 	  Stats.powerOf(data)            the Power, as a BigNum
 	  Stats.setPower(data, power)    stores a Power into (a draft of) the data
+	                                 (and raises the best Power if beaten)
+	  Stats.bestPowerOf(data)        the highest Power ever reached (Phase 10)
+	  Stats.robuxSpentOf(data) / Stats.addRobuxSpent(data, robux)   the Robux
+	                                 spent in the game (Phase 10)
 	  Stats.rebirthsOf(data)         Rebirths done so far
 	  Stats.setRebirths(data, count) stores the Rebirth count
 	  Stats.clickMultiplier(data, pad?)  everything a click is multiplied by:
@@ -178,6 +182,33 @@ end
 
 function Stats.setPower(data: any, power: BigNum)
 	data.stats.power = BigNum.serialize(power)
+	-- The best Power only grows; data without one (older shapes in tests)
+	-- is left alone.
+	local best = BigNum.deserialize(data.stats.bestPower)
+	if best and BigNum.gt(power, best) then
+		data.stats.bestPower = data.stats.power
+	end
+end
+
+-- The highest Power ever reached (the Power ranking); never below the Power.
+function Stats.bestPowerOf(data: any): BigNum
+	local best = BigNum.deserialize(data.stats.bestPower)
+	local power = Stats.powerOf(data)
+	return if best and BigNum.gte(best, power) then best else power
+end
+
+function Stats.robuxSpentOf(data: any): number
+	local purchases = data.purchases
+	local spent = if type(purchases) == "table" then purchases.robuxSpent else nil
+	return if type(spent) == "number" and spent >= 0 then spent else 0
+end
+
+-- Adds Robux spent (a whole number > 0; anything else is ignored).
+function Stats.addRobuxSpent(data: any, robux: number)
+	if type(robux) ~= "number" or robux <= 0 or robux % 1 ~= 0 or robux == math.huge then
+		return
+	end
+	data.purchases.robuxSpent = Stats.robuxSpentOf(data) + robux
 end
 
 function Stats.rebirthsOf(data: any): number

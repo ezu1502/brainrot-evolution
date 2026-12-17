@@ -326,5 +326,9 @@ return table.freeze({
 		-- { kind, seconds, left } the receiving player got a potion (Phase 8):
 		-- `seconds` added, `left` now in total.
 		"PotionGranted",
+		-- { boards = { { id, entries = { { u = userId, n = name, s = score } } } } }
+		-- the tops of the ranking boards (Phase 10): every few minutes and on
+		-- joining.
+		"Rankings",
 	}),
 })

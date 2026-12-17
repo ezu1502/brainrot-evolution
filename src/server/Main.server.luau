@@ -29,6 +29,8 @@ local Rewarding = require(script.Parent.features.Rewarding)
 local Questing = require(script.Parent.features.Questing)
 local Settings = require(script.Parent.features.Settings)
 local Shopping = require(script.Parent.features.Shopping)
+local Ranking = require(script.Parent.features.Ranking)
+local Labels = require(ReplicatedStorage.Shared.content.Labels)
 local Purchases = require(script.Parent.platform.Purchases)
 local Products = require(ReplicatedStorage.Shared.config.Products)
 local MarketplaceService = game:GetService("MarketplaceService")
@@ -535,6 +537,17 @@ MarketplaceService.PromptGamePassPurchaseFinished:Connect(function(player: Playe
 	local key = Entitlements.passKey(passId)
 	if purchased and key then
 		Entitlements.grant(player, key)
+		-- The Robux Spent ranking (Phase 10): the pass's price on Roblox (the
+		-- table's if Roblox does not answer). Only passes bought in the game.
+		task.spawn(function()
+			local ok, info = pcall(MarketplaceService.GetProductInfoAsync, MarketplaceService, passId, Enum.InfoType.GamePass)
+			local price = if ok and type(info) == "table" and type(info.PriceInRobux) == "number"
+				then info.PriceInRobux
+				else ((Products.passes :: any)[key] :: any).price
+			PlayerDataService.update(player, function(draft: any)
+				Stats.addRobuxSpent(draft, price)
+			end, Stats.PURCHASE_SECTIONS)
+		end)
 	end
 end)
 local productIds = (Products.ids :: any)[game.GameId]
@@ -637,6 +650,109 @@ testBuy = function(player: Player, key: string): boolean
 	end
 	return false
 end
+
+-- Rankings (Phase 10): the scores in OrderedDataStores (one per board), the
+-- Tab stats (leaderstats: Power and Rebirths) and the tops sent to everyone.
+-- A store that cannot be reached (no API access in Studio, a Roblox outage)
+-- is skipped with a warning; the game goes on.
+local DataStoreService = game:GetService("DataStoreService")
+local orderedStores: { [string]: OrderedDataStore } = {}
+local function orderedStore(name: string): OrderedDataStore
+	local store = orderedStores[name]
+	if store == nil then
+		store = DataStoreService:GetOrderedDataStore(name)
+		orderedStores[name] = store
+	end
+	return store :: OrderedDataStore
+end
+local names: { [number]: string } = {}
+local function nameOf(userId: number): string
+	local known = names[userId]
+	if known then
+		return known
+	end
+	local here = Players:GetPlayerByUserId(userId)
+	if here then
+		names[userId] = here.Name
+		return here.Name
+	end
+	local ok, name = pcall(Players.GetNameFromUserIdAsync, Players, userId)
+	if ok and type(name) == "string" then
+		names[userId] = name
+		return name
+	end
+	return "?"
+end
+local function setStats(player: Player, power: string, rebirths: number)
+	local folder = player:FindFirstChild("leaderstats")
+	if folder == nil then
+		local made = Instance.new("Folder")
+		made.Name = "leaderstats"
+		local powerValue = Instance.new("StringValue")
+		powerValue.Name = Labels.ranking.tabPower
+		powerValue.Parent = made
+		local rebirthsValue = Instance.new("IntValue")
+		rebirthsValue.Name = Labels.ranking.tabRebirths
+		rebirthsValue.Parent = made
+		made.Parent = player
+		folder = made
+	end
+	local powerValue = (folder :: Instance):FindFirstChild(Labels.ranking.tabPower)
+	local rebirthsValue = (folder :: Instance):FindFirstChild(Labels.ranking.tabRebirths)
+	if powerValue and powerValue:IsA("StringValue") and powerValue.Value ~= power then
+		powerValue.Value = power
+	end
+	if rebirthsValue and rebirthsValue:IsA("IntValue") and rebirthsValue.Value ~= rebirths then
+		rebirthsValue.Value = rebirths
+	end
+end
+local ranking = Ranking.new({
+	net = Net,
+	playerData = PlayerDataService,
+	players = function()
+		return Players:GetPlayers()
+	end,
+	stores = {
+		write = function(store: string, key: string, score: number)
+			task.spawn(function()
+				local ok, problem = pcall(function()
+					orderedStore(store):SetAsync(key, score)
+				end)
+				if not ok then
+					warn(`[Ranking] {store} not written: {problem}`)
+				end
+			end)
+		end,
+		readTop = function(store: string, count: number, done: (entries: { Ranking.Entry }?) -> ())
+			task.spawn(function()
+				local ok, page = pcall(function()
+					return orderedStore(store):GetSortedAsync(false, count):GetCurrentPage()
+				end)
+				if not ok or type(page) ~= "table" then
+					warn(`[Ranking] {store} not read: {page}`)
+					done(nil)
+					return
+				end
+				local entries: { Ranking.Entry } = {}
+				for _, row in page do
+					local userId = tonumber(row.key)
+					if userId and type(row.value) == "number" then
+						table.insert(entries, { u = userId, n = nameOf(userId), s = row.value })
+					end
+				end
+				done(entries)
+			end)
+		end,
+	},
+	now = function(): number
+		return os.time()
+	end,
+	setStats = setStats,
+	onHeartbeat = onHeartbeat,
+	onPlayerLeft = onPlayerLeft,
+	onPlayerJoined = onPlayer,
+})
+ranking.init()
 
 Net.onInbound(function(player: Player, name: string)
 	if name ~= "RequestSync" then

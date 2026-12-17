@@ -19,10 +19,30 @@ return function(t)
 	end
 
 	t.test("every older version has a migration to the next", function()
-		expect.equal(Schema.VERSION, 17)
+		expect.equal(Schema.VERSION, 18)
 		for from = 1, Schema.VERSION - 1 do
 			expect.equal(type(Schema.migrations[from]), "function")
 		end
+	end)
+
+	t.test("17 -> 18: the best Power starts at the Power, no Robux spent (Phase 10)", function()
+		local data = migrateFrom(1, v1Data())
+		expect.equal(Schema.validate(data), nil)
+		expect.equal(data.stats.bestPower, data.stats.power)
+		expect.equal(data.purchases.robuxSpent, 0)
+		-- A version 17 profile with Power keeps it as its best.
+		local old = Schema.default(1)
+		old.stats.bestPower = nil
+		old.purchases.robuxSpent = nil
+		old.stats.power = "4.5e12"
+		local migrated = Schema.migrations[17](old)
+		expect.equal(migrated.stats.bestPower, "4.5e12")
+		expect.equal(Schema.validate(migrated), nil)
+		migrated.purchases.robuxSpent = -1
+		expect.truthy(Schema.validate(migrated) ~= nil)
+		migrated.purchases.robuxSpent = 3
+		migrated.stats.bestPower = "nope"
+		expect.truthy(Schema.validate(migrated) ~= nil)
 	end)
 
 	t.test("a new profile is valid and starts with zero Power at the start Level", function()

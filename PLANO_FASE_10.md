@@ -1,0 +1,81 @@
+# Phase 10 — rankings e social
+
+Plano de 17/12/2026, aprovado pelo usuário. Ler antes:
+[CONTINUIDADE.md](CONTINUIDADE.md), a
+[especificação](brainrot_evolution_scope.txt) (seções 14 e 19, e a nota
+"leaderboards pra incentivar competição") e o [catálogo](CATALOGO.md).
+
+Cada etapa só começa com autorização. O servidor é a fonte da verdade; os
+números ficam em `Balance`, fáceis de mudar. O polimento ficou para a Phase 11
+(decisão de 17/12/2026).
+
+## 1. Decidido (17/12/2026)
+
+### Rankings
+- **Painéis no mapa (3, com rolagem, Top 50):** Power, Rebirths e Robux
+  Spent. Relidos a cada ~2 min; a sua posição aparece embaixo, mesmo fora do
+  Top 50.
+- **Lista de jogadores do Roblox (Tab):** aba Here só com Power e Rebirths
+  (`leaderstats`). Abas Friends e Global: Rebirths (o usuário registra e
+  ativa a loja no Creator Hub quando o jogo for lançado).
+- **Sem Stage e sem Troféus** (Troféus é moeda: o saldo cai ao gastar).
+- **Power no ranking = o maior Power já alcançado** (o Rebirth zera o
+  atual): um campo novo nos dados, que só cresce; para quem já joga, começa no
+  Power atual.
+- **Robux Spent:** um campo novo nos dados. Compras avulsas somam o
+  `CurrencySpent` do recibo, gravado junto com o recibo; Game Passes somam o
+  preço do passe, só quando comprados dentro do jogo; o `TestBuy` não soma.
+- Rankings permanentes em **OrderedDataStore** (chave `UserId`), gravados pelo
+  servidor a cada ~60 s se mudaram e ao sair. O Power (BigNum) é gravado como
+  um inteiro codificado que ordena certo.
+- **Só "todos os tempos" por enquanto**, mas o período faz parte do nome da
+  loja (`Power_all`; um semanal seria `Power_w2026-51`), para um ranking
+  semanal depois ser só configuração.
+
+### Social
+- **Bônus de amigos (seção 19):** M = 1 + 0,2 × amigos no mesmo servidor,
+  multiplicando o Power; só da sessão (não salvo); selo "Friends x1.4" no HUD.
+- **Totem de feedback (seção 19):** caixa de texto (mínimo de conteúdo,
+  limite de tamanho), guardada pelo servidor num DataStore com o UserId e a
+  data; recompensa fixa (uma poção), uma vez por dia. O usuário lê os textos
+  depois. A avaliação da qualidade fica para uma fase própria.
+- **Grupo oficial:** ainda não existe; a recompensa do grupo fica para perto
+  do lançamento.
+- **Oferta ao sair (seção 20):** fica de fora, talvez num update. O jogo só
+  detecta a abertura do menu do Roblox (`GuiService.MenuOpened`); não mostra
+  nada por cima dele nem segura a saída.
+
+### Etapa 0 aprovada (17/12/2026)
+- Canvas: quadros 28 (Leaderboards) e 29 (Feedback) e a nota n16.
+
+### Etapa 1 pronta (17/12/2026): o servidor dos rankings
+- **Dados v18:** `stats.bestPower` (o maior Power já alcançado; `setPower`
+  só o sobe) e `purchases.robuxSpent`. Na migração, o melhor Power começa no
+  Power atual e os Robux gastos em 0.
+- **Robux Spent:** produtos somam o `CurrencySpent` do recibo dentro da mesma
+  gravação do recibo (nunca duas vezes); passes somam o preço consultado no
+  Roblox (`GetProductInfoAsync`; se falhar, o preço da tabela) quando a compra
+  termina dentro do jogo. `TestBuy` não soma.
+- **Lojas:** `Rank_<id>_all` (um semanal seria `Rank_<id>_w<semana>`); chave =
+  UserId; só pontuações acima de 0; o Power é gravado codificado (expoente e 9
+  dígitos), `Rankings.decodePower` volta ao número.
+- **Ritmo:** pontuações lidas a cada 1 s, gravadas a cada 60 s só se mudaram
+  e ao sair; o Top 50 de cada painel lido a cada 120 s e enviado a todos
+  (`Rankings`), e a quem entra. Uma loja inacessível só gera um aviso.
+- **Tab:** `leaderstats` com Power (texto curto) e Rebirths.
+- **Decisão técnica (17/12/2026):** o OrderedDataStore não informa a posição
+  de quem está fora da lista lida; a faixa "YOU" mostra a posição no Top 50
+  ou "50+", sempre com o seu valor (etapa 2).
+
+## 2. Etapas
+
+| Etapa | Entrega | O usuário confere |
+|---|---|---|
+| 0 | Canvas: quadros 28 (painéis de ranking) e 29 (totem de feedback); o resto em texto (nota n16) | o desenho |
+| 1 | Servidor dos rankings: campos novos, `leaderstats`, codificação do Power, gravação e leitura com limite de ritmo, testes | testes e Tab |
+| 2 | Os 3 painéis no mapa (gerador) e o cliente | jogar |
+| 3 | Bônus de amigos (com `TestFriends`) | jogar |
+| 4 | Totem de feedback | jogar |
+| 5 | Catálogo e fechamento | revisar |
+
+Testes reais do OrderedDataStore precisam do acesso à API ligado no Dev Test.

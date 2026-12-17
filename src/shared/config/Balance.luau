@@ -193,6 +193,19 @@
 	              (the saved time is at most this late)
 	PROVISIONAL numbers.
 
+	rankings      (Phase 10, decided 2026-12-17) the rankings kept in
+	              OrderedDataStores, one per board:
+	  boards      in order: id (in the store's name: never change it) and
+	              score, what is ranked: bestPower (the highest Power ever
+	              reached), rebirths or robuxSpent
+	  period      "all" (all time) or "week" (from Monday, UTC): part of the
+	              store's name, so a weekly board starts fresh each week
+	  writeEvery  seconds between the server's writes of a player's scores
+	              (only those that changed; also when the player leaves)
+	  readEvery   seconds between reads of each board's top
+	  top         how many places each board shows (at most 100)
+	PROVISIONAL numbers.
+
 	shop          (Phase 9, decided 2026-12-16) the SHOP's Trophy part:
 	  potions     one row per potion sold, in order: kind (a potion of
 	              `potions`), seconds (added, like a potion earned) and
@@ -646,6 +659,17 @@ return table.freeze({
 			table.freeze({ id = "trophy", factor = 2 }),
 			table.freeze({ id = "luck", factor = 2 }),
 		}),
+	}),
+	rankings = table.freeze({
+		boards = table.freeze({
+			table.freeze({ id = "power", score = "bestPower" }),
+			table.freeze({ id = "rebirths", score = "rebirths" }),
+			table.freeze({ id = "robux", score = "robuxSpent" }),
+		}),
+		period = "all",
+		writeEvery = 60,
+		readEvery = 120,
+		top = 50,
 	}),
 	shop = table.freeze({
 		potions = table.freeze({

@@ -89,6 +89,23 @@ return function(t)
 		expect.equal(Schema.validate(env.data), nil)
 	end)
 
+	t.test("the Robux spent count with the receipt, once; a test purchase counts none (Phase 10)", function()
+		local env = setup()
+		local paid = receipt("r1")
+		paid.CurrencySpent = 49
+		expect.equal(env.purchases.processReceipt(paid), GRANTED)
+		expect.equal(Stats.robuxSpentOf(env.saved), 49)
+		expect.equal(env.purchases.processReceipt(paid), GRANTED) -- sent again
+		expect.equal(Stats.robuxSpentOf(env.data), 49)
+		expect.equal(env.purchases.grantKey(PLAYER :: any, "trophies", "test-1"), GRANTED)
+		expect.equal(Stats.robuxSpentOf(env.data), 49)
+		local odd = receipt("r2")
+		odd.CurrencySpent = -5
+		expect.equal(env.purchases.processReceipt(odd), GRANTED)
+		expect.equal(Stats.robuxSpentOf(env.data), 49)
+		expect.equal(Schema.validate(env.data), nil)
+	end)
+
 	t.test("not confirmed while it cannot be saved; given once when Roblox retries", function()
 		local env = setup()
 		env.canSave = false
@@ -260,7 +277,8 @@ return function(t)
 	t.test("version 16 data migrates to version 17: no purchases yet", function()
 		local v16 = Schema.default(1)
 		v16.purchases = nil
-		local data = Schema.migrations[16](v16)
+		v16.stats.bestPower = nil -- version 18 (Phase 10)
+		local data = Schema.migrations[17](Schema.migrations[16](v16))
 		expect.equal(Schema.validate(data), nil)
 		expect.equal(next(data.purchases.receipts), nil)
 		local wrong = Schema.default(1)
