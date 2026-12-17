@@ -195,7 +195,22 @@ return table.freeze({
 	-- banners.
 	journey = table.freeze({
 		gateColor = hex("E0472E"),
-		gateTransparency = 0.35,
+		gateTransparency = 0.45,
+		-- Phase 11: the closed exit glows and has an outline, to read at once.
+		gateMaterial = Enum.Material.Neon,
+		gateOutline = hex("FFE9A8"),
+		gateOutlineThickness = 0.15,
+		gateGlowRange = 12,
+		gateGlowBrightness = 1.5,
+		-- The floating "STAGE N / Recommended Power" over each room's door
+		-- (studs; seen from up to doorTextMaxDistance).
+		doorTextSize = Vector2.new(16, 5.5),
+		-- From the hidden sign (over the door) down to the middle of the
+		-- doorway (user, 2026-12-17: centred, not at the top).
+		doorTextOffset = Vector3.new(0, -11, 0),
+		doorTextMaxDistance = 140,
+		doorStageColor = hex("FFC21C"),
+		doorPowerColor = hex("FFFFFF"),
 		padTextHeight = 7, -- above the pad's zone centre (about 11 studs up)
 		padTextSize = Vector2.new(7, 2.4),
 		padReward = hex("FFC21C"),

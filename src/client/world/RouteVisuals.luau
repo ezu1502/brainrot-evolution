@@ -8,7 +8,11 @@
 	    the run: only this player meets it, so players in different runs never
 	    block each other;
 	  * over each Return Pad, what it would pay: "+26" in gold once its Stage
-	    is cleared in the run, a lock otherwise (provisional icon).
+	    is cleared in the run, a lock otherwise (provisional icon);
+	  * over each room's door (its "StageSign" part, hidden on the map since
+	    Phase 11), floating text "STAGE N" and "Recommended Power: Y" that
+	    always faces the camera and shows only from near (decided 2026-12-17:
+	    the big physical signs got in front of the camera).
 
 	Rooms are found by the "StageRoom" tag as they stream in and out; the map
 	itself is never changed.
@@ -61,10 +65,59 @@ local function barrier(anchor: BasePart): BasePart
 	part.CanQuery = false
 	part.CanTouch = false
 	part.CastShadow = false
-	part.Material = Enum.Material.ForceField
+	part.Material = LOOK.gateMaterial
 	part.Color = LOOK.gateColor
+	-- Phase 11: an outline and a glow, so the closed exit reads at once.
+	local outline = Instance.new("SelectionBox")
+	outline.Name = "Outline"
+	outline.Adornee = part
+	outline.Color3 = LOOK.gateOutline
+	outline.LineThickness = LOOK.gateOutlineThickness
+	outline.SurfaceTransparency = 1
+	outline.Parent = part
+	local glow = Instance.new("PointLight")
+	glow.Color = LOOK.gateColor
+	glow.Range = LOOK.gateGlowRange
+	glow.Brightness = LOOK.gateGlowBrightness
+	glow.Parent = part
 	part.Parent = container()
 	return part
+end
+
+-- The floating "STAGE N / Recommended Power: Y" over a room's door.
+local function doorText(sign: BasePart, stage: number): BillboardGui
+	local gui = Instance.new("BillboardGui")
+	gui.Name = `StageDoor_{stage}`
+	gui.Adornee = sign
+	gui.Size = UDim2.fromScale(LOOK.doorTextSize.X, LOOK.doorTextSize.Y)
+	gui.StudsOffsetWorldSpace = LOOK.doorTextOffset
+	gui.LightInfluence = 0
+	gui.MaxDistance = LOOK.doorTextMaxDistance
+	gui.Parent = container()
+	local list = Instance.new("UIListLayout")
+	list.FillDirection = Enum.FillDirection.Vertical
+	list.HorizontalAlignment = Enum.HorizontalAlignment.Center
+	list.VerticalAlignment = Enum.VerticalAlignment.Center
+	list.Parent = gui
+	local function line(name: string, text: string, height: number, color: Color3): TextLabel
+		local label = Instance.new("TextLabel")
+		label.Name = name
+		label.Size = UDim2.fromScale(1, height)
+		label.BackgroundTransparency = 1
+		label.Font = Theme.font
+		label.TextScaled = true
+		label.TextColor3 = color
+		label.Text = text
+		local stroke = Instance.new("UIStroke")
+		stroke.Color = Theme.colors.ink
+		stroke.Thickness = 3
+		stroke.Parent = label
+		label.Parent = gui
+		return label
+	end
+	line("Stage", string.format(TEXT.doorStage, stage), 0.6, LOOK.doorStageColor)
+	line("Power", string.format(TEXT.doorPower, NumberFormat.short(Stages.default.recommendedPower(stage))), 0.4, LOOK.doorPowerColor)
+	return gui
 end
 
 local function padLabel(zone: BasePart): (BillboardGui, TextLabel)
@@ -123,6 +176,10 @@ local function decorate(room: Instance): Decoration?
 		local part = barrier(anchor)
 		gate = part
 		table.insert(made, part)
+	end
+	local sign = room:FindFirstChild("StageSign", true)
+	if sign and sign:IsA("BasePart") then
+		table.insert(made, doorText(sign, stage))
 	end
 	local pads: { Pad } = {}
 	for _, pad in room:GetDescendants() do

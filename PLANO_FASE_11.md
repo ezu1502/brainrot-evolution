@@ -143,6 +143,36 @@ Hoje cada um é um emoji.
 Prioridade, se quiser desenhar aos poucos: HUD principal → poções → SHOP →
 Upgrades → missões.
 
+## 5. Histórico
+
+### Etapa 0 aprovada (17/12/2026)
+- Este documento; `captures/` no `.gitignore`.
+
+### Etapa 1 (17/12/2026): bugs e provisórios à vista
+- **Decisão do usuário:** as mudanças do mapa vão num **script de polimento
+  versionado**, `tools/mapbuild/polish.luau`, que ajusta o mapa do Dev Test
+  sem apagar nada e pode rodar de novo; o usuário salva (Ctrl+S). O gerador
+  antigo (`blockout.luau`) fica como histórico: o Dev Test tem mudanças feitas
+  à mão que ele não conhece.
+- **Z-fighting:** a varredura achou 335 pares de faces no mesmo plano (quase
+  todos repetidos nos 30 Stages: molduras e paredes de entrada; também o
+  portal contra o Stage 1, os Training Pads, pedestais, caminhos e a base do
+  celular). O script aumenta 0,04 stud a peça menor de cada par (310 peças).
+  Os 159 pares que sobram não são visíveis (faces de baixo apoiadas no chão,
+  pontas dentro das paredes; o par das duas bases de ovos é falso alarme da
+  varredura, por estarem giradas).
+- **Ovos pagos:** **decisão do usuário: base própria premium.** `PremiumCarton`
+  dourada e roxa com "PREMIUM", na mesma linha da base verde, com os
+  expositores 4 e 5 em cima; o Pet Fuser fica livre.
+- **Placas "STAGE N":** **decisão do usuário: texto flutuando na porta.** As
+  placas físicas ficam escondidas (a peça vira só o ponto de referência) e o
+  cliente desenha sobre cada porta "STAGE N" e "Recommended Power: Y", sempre
+  de frente para a câmera, só de perto, no meio da porta (pedido do usuário)
+  (`RouteVisuals`, `Theme.journey`,
+  `Labels.journey`).
+- **Barreira da saída:** Neon com contorno claro e brilho vermelho, para ler
+  de longe (`Theme.journey.gate*`).
+
 ## 4. Etapas
 
 | Etapa | Entrega | O usuário confere |

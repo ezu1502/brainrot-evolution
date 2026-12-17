@@ -65,6 +65,9 @@ return table.freeze({
 		padReward = "+%s",
 		padLocked = "🔒",
 		locked = "🔒",
+		-- Floating over each room's door (Phase 11).
+		doorStage = "STAGE %d",
+		doorPower = "Recommended Power: %s",
 		bossBar = "BOSS",
 		bossDefeated = "BOSS DEFEATED!",
 		bossReward = "+%s Trophies now",
