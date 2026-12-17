@@ -9,6 +9,10 @@ Gravidades: **crítico** (perde dados ou dinheiro, ou deixa trapacear fácil),
 **importante** (pode dar errado em uso normal ou quebra uma regra do Roblox),
 **pequeno** (raro, cosmético ou só de manutenção).
 
+**Concluída em 17/12/2026** (734 de 734). Corrigidos: I1, I2, I3 (opção b),
+P1 a P4, D1 e D2. Adiados: I4 (Server Authority, perto do lançamento), P5
+(APIs novas, Phase 11), P6 (avaliação do feedback, fase própria).
+
 ## 1. O que foi revisado
 
 - **Etapa 0, inventário:** 42 arquivos do servidor (9 mil linhas), 79 do
@@ -166,6 +170,9 @@ Precisa do usuário no Studio:
    o Output por erros.
 2. Um teste com **2 jogadores** (Test > Server & Clients, 2 jogadores): os
    avisos para todos, os rankings e quem entra e sai.
+
+**Feita (17/12/2026):** o usuário passou por todos os fluxos (teste A) e jogou
+com 2 jogadores no Server & Clients (teste B): tudo funcionou, sem erros.
 
 ## 4. Ordem sugerida das correções
 

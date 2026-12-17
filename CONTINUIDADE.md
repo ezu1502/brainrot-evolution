@@ -26,14 +26,13 @@ acompanha o arquivo: se o mapa mudar, é preciso publicar de novo.
 
 Atualizado em 17/12/2026.
 
-- **Phase 10.5 (revisão geral) em andamento** (pedida em 17/12/2026, antes do
+- **Phase 10.5 (revisão geral) concluída em 17/12/2026** (pedida antes do
   polimento): relatório em [REVISAO_FASE_10_5.md](REVISAO_FASE_10_5.md).
   Nada crítico. Corrigidos: proteção por jogador nos laços, novas tentativas
   na checagem dos Game Passes, ovo pago guardado como crédito onde a regra
   proíbe, missões gravadas antes de fechar os dados, Robux de passe e
-  rankings ao desligar, documentos. **Falta:** jogar de verdade com o
-  usuário (fluxos e teste com 2 jogadores), depois tag e push.
-  **Depois:** preparar e documentar a Phase 11 para a sessão seguinte.
+  rankings ao desligar, documentos. O usuário jogou todos os fluxos e com 2
+  jogadores: tudo certo. **Próximo:** preparar e documentar a Phase 11.
 - **Phase 10 (rankings e social) concluída em 17/12/2026** (727 de 727):
   três painéis de ranking na parede de TVs (maior Power já alcançado,
   Rebirths, Robux Spent; Top 50 com rolagem, sua posição ou "50+"), o Tab com
