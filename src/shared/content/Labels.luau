@@ -289,6 +289,26 @@ return table.freeze({
 		thanks = "%s - thank you!",
 		use = "USE (%d)", -- a purchase credit kept for later
 	}),
+	-- The SHOP (Phase 9, decided 2026-12-16): no titles over its parts.
+	shop = table.freeze({
+		title = "SHOP",
+		-- What each Game Pass does, by key.
+		passes = table.freeze({
+			powerX2 = "x2 Power on every click, forever",
+			trophiesX2 = "x2 Trophies from every reward, forever",
+			opAuto = "The fastest auto-clicker",
+			autoHatch = "Opens eggs one after another",
+			autoRebirth = "Rebirths by itself when it can",
+			petSlot6 = "One more pet equipped",
+			petSlot7 = "One more pet equipped",
+			returnPad2x = "The Return Pad that pays 2x",
+			returnPad10x = "The Return Pad that pays 10x",
+		}),
+		trail = "Exclusive trail - x%s Power",
+		egg = "Exclusive pets - see the odds",
+		-- "x2 Power for 10 min"
+		potion = "x%s %s for %d min",
+	}),
 	-- Potions (Phase 8): their names and what they boost.
 	potions = table.freeze({
 		names = table.freeze({ power = "Power Potion", trophy = "Trophy Potion", luck = "Luck Potion" }),
@@ -317,6 +337,10 @@ return table.freeze({
 			trail04 = "Mysterious Green",
 			trail05 = "Ember",
 			special01 = "Prism",
+			-- Exclusive, sold for Robux in the SHOP (decided 2026-12-16).
+			royalVelvet = "Royal Velvet",
+			goldenComet = "Golden Comet",
+			auroraCrown = "Aurora Crown",
 		}),
 	}),
 	-- Titles (Phase 7).

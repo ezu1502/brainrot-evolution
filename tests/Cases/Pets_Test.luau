@@ -299,6 +299,20 @@ return function(t)
 		expect.falsy(env.feature.setAutoHatch(PLAYER :: any, paidIndex))
 	end)
 
+	t.test("the SHOP opens a paid egg's purchase from anywhere, with the same checks", function()
+		local env = setup(N(0), { paidAllowed = true })
+		env.position = Vector3.new(0, 0, 9999) -- far from every stand
+		local products = rules.eggProducts(paidEgg)
+		env.handlers.BuyPaidEgg(PLAYER, paidIndex, products[1].count)
+		expect.equal(env.prompts[1], products[1].key)
+		expect.falsy(env.feature.buyEgg(PLAYER :: any, 1, 1, true)) -- a Trophy egg
+		expect.falsy(env.feature.buyEgg(PLAYER :: any, paidIndex, 10, true)) -- not sold
+		expect.falsy(env.feature.openEgg(PLAYER :: any, paidIndex, 1)) -- the stand's way needs to be near
+		local restricted = setup(N(0))
+		restricted.handlers.BuyPaidEgg(PLAYER, paidIndex, 1)
+		expect.equal(restricted.prompts, nil) -- PolicyService
+	end)
+
 	t.test("a paid egg purchase gives marked pets with fixed chances; no room: credits", function()
 		local env = setup(N(0), { paidAllowed = true, roll = 0.999999 })
 		env.data.pets.owned = {}

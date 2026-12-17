@@ -13,6 +13,9 @@
 	  rules.forSale(id) -> boolean      false for a special trail
 	  rules.priceOf(id) -> BigNum       raises for a special trail
 	  rules.multiplierOf(id) / rules.titleLuckOf(id) -> number
+	  rules.passOf(id) -> string?       the Game Pass that gives it (Robux)
+	  rules.paidTrails() -> { id }      the trails a Game Pass gives, in
+	                                    Balance order
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -27,6 +30,7 @@ export type Trail = {
 	multiplier: number,
 	titleLuck: number,
 	special: boolean,
+	pass: string?, -- the Game Pass that gives it (nil: not sold for Robux)
 }
 
 export type Rules = {
@@ -37,6 +41,8 @@ export type Rules = {
 	read priceOf: (id: string) -> BigNum.BigNum,
 	read multiplierOf: (id: string) -> number,
 	read titleLuckOf: (id: string) -> number,
+	read passOf: (id: string) -> string?,
+	read paidTrails: () -> { string },
 }
 
 local Trails = {}
@@ -72,6 +78,14 @@ function Trails.validate(config: any): string?
 		if row.special ~= nil and row.special ~= true then
 			return `trail {row.id}: special is true or left out`
 		end
+		if row.pass ~= nil then
+			if not row.special or type(row.pass) ~= "string" or not string.match(row.pass, "^[%w_]+$") then
+				return `trail {row.id}: pass is the key of a Game Pass, on a special trail only`
+			end
+			if row.titleLuck ~= 1 then
+				return `trail {row.id}: a trail sold for Robux must have titleLuck 1 (paid Luck)`
+			end
+		end
 		if row.special then
 			if row.price ~= nil or row.world ~= nil then
 				return `trail {row.id}: a special trail has no world or price (it is not sold)`
@@ -96,6 +110,7 @@ function Trails.new(config: any, stages: Stages.Rules?): Rules
 	local stageRules = stages or Stages.default
 	local byId: { [string]: Trail } = {}
 	local order: { string } = {}
+	local paid: { string } = {}
 	for _, row in config.list do
 		local trail: Trail = {
 			world = row.world,
@@ -103,11 +118,16 @@ function Trails.new(config: any, stages: Stages.Rules?): Rules
 			multiplier = row.multiplier,
 			titleLuck = row.titleLuck,
 			special = row.special == true,
+			pass = row.pass,
 		}
 		byId[row.id] = trail
 		table.insert(order, row.id)
+		if row.pass then
+			table.insert(paid, row.id)
+		end
 	end
 	table.freeze(order)
+	table.freeze(paid)
 
 	local function trailOf(id: string): Trail
 		local trail = byId[id]
@@ -143,6 +163,13 @@ function Trails.new(config: any, stages: Stages.Rules?): Rules
 		end,
 		titleLuckOf = function(id: string): number
 			return trailOf(id).titleLuck
+		end,
+		passOf = function(id: string): string?
+			local trail = byId[id]
+			return if trail then trail.pass else nil
+		end,
+		paidTrails = function(): { string }
+			return paid
 		end,
 	})
 end

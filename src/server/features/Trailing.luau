@@ -10,7 +10,13 @@
 	                          pace.
 	  equip(player, id)       one owned trail; unequip(player) wears none
 
-	A special trail is never sold (it will come from a roulette or Robux).
+	A special trail is never sold for Trophies. One with a Game Pass
+	(Balance.trails pass, Phase 9) is given by the server once Roblox says
+	the player owns the pass (checked every LOOK_EVERY seconds: a purchase,
+	or the data loading after the passes), equipped at once, and told
+	(TrailUnlocked); it stays owned.
+
+	  grantPassTrails(player)  gives the paid trails whose pass is owned
 
 	The worn trail is published on each player every LOOK_EVERY seconds
 	(setTrail: its id, "" for none), so every client can draw everyone's.
@@ -21,6 +27,7 @@
 	  players     () -> { Player }
 	  onHeartbeat (callback(dt))
 	  setTrail    (player, id) -> ()    publishes the worn trail
+	  ownsPass    (player, key) -> boolean   (optional; missing: never)
 	  rules       Trails rules (optional)
 ]]
 
@@ -42,6 +49,7 @@ export type Dependencies = {
 	read players: () -> { Player },
 	read onHeartbeat: (callback: (dt: number) -> ()) -> (),
 	read setTrail: (player: Player, id: string) -> (),
+	read ownsPass: ((player: Player, key: string) -> boolean)?,
 	read rules: Trails.Rules?,
 }
 
@@ -100,6 +108,38 @@ function Trailing.new(dependencies: Dependencies)
 		end, Stats.TRAIL_SECTIONS)
 	end
 
+	function feature.grantPassTrails(player: Player): boolean
+		local ownsPass = dependencies.ownsPass
+		local data = playerData.get(player)
+		if ownsPass == nil or data == nil then
+			return false
+		end
+		local due: { string } = {}
+		for _, id in rules.paidTrails() do
+			local pass = rules.passOf(id)
+			if pass and not Stats.ownsTrail(data, id) and ownsPass(player, pass) then
+				table.insert(due, id)
+			end
+		end
+		if #due == 0 then
+			return false
+		end
+		local done = playerData.update(player, function(draft: any)
+			for _, id in due do
+				if not Stats.ownsTrail(draft, id) then
+					Stats.addTrail(draft, id)
+					Stats.equipTrail(draft, id)
+				end
+			end
+		end, Stats.TRAIL_SECTIONS)
+		if done then
+			for _, id in due do
+				dependencies.net.send("TrailUnlocked", player, { id = id })
+			end
+		end
+		return done
+	end
+
 	-- The id of the trail the player wears ("" for none).
 	function feature.lookOf(data: any): string
 		local equipped = Stats.equippedTrailOf(data)
@@ -121,6 +161,9 @@ function Trailing.new(dependencies: Dependencies)
 			waited += dt
 			if waited >= Trailing.LOOK_EVERY then
 				waited = 0
+				for _, player in dependencies.players() do
+					feature.grantPassTrails(player)
+				end
 				feature.publishLooks()
 			end
 		end)

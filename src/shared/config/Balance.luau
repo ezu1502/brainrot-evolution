@@ -193,6 +193,14 @@
 	              (the saved time is at most this late)
 	PROVISIONAL numbers.
 
+	shop          (Phase 9, decided 2026-12-16) the SHOP's Trophy part:
+	  potions     one row per potion sold, in order: kind (a potion of
+	              `potions`), seconds (added, like a potion earned) and
+	              price: how many times what the Return Pad of the
+	              player's best Stage cleared pays (Stage 1 if none), so it
+	              follows the progress. More kinds of items come later.
+	PROVISIONAL numbers.
+
 	quests        (Phase 8, decided 2026-12-14/15) the QUESTS panel:
 	  daily / weekly  pools: every UTC day (week, from Monday) the same
 	              `dailyCount` (`weeklyCount`) are drawn for everyone. A row:
@@ -242,6 +250,10 @@
 	  titleLuck   multiplies the Title Luck (with the Title Luck Upgrade)
 	  special     true: not sold and hidden until owned (comes from a
 	              roulette or Robux in a later phase); no world or price
+	  pass        (special only) the Game Pass (Shared.config.Products)
+	              that gives it, sold in the SHOP (Phase 9, decided
+	              2026-12-16). Its titleLuck must be 1: Luck bought with
+	              Robux would make the titles paid random items.
 	PROVISIONAL numbers.
 
 	rarities      (Phase 7, decided 2026-12-11) the rarities of pets, titles
@@ -635,6 +647,13 @@ return table.freeze({
 			table.freeze({ id = "luck", factor = 2 }),
 		}),
 	}),
+	shop = table.freeze({
+		potions = table.freeze({
+			table.freeze({ kind = "power", seconds = 600, price = 3 }),
+			table.freeze({ kind = "trophy", seconds = 600, price = 3 }),
+			table.freeze({ kind = "luck", seconds = 600, price = 3 }),
+		}),
+	}),
 	trails = table.freeze({
 		list = table.freeze({
 			table.freeze({ id = "trail01", world = 1, price = 7, multiplier = 1.2, titleLuck = 1.05 }),
@@ -643,6 +662,9 @@ return table.freeze({
 			table.freeze({ id = "trail04", world = 1, price = 28, multiplier = 3, titleLuck = 1.4 }),
 			table.freeze({ id = "trail05", world = 1, price = 35, multiplier = 4.5, titleLuck = 1.6 }),
 			table.freeze({ id = "special01", special = true, multiplier = 5, titleLuck = 2 }),
+			table.freeze({ id = "royalVelvet", special = true, pass = "trailRoyalVelvet", multiplier = 5, titleLuck = 1 }),
+			table.freeze({ id = "goldenComet", special = true, pass = "trailGoldenComet", multiplier = 7, titleLuck = 1 }),
+			table.freeze({ id = "auroraCrown", special = true, pass = "trailAuroraCrown", multiplier = 10, titleLuck = 1 }),
 		}),
 	}),
 	rarities = table.freeze({

@@ -77,6 +77,9 @@ local modules = {
 	-- Settings (Phase 8): the panel, then the feature.
 	{ name = "SettingsPanel", module = require(root:WaitForChild("ui"):WaitForChild("SettingsPanel")) :: any },
 	{ name = "Configuring", module = require(root:WaitForChild("features"):WaitForChild("Configuring")) :: any },
+	-- The SHOP (Phase 9).
+	{ name = "ShopPanel", module = require(root:WaitForChild("ui"):WaitForChild("ShopPanel")) :: any },
+	{ name = "Shopping", module = require(root:WaitForChild("features"):WaitForChild("Shopping")) :: any },
 	-- Cosmetic only: no other module reads the day/night state.
 	{ name = "DayNight", module = require(root:WaitForChild("world"):WaitForChild("DayNight")) :: any },
 }

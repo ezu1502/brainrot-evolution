@@ -18,6 +18,10 @@
 	per pet with its name, EXCLUSIVE for its own pets, the rarity and the
 	exact chance (Secret included), a note that they add up to 100%, and
 	"Open 1 - R$ 49" / "Open 3 - R$ 129"; "USE (n)" when eggs were kept.
+
+	  EggCard.newScreen(index) -> Card   a paid egg's card in the middle of
+	    the screen, over the SHOP (Phase 9), with a close button (it only
+	    hides the card)
 ]]
 
 local Players = game:GetService("Players")
@@ -48,22 +52,52 @@ export type Card = {
 
 local EggCard = {}
 
--- The paid egg's card (board 27).
-local function newPaid(index: number, adornee: BasePart?): Card
+-- The paid egg's card (board 27): over its stand, or in the middle of the
+-- screen (`onScreen`: the SHOP).
+local function newPaid(index: number, adornee: BasePart?, onScreen: boolean?): Card
 	local openListeners: { (number, number) -> () } = {}
 	local useListeners: { (number) -> () } = {}
 	local width = LOOK.paidCardWidth
 
-	local gui = Instance.new("BillboardGui")
-	gui.Name = `EggCard_{index}`
-	if adornee then
-		gui.Adornee = adornee
+	local gui: LayerCollector
+	-- What takes the card's size: the billboard itself, or the frame
+	-- holding the card on the screen.
+	local sized: GuiObject? = nil
+	if onScreen then
+		local screen = Instance.new("ScreenGui")
+		screen.Name = `EggScreen_{index}`
+		screen.DisplayOrder = LOOK.paidScreenOrder
+		screen.IgnoreGuiInset = true
+		screen.ResetOnSpawn = false
+		screen.Enabled = false
+		local holder = Instance.new("Frame")
+		holder.Name = "Holder"
+		holder.Active = true
+		holder.AnchorPoint = Vector2.new(0.5, 0.5)
+		holder.Position = UDim2.fromScale(0.5, 0.5)
+		holder.BackgroundTransparency = 1
+		local scale = Instance.new("UIScale")
+		scale.Scale = LOOK.paidScreenScale
+		scale.Parent = holder
+		holder.Parent = screen
+		Widgets.autoScale(screen, function(s: number)
+			scale.Scale = s * LOOK.paidScreenScale
+		end)
+		gui = screen
+		sized = holder
+	else
+		local billboard = Instance.new("BillboardGui")
+		billboard.Name = `EggCard_{index}`
+		if adornee then
+			billboard.Adornee = adornee
+		end
+		billboard.StudsOffsetWorldSpace = Vector3.new(0, 11, 0)
+		billboard.AlwaysOnTop = true
+		billboard.Active = true
+		billboard.ResetOnSpawn = false
+		billboard.Enabled = false
+		gui = billboard
 	end
-	gui.StudsOffsetWorldSpace = Vector3.new(0, 11, 0)
-	gui.AlwaysOnTop = true
-	gui.Active = true
-	gui.ResetOnSpawn = false
-	gui.Enabled = false
 
 	local frame = Instance.new("Frame")
 	frame.Name = "Card"
@@ -71,7 +105,7 @@ local function newPaid(index: number, adornee: BasePart?): Card
 	frame.BackgroundColor3 = Theme.colors.cream
 	Widgets.corner(frame, UDim.new(0, 16))
 	Widgets.border(frame, 4)
-	frame.Parent = gui
+	frame.Parent = sized or gui
 
 	local headerColor = LOOK.eggHeaders[index] or LOOK.eggHeaders[1]
 	local header = Instance.new("Frame")
@@ -85,6 +119,27 @@ local function newPaid(index: number, adornee: BasePart?): Card
 	title.Position = UDim2.new(0.5, 0, 0.5, -1)
 	title.ZIndex = 2
 	title.Parent = header
+	if onScreen then
+		local close = Instance.new("TextButton")
+		close.Name = "Close"
+		close.AutoButtonColor = false
+		close.AnchorPoint = Vector2.new(0.5, 0.5)
+		close.Position = UDim2.new(1, -4, 0, 4)
+		close.Size = UDim2.fromOffset(34, 34)
+		close.BackgroundColor3 = Theme.colors.tomato
+		close.Font = Theme.font
+		close.Text = "X"
+		close.TextSize = 17
+		close.TextColor3 = Theme.colors.white
+		close.ZIndex = 3
+		Widgets.corner(close, UDim.new(0.5, 0))
+		Widgets.border(close, 3)
+		Widgets.pressable(close)
+		close.Activated:Connect(function()
+			gui.Enabled = false
+		end)
+		close.Parent = header
+	end
 
 	local body = Instance.new("Frame")
 	body.Name = "Body"
@@ -191,7 +246,12 @@ local function newPaid(index: number, adornee: BasePart?): Card
 		made.Parent = buttons
 		useButton, useCaption = made, caption
 		local height = 32 + 14 + #egg.entries * (LOOK.paidRowHeight + 2) + 4 + 26 + 4 + 32
-		gui.Size = UDim2.fromOffset(width, height)
+		local holder = sized
+		if holder then
+			holder.Size = UDim2.fromOffset(width, height)
+		else
+			(gui :: BillboardGui).Size = UDim2.fromOffset(width, height)
+		end
 	end
 
 	local self = {}
@@ -264,6 +324,12 @@ local function newPaid(index: number, adornee: BasePart?): Card
 	local playerGui = localPlayer and localPlayer:FindFirstChildOfClass("PlayerGui")
 	gui.Parent = playerGui or nil
 	return (self :: any) :: Card
+end
+
+function EggCard.newScreen(index: number): Card
+	local egg = Pets.default.eggAt(index)
+	assert(egg and Pets.default.isPaidEgg(egg), "EggCard.newScreen: only a paid egg")
+	return newPaid(index, nil, true)
 end
 
 function EggCard.new(index: number, adornee: BasePart?): Card

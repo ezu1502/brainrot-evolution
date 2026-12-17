@@ -108,6 +108,15 @@ local function oneShortId(...: unknown): boolean
 	return type(id) == "string" and #id >= 1 and #id <= 32
 end
 
+local function eggAndCount(...: unknown): boolean
+	if select("#", ...) ~= 2 then
+		return false
+	end
+	local index, count = ...
+	return type(index) == "number" and index >= 1 and index <= 50 and index % 1 == 0
+		and type(count) == "number" and count >= 1 and count <= 100 and count % 1 == 0
+end
+
 local function oneSwitch(...: unknown): boolean
 	if select("#", ...) ~= 1 then
 		return false
@@ -158,14 +167,12 @@ local toServer: { [string]: Inbound } = {
 	PetSell = { burst = 8, perSecond = 6, validate = onePetUid },
 	PetFuse = { burst = 3, perSecond = 2, validate = oneFusion },
 	-- An egg stand's index and how many to open (the server checks both).
-	OpenEgg = { burst = 4, perSecond = 2, validate = function(...: unknown): boolean
-		if select("#", ...) ~= 2 then
-			return false
-		end
-		local index, count = ...
-		return type(index) == "number" and index >= 1 and index <= 50 and index % 1 == 0
-			and type(count) == "number" and count >= 1 and count <= 100 and count % 1 == 0
-	end },
+	OpenEgg = { burst = 4, perSecond = 2, validate = eggAndCount },
+	-- A paid egg from the SHOP (Phase 9): the same, from anywhere; the server
+	-- opens Roblox's purchase.
+	BuyPaidEgg = { burst = 3, perSecond = 1, validate = eggAndCount },
+	-- A potion of the SHOP, with Trophies (Phase 9): its kind.
+	BuyPotion = { burst = 4, perSecond = 2, validate = oneShortId },
 	-- Auto Hatch at an egg stand's index; 0 turns it off.
 	SetAutoHatch = { burst = 4, perSecond = 2, validate = function(...: unknown): boolean
 		if select("#", ...) ~= 1 then

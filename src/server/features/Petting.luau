@@ -34,6 +34,8 @@
 	chances are fixed (no Pet Luck) and the pets are marked paid (sell for 0).
 	Pets that do not fit become credits of that egg, opened later with
 	useEggCredit (up to the largest purchase at a time) when there is room.
+	The SHOP sells the paid eggs too (BuyPaidEgg): the same checks, but from
+	anywhere (decided 2026-12-16).
 	Auto Hatch never runs on a paid egg.
 
 	The equipped pets' look (rarity and tier) is published on each player
@@ -148,10 +150,14 @@ function Petting.new(dependencies: Dependencies)
 		return allowed ~= nil and allowed(player)
 	end
 
-	-- A paid egg's stand: asks Roblox to open the purchase of `count` eggs.
-	function feature.buyEgg(player: Player, index: number, count: number): boolean
+	-- A paid egg's stand (or the SHOP: `anywhere`): asks Roblox to open the
+	-- purchase of `count` eggs.
+	function feature.buyEgg(player: Player, index: number, count: number, anywhere: boolean?): boolean
 		local egg = if type(index) == "number" then rules.eggAt(index) else nil
-		if egg == nil or not rules.isPaidEgg(egg) or not paidAllowed(player) or not near(player, dependencies.eggAt(index)) then
+		if egg == nil or not rules.isPaidEgg(egg) or not paidAllowed(player) then
+			return false
+		end
+		if not anywhere and not near(player, dependencies.eggAt(index)) then
 			return false
 		end
 		local key: string? = nil
@@ -499,6 +505,9 @@ function Petting.new(dependencies: Dependencies)
 		end)
 		dependencies.net.on("OpenEgg", function(player: Player, index: number, count: number)
 			feature.openEgg(player, index, count)
+		end)
+		dependencies.net.on("BuyPaidEgg", function(player: Player, index: number, count: number)
+			feature.buyEgg(player, index, count, true)
 		end)
 		dependencies.net.on("SetAutoHatch", function(player: Player, index: number)
 			feature.setAutoHatch(player, index)

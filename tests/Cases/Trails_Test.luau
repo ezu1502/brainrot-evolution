@@ -64,6 +64,25 @@ return function(t)
 		expect.truthy(Trails.validate({ list = { { id = "a", world = 1, price = 7, multiplier = 1, titleLuck = 1 }, { id = "a", world = 1, price = 7, multiplier = 1, titleLuck = 1 } } }) ~= nil)
 	end)
 
+	t.test("the exclusive trails: a Game Pass each, Power only (no paid Luck)", function()
+		local Products = require(shared.config.Products)
+		local paid = rules.paidTrails()
+		expect.truthy(#paid > 0)
+		for _, id in paid do
+			local pass = rules.passOf(id)
+			expect.truthy(pass ~= nil and (Products.passes :: any)[pass] ~= nil)
+			expect.equal(rules.titleLuckOf(id), 1)
+			expect.falsy(rules.forSale(id)) -- never for Trophies
+		end
+		expect.equal(rules.passOf(first), nil)
+		local function with(row)
+			return Trails.validate({ list = { row } })
+		end
+		expect.equal(with({ id = "a", special = true, pass = "p", multiplier = 5, titleLuck = 1 }), nil)
+		expect.truthy(with({ id = "a", special = true, pass = "p", multiplier = 5, titleLuck = 1.5 }) ~= nil) -- paid Luck
+		expect.truthy(with({ id = "a", world = 1, price = 7, pass = "p", multiplier = 5, titleLuck = 1 }) ~= nil) -- not special
+	end)
+
 	-- Data ----------------------------------------------------------------------------
 
 	t.test("the worn trail multiplies the click and the Title Luck", function()
@@ -99,6 +118,7 @@ return function(t)
 			sections = {},
 			looks = {},
 			beats = {},
+			passes = {},
 		}
 		Stats.setTrophies(env.data, trophies or BigNum.ZERO)
 		local function copy(value)
@@ -143,6 +163,9 @@ return function(t)
 			end,
 			setTrail = function(player, id)
 				env.looks[player] = id
+			end,
+			ownsPass = function(_player, key)
+				return env.passes[key] == true
 			end,
 		})
 		env.heartbeat = function(dt)
@@ -209,6 +232,30 @@ return function(t)
 		expect.equal(env.looks[PLAYER], first)
 		Stats.equipTrail(env.data, nil)
 		expect.equal(env.feature.lookOf(env.data), "")
+	end)
+
+	t.test("an exclusive trail is given and worn once its Game Pass is owned", function()
+		local env = setup()
+		local id = rules.paidTrails()[1]
+		local pass = rules.passOf(id) :: string
+		env.heartbeat(Trailing.LOOK_EVERY)
+		expect.falsy(Stats.ownsTrail(env.data, id))
+		env.passes[pass] = true
+		env.heartbeat(Trailing.LOOK_EVERY)
+		expect.truthy(Stats.ownsTrail(env.data, id))
+		expect.equal(Stats.equippedTrailOf(env.data), id)
+		expect.equal(env.sections[#env.sections], "trails")
+		expect.equal(env.sent[#env.sent].name, "TrailUnlocked")
+		expect.equal(env.sent[#env.sent].payload.id, id)
+		expect.equal(env.looks[PLAYER], id)
+		-- Given once: another trail worn later stays worn.
+		Stats.addTrail(env.data, first)
+		Stats.equipTrail(env.data, first)
+		local updates = #env.sections
+		env.heartbeat(Trailing.LOOK_EVERY)
+		expect.equal(#env.sections, updates)
+		expect.equal(Stats.equippedTrailOf(env.data), first)
+		expect.equal(Schema.validate(env.data), nil)
 	end)
 
 	t.test("the remotes go to the feature", function()

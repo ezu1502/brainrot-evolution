@@ -284,6 +284,10 @@ return table.freeze({
 		paidCardWidth = 300,
 		paidRowHeight = 22,
 		paidOpen = hex("2FBF71"),
+		-- The paid egg's card opened from the SHOP: over the panels (50),
+		-- and bigger, as it is not over a stand.
+		paidScreenOrder = 60,
+		paidScreenScale = 1.4,
 		hidden = hex("CFC8D6"),
 		revealDuration = 2.5,
 		-- The egg opening (seconds and degrees): it wobbles faster and
@@ -390,6 +394,50 @@ return table.freeze({
 		toastTop = 150, -- the "Luck Potion! ..." notice, from the top
 		toastDuration = 2.5,
 	}),
+	-- The SHOP (Phase 9, canvas board 26; pixels). On top, with no title, the
+	-- Robux part (Game Passes, exclusive trails, paid eggs) in a list that
+	-- scrolls; under it, on a darker band, the Trophy part (potions).
+	shop = table.freeze({
+		header = hex("E0472E"),
+		width = 1040,
+		robuxHeight = 330, -- the Robux list's visible height (it scrolls)
+		cardSize = Vector2.new(182, 150),
+		cardGap = 14,
+		iconSize = 52,
+		buy = hex("2FBF71"),
+		owned = hex("8A8494"),
+		ownedTransparency = 0.3, -- an owned card, faded
+		trophyBand = hex("E9DFC9"), -- behind the Trophy part
+		trophyCard = hex("FFFDF6"),
+		trophyHeight = 100,
+		trophyBuy = hex("FFC21C"),
+		trophyBuyOff = hex("CFC8D6"), -- not enough Trophies
+		-- The Game Passes' icons (PROVISIONAL emoji, like the HUD's) and
+		-- circle colours, by key.
+		icons = table.freeze({
+			powerX2 = "💪",
+			trophiesX2 = "🏆",
+			opAuto = "⚡",
+			autoHatch = "🥚",
+			autoRebirth = "🔁",
+			petSlot6 = "🐾",
+			petSlot7 = "🐾",
+			returnPad2x = "💰",
+			returnPad10x = "💎",
+		}),
+		iconColors = table.freeze({
+			powerX2 = hex("FF8A2A"),
+			trophiesX2 = hex("FFC21C"),
+			opAuto = hex("FFC21C"),
+			autoHatch = hex("2FBF71"),
+			autoRebirth = hex("A64DFF"),
+			petSlot6 = hex("E5338C"),
+			petSlot7 = hex("E5338C"),
+			returnPad2x = hex("16A9E0"),
+			returnPad10x = hex("16A9E0"),
+		}),
+		eggIcon = "🥚",
+	}),
 	-- Trails (pixels unless said; no board: like the other panels).
 	trails = table.freeze({
 		header = hex("FF8A2A"),
@@ -409,6 +457,9 @@ return table.freeze({
 			trail04 = table.freeze({ hex("0B6B3A"), hex("39FF88") }), -- Mysterious Green
 			trail05 = table.freeze({ hex("FF8A2A"), hex("E0472E") }), -- Ember
 			special01 = table.freeze({ hex("FF3D7F"), hex("FFB400") }), -- Prism (rainbow)
+			royalVelvet = table.freeze({ hex("6A0DAD"), hex("E5338C") }), -- Royal Velvet
+			goldenComet = table.freeze({ hex("FFF1A8"), hex("FFB400") }), -- Golden Comet
+			auroraCrown = table.freeze({ hex("39FF88"), hex("A64DFF") }), -- Aurora Crown
 		}),
 		fallback = table.freeze({ hex("FFFFFF"), hex("CFC8D6") }),
 		rainbow = table.freeze({ special01 = true }), -- drawn in many colours

@@ -9,6 +9,8 @@
 	  products  Developer Products (bought again and again), by key.
 	  Each row: price (Robux, PROVISIONAL: the price set on Roblox is what
 	  counts; keep them the same) and name (shown).
+	  shelf     the Game Passes in the SHOP, in order (the exclusive trails
+	            and the paid eggs follow, from Balance)
 	  ids       by universe (game.GameId): the Roblox id of each pass and
 	            product, created on Roblox for that game (the Dev Test and the
 	            public game are separate). 0 or missing: not created yet, not
@@ -28,6 +30,11 @@ return table.freeze({
 		petSlot7 = table.freeze({ price = 249, name = "Pet Slot 7" }),
 		powerX2 = table.freeze({ price = 299, name = "x2 Power" }),
 		trophiesX2 = table.freeze({ price = 249, name = "x2 Trophies" }),
+		-- The exclusive trails (decided 2026-12-16): which trail each gives
+		-- is in Balance.trails (pass).
+		trailRoyalVelvet = table.freeze({ price = 149, name = "Royal Velvet" }),
+		trailGoldenComet = table.freeze({ price = 299, name = "Golden Comet" }),
+		trailAuroraCrown = table.freeze({ price = 499, name = "Aurora Crown" }),
 		-- No x2 Luck pass (decided 2026-12-16): Luck bought with Robux would
 		-- make the Trophy eggs and the titles paid random items. Luck comes
 		-- only from potions earned in the game.
@@ -43,6 +50,17 @@ return table.freeze({
 		royalEgg3 = table.freeze({ price = 129, name = "3 Royal Eggs" }),
 		celestialEgg = table.freeze({ price = 99, name = "Celestial Egg" }),
 		celestialEgg3 = table.freeze({ price = 259, name = "3 Celestial Eggs" }),
+	}),
+	shelf = table.freeze({
+		"powerX2",
+		"trophiesX2",
+		"opAuto",
+		"autoHatch",
+		"autoRebirth",
+		"petSlot6",
+		"petSlot7",
+		"returnPad2x",
+		"returnPad10x",
 	}),
 	ids = table.freeze({
 		-- "Brainrot - Dev Test". Filled when the items are created (step 2).

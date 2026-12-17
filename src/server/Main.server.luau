@@ -28,6 +28,7 @@ local Boosting = require(script.Parent.features.Boosting)
 local Rewarding = require(script.Parent.features.Rewarding)
 local Questing = require(script.Parent.features.Questing)
 local Settings = require(script.Parent.features.Settings)
+local Shopping = require(script.Parent.features.Shopping)
 local Purchases = require(script.Parent.platform.Purchases)
 local Products = require(ReplicatedStorage.Shared.config.Products)
 local MarketplaceService = game:GetService("MarketplaceService")
@@ -257,6 +258,8 @@ local modules: { Bootstrap.Entry } = {
 		}) :: any,
 	},
 	{ name = "Boosting", module = boosting :: any },
+	-- The SHOP's Trophy part (Phase 9): potions bought with Trophies.
+	{ name = "Shopping", module = Shopping.new({ net = Net, playerData = PlayerDataService }) :: any },
 	{ name = "Upgrading", module = Upgrading.new({ net = Net, playerData = PlayerDataService }) :: any },
 	{
 		name = "Walking",
@@ -403,7 +406,8 @@ local titling = Titling.new({
 titling.init()
 
 -- Trails: bought from the TRAILS panel; the worn one shows behind everyone
--- (attribute "Trail", drawn by every client).
+-- (attribute "Trail", drawn by every client). The exclusive ones come with
+-- their Game Pass (Phase 9).
 local trailing = Trailing.new({
 	net = Net,
 	playerData = PlayerDataService,
@@ -416,6 +420,7 @@ local trailing = Trailing.new({
 			player:SetAttribute("Trail", id)
 		end
 	end,
+	ownsPass = Entitlements.has,
 })
 trailing.init()
 

@@ -220,6 +220,24 @@ mudar.
 - **Return Pad 2× / 10×:** pisar num pad pago sem o passe abre a compra do
   passe (no máximo a cada 8 s).
 
+### Etapa 5b pronta (17/12/2026): o painel SHOP
+- **Decisão (16/12/2026):** as trails exclusivas dão **só Power** (Title Luck
+  ×1: sorte comprada com Robux tornaria os títulos itens aleatórios pagos):
+  Royal Velvet ×5 (149), Golden Comet ×7 (299), Aurora Crown ×10 (499).
+  São **Game Passes** (o Roblox impede comprar duas vezes); o servidor dá a
+  trail e a equipa quando o passe aparece (`Balance.trails` `pass`).
+- **Decisão (16/12/2026):** poções por troféus de 10 min, preço = **3×** o que
+  paga o Return Pad do maior Stage (`Balance.shop.potions`, fácil de
+  aumentar); somam tempo como as poções ganhas.
+- Painel SHOP (botão Shop do HUD): em cima, sem título, a lista de Robux que
+  rola (passes na ordem de `Products.shelf`, trails exclusivas, ovos pagos;
+  OWNED esmaecido no que já tem); embaixo, numa faixa mais escura, as
+  poções com preço em troféus.
+- Ovo pago na loja: abre o cartão com todas as chances no meio da tela
+  (regra do Roblox: chances antes de comprar); Open pede `BuyPaidEgg`, o
+  servidor confere o PolicyService (sem exigir estar perto do expositor) e
+  abre a compra. Onde é proibido, os ovos nem aparecem na loja.
+
 ## 2. Etapas (proposta)
 
 | Etapa | Entrega | O usuário confere |
