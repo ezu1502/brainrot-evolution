@@ -20,7 +20,8 @@ para um commit local, autorizado um a um; push só com autorização explícita.
 | 7: coleções aleatórias (pets, títulos, trails) | Concluída em 14/12/2026 (616 de 616). Plano, decisões e histórico em [PLANO_FASE_7.md](PLANO_FASE_7.md); nomes e números em [CATALOGO.md](CATALOGO.md). Também tornou o Power sempre inteiro (dados v11) |
 | 8: retenção (poções, login diário, recompensas por tempo, missões, Settings) | Concluída em 15/12/2026 (663 de 663). Plano, decisões e histórico em [PLANO_FASE_8.md](PLANO_FASE_8.md); números em [CATALOGO.md](CATALOGO.md) |
 | 9: monetização (Game Passes, compras avulsas, ovos pagos, loja) | Concluída em 17/12/2026 (701 de 701). Plano e decisões em [PLANO_FASE_9.md](PLANO_FASE_9.md); preços e itens em [CATALOGO.md](CATALOGO.md). Os produtos de verdade só serão criados no jogo público |
-| 10, 11 e final | 10 rankings e social; 11 polimento (visual incluído); por fim, a fase de números (decisão de 17/12/2026) |
+| 10: rankings e social (painéis de ranking, Tab, Friend Boost, totem de feedback) | Concluída em 17/12/2026 (727 de 727). Plano e decisões em [PLANO_FASE_10.md](PLANO_FASE_10.md); números em [CATALOGO.md](CATALOGO.md) |
+| 11 e final | 11 polimento (visual incluído); por fim, a fase de números (decisão de 17/12/2026) |
 
 Phase 4, etapa por etapa:
 

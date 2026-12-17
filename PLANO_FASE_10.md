@@ -111,6 +111,12 @@ números ficam em `Balance`, fáceis de mudar. O polimento ficou para a Phase 11
 - Ferramenta `TestFeedback` = "reset" (Dev Test; a sessão não é salva) para
   enviar de novo no mesmo dia.
 
+### Etapa 5 e fechamento (17/12/2026)
+- CATALOGO.md (seção "Rankings e social"), README e CONTINUIDADE.
+- Fase concluída com 727 de 727. Fica para o lançamento: registrar a loja
+  `Rank_rebirths_all` no Creator Hub (abas Friends e Global) e o grupo
+  oficial; para um update: a oferta ao sair e a avaliação do feedback.
+
 ## 2. Etapas
 
 | Etapa | Entrega | O usuário confere |

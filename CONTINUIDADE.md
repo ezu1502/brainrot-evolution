@@ -26,6 +26,17 @@ acompanha o arquivo: se o mapa mudar, é preciso publicar de novo.
 
 Atualizado em 17/12/2026.
 
+- **Phase 10 (rankings e social) concluída em 17/12/2026** (727 de 727):
+  três painéis de ranking na parede de TVs (maior Power já alcançado,
+  Rebirths, Robux Spent; Top 50 com rolagem, sua posição ou "50+"), o Tab com
+  Power e Rebirths, o Friend Boost (+0,2 por amigo no servidor) e o totem de
+  feedback (uma mensagem por dia, Luck Potion; ler com
+  `require(game.ServerScriptService.Server.platform.FeedbackInbox).print(7)`).
+  Dados v19. **Antes do lançamento**, além da lista da Phase 9: registrar e
+  ativar no Creator Hub a loja `Rank_rebirths_all` para as abas Friends e
+  Global do Tab; criar o grupo oficial e a recompensa dele. **Para um
+  update:** a oferta ao sair (seção 20) e a avaliação da qualidade do
+  feedback. **Próximo:** Phase 11 (polimento, visual incluído).
 - **Phase 9 (monetização) concluída em 17/12/2026** (701 de 701): Game
   Passes com efeito (×2 Power, ×2 Trophies, slots 6 e 7, Auto Rebirth,
   Return Pads pagos), compras avulsas (Skip Rebirth, Revive, Clear This
@@ -39,7 +50,6 @@ Atualizado em 17/12/2026.
   `developer-product:write`; não dá para apagar depois), pôr os ids em
   `Products.ids` e responder o questionário de classificação (itens
   aleatórios pagos). **Ainda não vamos lançar** (usuário, 17/12/2026).
-  **Próximo:** Phase 10 (rankings e social).
 - **Fases 0 a 8 concluídas** (a Phase 8 terminou em 15/12/2026; tag
   `phase-8-completed` no GitHub). Planos, decisões e histórico
   em [PLANO_FASE_7.md](PLANO_FASE_7.md) e [PLANO_FASE_8.md](PLANO_FASE_8.md);
@@ -62,12 +72,13 @@ Atualizado em 17/12/2026.
     sequência do login com Robux (Phase 9); o Roblox desconectar quem fica
     20 minutos parado (especificação, seção 16).
 - **GitHub:** tudo até o fechamento da Phase 8 e a tag `phase-8-completed`
-  foram enviados em 15/12. Os commits da Phase 9 estão só locais até o
-  usuário autorizar o push.
-- Suíte: **701 de 701** em 17/12.
+  foram enviados em 15/12; a Phase 9 e a tag `phase-9-completed` em 17/12.
+  Os commits da Phase 10 estão só locais até o usuário autorizar o push.
+- Suíte: **727 de 727** em 17/12.
 - Ferramentas de teste (só na Dev Test, nada é salvo): `TestPower`,
   `TestRebirths`, `TestHighestStage`, `TestTrophies`, `TestUpgrade`,
-  `TestPotion` ("luck=300"), `TestReward` ("every60=3590",
+  `TestPotion` ("luck=300"), `TestBuy`, `TestPaid`, `TestFriends` (3),
+  `TestFeedback` ("reset"), `TestReward` ("every60=3590",
   "login=yesterday", "login=missed") e `TestQuest` ("enemies=50"). Rodar com a
   Command Bar no lado do **servidor**.
 - **Mapa:** mudar o mapa é pelo gerador (`tools/mapbuild`, Rojo temporário na

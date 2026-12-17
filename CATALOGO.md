@@ -1,6 +1,6 @@
 # Catálogo de conteúdo
 
-Listas concretas do jogo (Brainrots, pets, títulos, trails, retenção e loja),
+Listas concretas do jogo (Brainrots, pets, títulos, trails, retenção, loja, rankings e social),
 como pede a seção 29 da [especificação](brainrot_evolution_scope.txt): aqui
 ficam os itens, nomes e números de cada um; as regras ficam na especificação.
 Começado em 11/12/2026 (Phase 6), com só o que cada fase precisa.
@@ -429,3 +429,45 @@ Uma compra que não pode ser usada na hora vira um **crédito guardado**
 "×3 Return Pad" = 3 vezes o que paga o Return Pad do maior Stage concluído
 (Stage 1 se nenhum). Somam tempo como as poções ganhas. Itens novos por
 troféus são linhas novas em `Balance.shop`.
+
+## Rankings e social (Phase 10)
+
+Decidido em 17/12/2026. Números **provisórios**.
+
+| O quê | Onde |
+|---|---|
+| Painéis, ritmo, Top N | `src/shared/config/Balance.luau` (`rankings`) |
+| Friend Boost | `src/shared/config/Balance.luau` (`friends`) |
+| Totem de feedback | `src/shared/config/Balance.luau` (`feedback`) |
+| Textos | `src/shared/content/Labels.luau` (`ranking`, `friends`, `feedback`) |
+| Visual | `src/client/ui/Theme.luau` (`ranking`, `feedback`) |
+
+### Painéis de ranking (parede de TVs, da esquerda para a direita)
+
+| Index | id (no nome da loja: nunca mudar) | Título | O que conta |
+|---|---|---|---|
+| 1 | `power` | TOP POWER | o **maior Power já alcançado** (o Rebirth não diminui) |
+| 2 | `rebirths` | TOP REBIRTHS | Rebirths |
+| 3 | `robux` | TOP ROBUX SPENT | Robux gastos no jogo (recibos; passes comprados no jogo; o `TestBuy` não conta) |
+
+- Lojas `Rank_<id>_all` (todos os tempos). Um ranking semanal é uma linha com
+  `period = "week"` (loja `Rank_<id>_w<semana>`, nova a cada segunda, UTC).
+- Top **50**, lido a cada **2 min**; pontuações gravadas a cada **60 s** se
+  mudaram e ao sair. A faixa YOU mostra a posição no Top 50 ou "50+".
+- Tab do Roblox: **Power** e **Rebirths**. Abas Friends e Global: **Rebirths**
+  (registrar no Creator Hub no lançamento).
+
+### Friend Boost
+
+| Amigos no servidor | 0 | 1 | 2 | 5 | 20 |
+|---|---|---|---|---|---|
+| Power | ×1 | ×1,2 | ×1,4 | ×2 | ×5 |
+
++0,2 por amigo (somado, sem limite), em todo ganho de Power. Pílula "x1.4
+Friend Boost" no HUD.
+
+### Totem de feedback
+
+- 20 a 500 caracteres, pelo menos 4 palavras, **uma mensagem por dia** (UTC).
+- Recompensa: **Luck Potion de 10 min**. A avaliação da qualidade (prêmio
+  maior para o que for útil) fica para depois.
