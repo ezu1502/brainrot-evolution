@@ -470,6 +470,19 @@ local function validatePurchases(purchases: any): string?
 			return "purchases is invalid"
 		end
 	end
+	-- The Game Passes with an effect on the numbers, copied by the server
+	-- from Roblox (Phase 9): key -> true.
+	local passes = purchases.passes
+	if passes ~= nil then
+		if type(passes) ~= "table" then
+			return "purchases is invalid"
+		end
+		for key, owned in passes do
+			if type(key) ~= "string" or owned ~= true then
+				return "purchases is invalid"
+			end
+		end
+	end
 	local credits = purchases.credits
 	if credits ~= nil then
 		if type(credits) ~= "table" then

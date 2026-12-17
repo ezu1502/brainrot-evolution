@@ -109,8 +109,8 @@ return function(t)
 		return copy
 	end
 
-	local function setup(status)
-		local env = { status = status or "ready", data = Schema.default(1000), handlers = {}, updates = 0 }
+	local function setup(status, owns)
+		local env = { status = status or "ready", data = Schema.default(1000), handlers = {}, updates = 0, sent = {}, owns = owns }
 		env.playerData = {
 			get = function(_player)
 				return if env.status == "ready" then env.data else nil
@@ -131,8 +131,25 @@ return function(t)
 			on = function(name, handler)
 				env.handlers[name] = handler
 			end,
+			send = function(name, _player, payload)
+				table.insert(env.sent, { name = name, payload = payload })
+			end,
 		}
-		env.feature = RebirthFeature.new({ net = env.net, playerData = env.playerData })
+		env.feature = RebirthFeature.new({
+			net = env.net,
+			playerData = env.playerData,
+			entitlements = {
+				has = function(_player, name)
+					return env.owns == true and name == "autoRebirth"
+				end,
+			},
+			onHeartbeat = function(callback)
+				env.beat = callback
+			end,
+			onPlayerLeft = function(callback)
+				env.left = callback
+			end,
+		})
 		env.feature.init()
 		return env
 	end
@@ -140,6 +157,24 @@ return function(t)
 	local function setPower(env, power)
 		Stats.setPower(env.data, power)
 	end
+
+	t.test("Auto Rebirth (pass): on for owners, rebirths by itself, off when the pass goes", function()
+		local stranger = setup()
+		expect.falsy(stranger.feature.setAuto(PLAYER, true))
+		expect.equal(stranger.sent[1].payload.owned, false)
+		local env = setup("ready", true)
+		expect.truthy(env.feature.setAuto(PLAYER, true))
+		setPower(env, N(439))
+		env.beat(Balance.passes.autoRebirthEvery)
+		expect.equal(Stats.rebirthsOf(env.data), 1)
+		env.owns = false
+		env.beat(Balance.passes.autoRebirthEvery)
+		expect.falsy(env.feature.autoOf(PLAYER))
+		env.owns = true
+		env.feature.setAuto(PLAYER, true)
+		env.left(PLAYER)
+		expect.falsy(env.feature.autoOf(PLAYER))
+	end)
 
 	t.test("below the requirement nothing happens", function()
 		local env = setup()

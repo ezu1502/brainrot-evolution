@@ -72,7 +72,7 @@ return function(t)
 		local names = {}
 		for name, definition in Contract.toServer do
 			table.insert(names, name)
-			if name == "SetAutoClick" or name == "CollectBubble" or name == "Strike" or name == "DeathChoice" or name == "Teleport" or name == "BuyUpgrade" or name == "PetEquip" or name == "PetUnequip" or name == "PetSell" or name == "PetFuse" or name == "OpenEgg" or name == "SetAutoHatch" or name == "SetAutoRoll" or name == "TitleEquip" or name == "BuyTrail" or name == "TrailEquip" or name == "ClaimPlaytime" or name == "ClaimQuest" or name == "SetSetting" or name == "RedeemCode" or name == "UseCredit" then
+			if name == "SetAutoClick" or name == "CollectBubble" or name == "Strike" or name == "DeathChoice" or name == "Teleport" or name == "BuyUpgrade" or name == "PetEquip" or name == "PetUnequip" or name == "PetSell" or name == "PetFuse" or name == "OpenEgg" or name == "SetAutoHatch" or name == "SetAutoRoll" or name == "TitleEquip" or name == "BuyTrail" or name == "TrailEquip" or name == "ClaimPlaytime" or name == "ClaimQuest" or name == "SetSetting" or name == "RedeemCode" or name == "UseCredit" or name == "SetAutoRebirth" then
 				continue -- checked below
 			end
 			expect.truthy(definition.validate())
@@ -80,7 +80,7 @@ return function(t)
 			expect.falsy(definition.validate({ status = "ready" }))
 		end
 		table.sort(names)
-		expect.equal(table.concat(names, ","), "BuyTrail,BuyUpgrade,ClaimLogin,ClaimPlaytime,ClaimQuest,Click,CollectBubble,DeathChoice,OpenEgg,PetEquip,PetEquipBest,PetFuse,PetSell,PetUnequip,Rebirth,RedeemCode,RequestSync,RetryLoad,RollTitle,SetAutoClick,SetAutoHatch,SetAutoRoll,SetSetting,Strike,Teleport,TitleEquip,TitleUnequip,TrailEquip,TrailUnequip,UseCredit")
+		expect.equal(table.concat(names, ","), "BuyTrail,BuyUpgrade,ClaimLogin,ClaimPlaytime,ClaimQuest,Click,CollectBubble,DeathChoice,OpenEgg,PetEquip,PetEquipBest,PetFuse,PetSell,PetUnequip,Rebirth,RedeemCode,RequestSync,RetryLoad,RollTitle,SetAutoClick,SetAutoHatch,SetAutoRebirth,SetAutoRoll,SetSetting,Strike,Teleport,TitleEquip,TitleUnequip,TrailEquip,TrailUnequip,UseCredit")
 	end)
 
 	t.test("DeathChoice takes exactly one known choice", function()

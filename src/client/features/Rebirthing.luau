@@ -28,6 +28,9 @@ local WAIT_LIMIT = 3
 
 local Rebirthing = {}
 
+-- Auto Rebirth on, as the server last said (off on every join).
+local autoOn = false
+
 local latest: ShownState.Shown? = nil
 local waitingFrom: number? = nil -- the Rebirth count when the request left
 local waitToken = 0
@@ -88,6 +91,31 @@ function Rebirthing.start()
 			Store.buy("skipRebirth")
 		end)
 	end
+	-- Auto Rebirth (Game Pass, Phase 9): bought here, then ON / OFF. The
+	-- server runs it and answers AutoRebirthState.
+	local auto = RebirthPanel.button("autoRebirth")
+	if auto then
+		auto.Activated:Connect(function()
+			if Store.owns("autoRebirth") then
+				Net.send("SetAutoRebirth", not autoOn)
+			else
+				Store.buy("autoRebirth")
+			end
+		end)
+	end
+	RebirthPanel.setAuto(Store.owns("autoRebirth"), autoOn)
+	Store.onChange(function()
+		if not Store.owns("autoRebirth") and autoOn then
+			Net.send("SetAutoRebirth", false)
+		end
+		RebirthPanel.setAuto(Store.owns("autoRebirth"), autoOn)
+	end)
+	Net.on("AutoRebirthState", function(payload: any)
+		if type(payload) == "table" then
+			autoOn = payload.on == true
+			RebirthPanel.setAuto(Store.owns("autoRebirth"), autoOn)
+		end
+	end)
 	local button = Hud.button("rebirth")
 	assert(button, "the HUD has no Rebirth button")
 	button.Activated:Connect(function()

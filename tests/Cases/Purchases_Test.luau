@@ -9,6 +9,7 @@ return function(t)
 	local Schema = require(server.platform.PlayerData.Schema)
 	local BigNum = require(shared.core.BigNum)
 	local Products = require(shared.config.Products)
+	local Balance = require(shared.config.Balance)
 	local Stats = require(shared.rules.Stats)
 	local expect = t.expect
 
@@ -209,6 +210,26 @@ return function(t)
 		Store.buy("opAuto") -- no ids in the Dev Test: a notice
 		expect.equal(notices[1], Labels.store.notYet)
 		Store.setOwned({})
+	end)
+
+	t.test("passes with an effect: x2 Power, x2 Trophies, pet slots (Phase 9)", function()
+		local data = Schema.default(1)
+		local click = Stats.clickGain(data)
+		local bonus = Stats.trophyBonusOf(data)
+		local slots = Stats.petSlotsOf(data)
+		expect.truthy(Stats.setPasses(data, { "powerX2", "trophiesX2", "petSlot6", "petSlot7", "opAuto" }))
+		expect.falsy(Stats.ownsPass(data, "opAuto")) -- no effect on the numbers: not copied
+		expect.equal(Schema.validate(data), nil)
+		local effects = Balance.passes.effects
+		expect.truthy(BigNum.eq(Stats.clickGain(data), BigNum.mul(click, BigNum.fromNumber(effects.powerX2.power))))
+		expect.equal(Stats.trophyBonusOf(data), bonus * effects.trophiesX2.trophies)
+		expect.equal(Stats.petSlotsOf(data), slots + effects.petSlot6.petSlots + effects.petSlot7.petSlots)
+		expect.falsy(Stats.setPasses(data, { "powerX2", "trophiesX2", "petSlot6", "petSlot7" })) -- the same
+		expect.truthy(Stats.setPasses(data, {}))
+		expect.equal(data.purchases.passes, nil)
+		expect.truthy(BigNum.eq(Stats.clickGain(data), click))
+		data.purchases.passes = { powerX2 = false }
+		expect.equal(Schema.validate(data), "purchases is invalid")
 	end)
 
 	t.test("purchase credits: added, used one at a time, saved", function()

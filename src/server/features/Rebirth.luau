@@ -9,10 +9,17 @@
 	also refused while the player is on a run through the Stages (decided
 	2026-12-08).
 
+	Auto Rebirth (Game Pass "autoRebirth", Phase 9): SetAutoRebirth(true)
+	turns it on for an owner; the server then rebirths by itself every
+	autoRebirthEvery seconds whenever it can. Off on every join and when the
+	pass is gone; AutoRebirthState tells the client { on, owned }.
+
 	Dependencies are injected so tests can run it without Roblox services:
-	  net         { on(name, handler) }
+	  net         { on(name, handler), send(name, player, payload)? }
 	  playerData  { get(player) -> data?, update(player, mutator) -> boolean }
 	  blocked     (player) -> boolean   true while on a run (optional)
+	  entitlements { has(player, name) }   (optional, Auto Rebirth)
+	  onHeartbeat (callback(dt)) / onPlayerLeft (callback(player))   (optional)
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -20,16 +27,21 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local BigNum = require(ReplicatedStorage.Shared.core.BigNum)
 local Stats = require(ReplicatedStorage.Shared.rules.Stats)
 local RebirthRules = require(ReplicatedStorage.Shared.rules.Rebirth)
+local Balance = require(ReplicatedStorage.Shared.config.Balance)
 
 export type Dependencies = {
 	read net: {
 		read on: (name: string, handler: (player: Player, ...any) -> ()) -> (),
+		read send: ((name: string, player: Player, payload: unknown) -> ())?,
 	},
 	read playerData: {
 		read get: (player: Player) -> any,
 		read update: (player: Player, mutator: (draft: any) -> (), sections: { string }?) -> boolean,
 	},
 	read blocked: ((player: Player) -> boolean)?,
+	read entitlements: { read has: (player: Player, entitlement: string) -> boolean }?,
+	read onHeartbeat: ((callback: (dt: number) -> ()) -> ())?,
+	read onPlayerLeft: ((callback: (player: Player) -> ()) -> ())?,
 }
 
 local Rebirth = {}
@@ -65,10 +77,70 @@ function Rebirth.new(dependencies: Dependencies)
 		return playerData.update(player, apply, Stats.SECTIONS)
 	end
 
+	-- Auto Rebirth: who has it on.
+	local auto: { [Player]: boolean } = {}
+
+	local function owns(player: Player): boolean
+		local entitlements = dependencies.entitlements
+		return entitlements ~= nil and entitlements.has(player, "autoRebirth")
+	end
+
+	local function sendAuto(player: Player)
+		local send = dependencies.net.send
+		if send then
+			send("AutoRebirthState", player, { on = auto[player] == true, owned = owns(player) })
+		end
+	end
+
+	function feature.setAuto(player: Player, on: boolean): boolean
+		if on and not owns(player) then
+			sendAuto(player)
+			return false
+		end
+		auto[player] = if on then true else nil
+		sendAuto(player)
+		return true
+	end
+
+	function feature.autoOf(player: Player): boolean
+		return auto[player] == true
+	end
+
+	function feature.autoTick()
+		for player in auto do
+			if not owns(player) then
+				auto[player] = nil
+				sendAuto(player)
+			else
+				feature.rebirth(player)
+			end
+		end
+	end
+
 	function feature.init()
 		dependencies.net.on("Rebirth", function(player: Player)
 			feature.rebirth(player)
 		end)
+		dependencies.net.on("SetAutoRebirth", function(player: Player, on: boolean)
+			feature.setAuto(player, on)
+		end)
+		local onHeartbeat = dependencies.onHeartbeat
+		if onHeartbeat then
+			local waited = 0
+			onHeartbeat(function(dt: number)
+				waited += dt
+				if waited >= Balance.passes.autoRebirthEvery then
+					waited = 0
+					feature.autoTick()
+				end
+			end)
+		end
+		local onPlayerLeft = dependencies.onPlayerLeft
+		if onPlayerLeft then
+			onPlayerLeft(function(player: Player)
+				auto[player] = nil
+			end)
+		end
 	end
 
 	return table.freeze(feature)

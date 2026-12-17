@@ -174,6 +174,9 @@ local toServer: { [string]: Inbound } = {
 		local index = ...
 		return type(index) == "number" and index >= 0 and index <= 50 and index % 1 == 0
 	end },
+	-- Auto Rebirth on (true) or off (false) (Game Pass, Phase 9); the server
+	-- answers AutoRebirthState.
+	SetAutoRebirth = { burst = 4, perSecond = 2, validate = oneSwitch },
 	-- Titles (Phase 7). One roll per press: the server takes the price.
 	RollTitle = { burst = 4, perSecond = 3, validate = noArguments },
 	-- Auto Roll on (true) or off (false); the server answers AutoRollState.
@@ -307,6 +310,8 @@ return table.freeze({
 		"BuyPrompt",
 		-- { key } a Robux purchase of the receiving player was given (Phase 9).
 		"Purchased",
+		-- { on, owned } Auto Rebirth (Game Pass, Phase 9).
+		"AutoRebirthState",
 		-- { owned = { key } } the Game Passes the receiving player has now
 		-- (Phase 9): on joining, when one is bought, and when a tester turns
 		-- TestPaid on or off.

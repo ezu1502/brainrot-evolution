@@ -208,7 +208,14 @@ local modules: { Bootstrap.Entry } = {
 	{ name = "Click", module = Click.new({ net = Net, playerData = PlayerDataService, activePad = activePad }) :: any },
 	{
 		name = "Rebirth",
-		module = Rebirth.new({ net = Net, playerData = PlayerDataService, blocked = fighting.inJourney }) :: any,
+		module = Rebirth.new({
+			net = Net,
+			playerData = PlayerDataService,
+			blocked = fighting.inJourney,
+			entitlements = Entitlements,
+			onHeartbeat = onHeartbeat,
+			onPlayerLeft = onPlayerLeft,
+		}) :: any,
 	},
 	{
 		name = "Bubbles",
@@ -471,6 +478,36 @@ local function sendPasses(player: Player)
 	Net.send("Passes", player, { owned = Entitlements.owned(player) })
 end
 Entitlements.onChange(sendPasses)
+-- The passes with an effect on the numbers are copied into the data
+-- (purchases.passes), so the shared rules and the client's prediction see
+-- them. Checked every second: it covers the data loading after the passes,
+-- a purchase, and the test experience's TestPaid.
+local passesWaited = 0
+onHeartbeat(function(dt: number)
+	passesWaited += dt
+	if passesWaited < 1 then
+		return
+	end
+	passesWaited = 0
+	for _, player in Players:GetPlayers() do
+		local data = PlayerDataService.get(player)
+		if data == nil then
+			continue
+		end
+		local owned = {}
+		for key in Balance.passes.effects :: { [string]: any } do
+			if Entitlements.has(player, key) then
+				table.insert(owned, key)
+			end
+		end
+		local probe = { purchases = { passes = data.purchases.passes } }
+		if Stats.setPasses(probe, owned) then
+			PlayerDataService.update(player, function(draft: any)
+				Stats.setPasses(draft, owned)
+			end, Stats.PURCHASE_SECTIONS)
+		end
+	end
+end)
 local function watchTestPaid(player: Player)
 	player:GetAttributeChangedSignal("TestPaid"):Connect(function()
 		sendPasses(player)

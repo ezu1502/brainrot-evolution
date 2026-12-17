@@ -73,6 +73,12 @@
 	Potions (Phase 8; the `potions` section: { [kind] = seconds left }):
 	  Stats.potionSecondsOf(data, kind)  time left (0: not active)
 	  Stats.potionFactorOf(data, kind)   its factor while active, else 1
+	  Stats.ownsPass(data, key)          a Game Pass with an effect (Phase 9),
+	                                     as the server copied it
+	  Stats.passFactorOf(data, effect)   "power" / "trophies": the owned
+	                                     passes' factors together, else 1
+	  Stats.setPasses(data, list)        (server) the passes owned now;
+	                                     returns whether anything changed
 	  Stats.addPotion(data, kind, seconds)  adds time (never stacks the effect)
 	  Stats.trophyBonusOf(data)        what rewards' Trophies are multiplied
 	                                   by: Trophy Bonus x a Trophy potion
@@ -185,6 +191,64 @@ function Stats.setRebirths(data: any, rebirths: number)
 	data.stats.rebirths = rebirths
 end
 
+local PASS_EFFECTS: { [string]: { [string]: number } } = Balance.passes.effects :: any
+
+function Stats.ownsPass(data: any, key: string): boolean
+	local purchases = data.purchases
+	local passes = if type(purchases) == "table" then purchases.passes else nil
+	return type(passes) == "table" and passes[key] == true
+end
+
+function Stats.passFactorOf(data: any, effect: string): number
+	local factor = 1
+	for key, effects in PASS_EFFECTS do
+		local value = effects[effect]
+		if value and Stats.ownsPass(data, key) then
+			factor *= value
+		end
+	end
+	return factor
+end
+
+-- The pet slots the passes add.
+local function passSlots(data: any): number
+	local slots = 0
+	for key, effects in PASS_EFFECTS do
+		local value = effects.petSlots
+		if value and Stats.ownsPass(data, key) then
+			slots += value
+		end
+	end
+	return slots
+end
+
+-- Only passes with an effect are kept; returns whether anything changed.
+function Stats.setPasses(data: any, owned: { string }): boolean
+	local wanted: { [string]: boolean } = {}
+	for _, key in owned do
+		if PASS_EFFECTS[key] then
+			wanted[key] = true
+		end
+	end
+	local current = data.purchases.passes or {}
+	local same = true
+	for key in wanted do
+		if current[key] ~= true then
+			same = false
+		end
+	end
+	for key in current do
+		if wanted[key] ~= true then
+			same = false
+		end
+	end
+	if same then
+		return false
+	end
+	data.purchases.passes = if next(wanted) == nil then nil else wanted
+	return true
+end
+
 function Stats.clickMultiplier(data: any, pad: number?): BigNum
 	local rebirths = Stats.rebirthsOf(data)
 	local multiplier = BigNum.mul(Rebirth.default.multiplierOf(rebirths), Pads.default.multiplierFor(pad, rebirths))
@@ -192,6 +256,7 @@ function Stats.clickMultiplier(data: any, pad: number?): BigNum
 	multiplier = BigNum.mul(multiplier, BigNum.fromNumber(Stats.petsMultiplierOf(data)))
 	multiplier = BigNum.mul(multiplier, BigNum.fromNumber(Stats.titleMultiplierOf(data)))
 	multiplier = BigNum.mul(multiplier, BigNum.fromNumber(Stats.trailMultiplierOf(data)))
+	multiplier = BigNum.mul(multiplier, BigNum.fromNumber(Stats.passFactorOf(data, "power")))
 	return BigNum.mul(multiplier, BigNum.fromNumber(Stats.potionFactorOf(data, "power")))
 end
 
@@ -256,9 +321,9 @@ end
 -- Slots"), 1 without it. Whole, whatever the rounding of the steps.
 function Stats.petSlotsOf(data: any): number
 	if not Upgrades.default.has("petSlots") then
-		return 1
+		return 1 + passSlots(data)
 	end
-	return math.floor(Stats.upgradeValue(data, "petSlots") + 1e-6)
+	return math.floor(Stats.upgradeValue(data, "petSlots") + 1e-6) + passSlots(data)
 end
 
 function Stats.petLuckOf(data: any): number
@@ -439,7 +504,7 @@ function Stats.giveReward(data: any, reward: Rewards.Reward): BigNum
 end
 
 function Stats.trophyBonusOf(data: any): number
-	return Stats.upgradeValue(data, "trophyBonus") * Stats.potionFactorOf(data, "trophy")
+	return Stats.upgradeValue(data, "trophyBonus") * Stats.potionFactorOf(data, "trophy") * Stats.passFactorOf(data, "trophies")
 end
 
 -- Trails ----------------------------------------------------------------------

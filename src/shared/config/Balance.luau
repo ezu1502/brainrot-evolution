@@ -169,6 +169,17 @@
 	  titles added later get the next number wherever they sit.
 	PROVISIONAL numbers; names from the user (2026-12-14), 37 titles.
 
+	passes        (Phase 9, decided 2026-12-16) what each Game Pass with an
+	              effect on the numbers does, by its key in config/Products
+	              (the server copies the passes owned into the data):
+	                power     multiplies the click (like a Power Potion
+	                          that never ends; with one active, both count)
+	                trophies  multiplies the Trophies rewards pay (with
+	                          Trophy Bonus and the Trophy Potion)
+	                petSlots  pet slots added to the Upgrade's
+	  autoRebirthEvery  seconds between the server's Auto Rebirth checks
+	PROVISIONAL numbers.
+
 	potions       (Phase 8, decided 2026-12-14) short boosts the game gives
 	              (rewards, daily login, quests): used at once, never kept;
 	              the same potion again adds its time, never its effect.
@@ -606,6 +617,15 @@ return table.freeze({
 				}),
 			}),
 		}),
+	}),
+	passes = table.freeze({
+		effects = table.freeze({
+			powerX2 = table.freeze({ power = 2 }),
+			trophiesX2 = table.freeze({ trophies = 2 }),
+			petSlot6 = table.freeze({ petSlots = 1 }),
+			petSlot7 = table.freeze({ petSlots = 1 }),
+		}),
+		autoRebirthEvery = 1,
 	}),
 	potions = table.freeze({
 		tickEvery = 5,

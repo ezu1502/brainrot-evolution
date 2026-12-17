@@ -772,6 +772,10 @@ return function(t)
 		env.feature.strike(PLAYER, "light")
 		move(env, PAID_PAD)
 		expect.equal(#sentOf(env, "TrophiesCollected", PLAYER), 0)
+		-- Phase 9: its pass is offered, once every OFFER_EVERY seconds.
+		expect.equal(env.offers[1], "returnPad2x")
+		env.feature.check()
+		expect.equal(#env.offers, 1)
 
 		local owner = runEnv({ owns = { returnPad2x = true } })
 		owner.feature.strike(PLAYER, "light")

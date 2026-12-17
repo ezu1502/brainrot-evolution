@@ -201,6 +201,8 @@ local Fighting = {}
 
 Fighting.SLACK = SLACK
 Fighting.REVIVE_GRACE = REVIVE_GRACE
+-- Seconds between two offers of a paid Return Pad's pass to one player.
+Fighting.OFFER_EVERY = 8
 
 function Fighting.new(dependencies: Dependencies)
 	local combat = Combat.default
@@ -210,6 +212,7 @@ function Fighting.new(dependencies: Dependencies)
 	local enemyConfig = brain.config
 	local clock = dependencies.clock
 	local states: { [Player]: State } = {}
+	local padOffers: { [Player]: number } = {}
 	local nextId = 0
 	local roomPacer = Pacer.new(ROOM_CHECKS_PER_SECOND, 1 / ROOM_CHECKS_PER_SECOND)
 	local tickPacer = Pacer.new(enemyConfig.tickRate, 1 / enemyConfig.tickRate)
@@ -353,7 +356,16 @@ function Fighting.new(dependencies: Dependencies)
 			if not Pads.contains(pad.zone, pad.size, position) then
 				continue
 			end
-			if pad.paid and not dependencies.entitlements.has(player, `returnPad{pad.multiplier}x`) then
+			local passKey = `returnPad{pad.multiplier}x`
+			if pad.paid and not dependencies.entitlements.has(player, passKey) then
+				-- Phase 9: the client opens the pass's purchase, at most once
+				-- every OFFER_EVERY seconds while standing there.
+				local offer = dependencies.offerPurchase
+				local now = dependencies.clock()
+				if offer and now - (padOffers[player] or -math.huge) >= Fighting.OFFER_EVERY then
+					padOffers[player] = now
+					offer(player, passKey)
+				end
 				return false
 			end
 			local amount = rewardFor(player, stages.rewardOf(room.index, pad.multiplier))
@@ -925,6 +937,7 @@ function Fighting.new(dependencies: Dependencies)
 		end)
 		dependencies.onPlayerLeft(function(player: Player)
 			states[player] = nil
+			padOffers[player] = nil
 		end)
 	end
 

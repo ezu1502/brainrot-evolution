@@ -15,6 +15,9 @@
 	  RebirthPanel.onConfirm(handler)
 	  RebirthPanel.open() / close() / isOpen()
 	  RebirthPanel.button(id)            "skipRebirth", "autoRebirth"
+	  RebirthPanel.setAuto(owned, on)    Auto Rebirth's chip: the price, or
+	                                     ON / OFF once owned (Phase 9)
+	  RebirthPanel.autoText() -> string  (tests)
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -57,6 +60,7 @@ local halo: Frame
 local confirm: TextButton
 local confirmLabel: TextLabel
 local buttons: { [string]: GuiButton } = {}
+local chips: { [string]: TextLabel } = {}
 local handlers: { () -> () } = {}
 local confirmEnabled = false
 
@@ -161,7 +165,7 @@ function RebirthPanel.build(): Frame
 	Widgets.list(side, Enum.FillDirection.Horizontal, LOOK.gap)
 	side.Parent = body
 	for index, entry in { { id = "skipRebirth", text = TEXT.skip, color = Theme.colors.cyan }, { id = "autoRebirth", text = TEXT.auto, color = Theme.colors.gold } } do
-		local button = Widgets.button({
+		local button, chipLabel = Widgets.button({
 			name = entry.id,
 			size = Vector2.new(cardWidth, LOOK.sideHeight),
 			color = entry.color,
@@ -175,6 +179,7 @@ function RebirthPanel.build(): Frame
 		button.LayoutOrder = index
 		button.Parent = side
 		buttons[entry.id] = button
+		chips[entry.id] = chipLabel :: TextLabel
 	end
 
 	panel = window
@@ -233,6 +238,21 @@ end
 
 function RebirthPanel.button(id: string): GuiButton?
 	return buttons[id]
+end
+
+function RebirthPanel.setAuto(owned: boolean, on: boolean)
+	local chip = chips.autoRebirth
+	local button = buttons.autoRebirth
+	if not (chip and button) then
+		return
+	end
+	chip.Text = if not owned then Store.priceText("autoRebirth") elseif on then TEXT.autoOn else TEXT.autoOff
+	button.BackgroundColor3 = if owned and on then Theme.colors.green else Theme.colors.gold
+end
+
+function RebirthPanel.autoText(): string
+	local chip = chips.autoRebirth
+	return if chip then chip.Text else ""
 end
 
 function RebirthPanel.init()

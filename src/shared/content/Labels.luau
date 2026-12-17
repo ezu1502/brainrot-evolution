@@ -418,5 +418,7 @@ return table.freeze({
 		waiting = "...",
 		skip = "Skip Rebirth",
 		auto = "Auto Rebirth",
+		autoOn = "ON", -- Auto Rebirth's chip once owned (Phase 9)
+		autoOff = "OFF",
 	}),
 })

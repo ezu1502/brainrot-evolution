@@ -202,6 +202,24 @@ mudar.
   mostrar as chances já com ele (já mostram com a Pet Luck); onde itens
   aleatórios pagos são proibidos, o passe deve sumir.
 
+### Etapa 5a pronta (16/12/2026): o efeito dos passes
+- **Decisão (16/12/2026):** etapa 5 dividida em 5a (efeitos dos passes) e 5b
+  (painel SHOP); trails exclusivas aprovadas: **Royal Velvet** (149),
+  **Golden Comet** (299), **Aurora Crown** (499).
+- Os passes com efeito nos números ficam **copiados nos dados**
+  (`purchases.passes`), escritos só pelo servidor a partir do Roblox (a cada
+  segundo confere): as regras compartilhadas e a previsão do cliente veem o
+  passe sem confiar no cliente.
+- **×2 Power** e **×2 Troféus:** multiplicam como uma poção que nunca acaba;
+  somam com as poções ganhas. **Slots 6 e 7:** +1 slot cada, além do
+  Upgrade. Efeitos em `Balance.passes.effects` (fácil de mudar).
+- **Auto Rebirth:** botão no painel Rebirth: sem o passe abre a compra; com
+  ele, ON / OFF. O servidor faz o Rebirth sozinho quando dá (a cada
+  `autoRebirthEvery` s), nunca durante uma jornada; desliga ao entrar no jogo
+  e se o passe sumir.
+- **Return Pad 2× / 10×:** pisar num pad pago sem o passe abre a compra do
+  passe (no máximo a cada 8 s).
+
 ## 2. Etapas (proposta)
 
 | Etapa | Entrega | O usuário confere |
