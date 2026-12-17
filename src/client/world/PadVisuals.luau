@@ -221,6 +221,17 @@ function PadVisuals.decorate(model: Instance): Decoration?
 	sparks.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.1), NumberSequenceKeypoint.new(1, 1) })
 	sparks.Parent = surface
 
+	-- Phase 11: the pad the player stands on lights up around it for real
+	-- (it shows most at night).
+	local glow = Instance.new("PointLight")
+	glow.Name = "PadGlow"
+	glow.Enabled = false
+	glow.Color = LOOK.glowColor
+	glow.Range = LOOK.glowRange
+	glow.Brightness = LOOK.glowBrightness
+	glow.Shadows = false
+	glow.Parent = surface
+
 	local function update(count: number, active: boolean)
 		local view = PadView.of(index, count)
 		if not view then
@@ -244,6 +255,7 @@ function PadVisuals.decorate(model: Instance): Decoration?
 		local on = active and view.unlocked
 		pulse.Enabled = on
 		sparks.Enabled = on
+		glow.Enabled = on
 	end
 
 	local function animate(time: number)
@@ -262,6 +274,7 @@ function PadVisuals.decorate(model: Instance): Decoration?
 		billboard:Destroy()
 		pulse:Destroy()
 		sparks:Destroy()
+		glow:Destroy()
 	end
 
 	local function textCenter(): Vector3

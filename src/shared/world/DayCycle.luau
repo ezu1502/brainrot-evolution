@@ -27,6 +27,7 @@ export type Sample = {
 	bloom: Group,
 	sunRays: Group,
 	grading: Group,
+	clouds: Group, -- Roblox's volumetric clouds (Terrain.Clouds), Phase 11
 }
 
 local DayCycle = {}
@@ -63,40 +64,50 @@ local KEY: { [string]: Sample } = {
 			Brightness = 0.6, Ambient = "4E4A74", OutdoorAmbient = "64608E", ColorShift_Top = "9AA6FF",
 			ExposureCompensation = 0.45, EnvironmentDiffuseScale = 0.5, EnvironmentSpecularScale = 0.6,
 		},
-		atmosphere = { Density = 0.3, Offset = 0.15, Color = "2C2B58", Decay = "17162F", Glare = 0, Haze = 1 },
+		-- Phase 11 (user, 2026-12-17): a clear starry night, violet glow low
+		-- on the horizon, no clouds.
+		atmosphere = { Density = 0.3, Offset = 0.12, Color = "6A4FC0", Decay = "1A1445", Glare = 0, Haze = 1 },
 		bloom = { Intensity = 0.9, Size = 26, Threshold = 1.15 },
 		sunRays = { Intensity = 0, Spread = 0.5 },
 		grading = { Saturation = 0.1, Contrast = 0.1, Brightness = 0, TintColor = "EEF0FF" },
+		clouds = { Cover = 0, Density = 0, Color = "3A3560" },
 	}),
 	Dawn = build({
 		lighting = {
 			Brightness = 2, Ambient = "86727A", OutdoorAmbient = "A08A92", ColorShift_Top = "FFC4A0",
 			ExposureCompensation = 0.1, EnvironmentDiffuseScale = 0.8, EnvironmentSpecularScale = 0.5,
 		},
-		atmosphere = { Density = 0.3, Offset = 0.1, Color = "FFC9A8", Decay = "D6A6B8", Glare = 0.5, Haze = 1.5 },
+		atmosphere = { Density = 0.3, Offset = 0.15, Color = "FFC9A8", Decay = "8A5A7E", Glare = 1.2, Haze = 1.5 },
 		bloom = { Intensity = 0.45, Size = 22, Threshold = 1.6 },
-		sunRays = { Intensity = 0.1, Spread = 0.6 },
-		grading = { Saturation = 0.08, Contrast = 0.04, Brightness = 0.02, TintColor = "FFF0E8" },
+		sunRays = { Intensity = 0.14, Spread = 0.65 },
+		grading = { Saturation = 0.08, Contrast = 0.08, Brightness = 0.02, TintColor = "FFF0E8" },
+		clouds = { Cover = 0.6, Density = 0.75, Color = "E8B8C4" },
 	}),
 	Noon = build({
+		-- Phase 11 (user, 2026-12-17: sky_7 and sky_8): an "other world" day,
+		-- not a generic blue one: mauve clouds, a golden sun glow, a soft
+		-- rosy horizon. The clouds carry the mauve themselves, as the sun is
+		-- high at noon.
 		lighting = {
-			Brightness = 2.7, Ambient = "77736E", OutdoorAmbient = "97928A", ColorShift_Top = "FFF0DA",
+			Brightness = 2.7, Ambient = "77736E", OutdoorAmbient = "97928A", ColorShift_Top = "FFE7A8",
 			ExposureCompensation = -0.15, EnvironmentDiffuseScale = 1, EnvironmentSpecularScale = 0.5,
 		},
-		atmosphere = { Density = 0.2, Offset = 0, Color = "DCE6EF", Decay = "A9BCD0", Glare = 0.05, Haze = 0.5 },
+		atmosphere = { Density = 0.3, Offset = 0.2, Color = "F2C46B", Decay = "6B4A66", Glare = 2.2, Haze = 1.2 },
 		bloom = { Intensity = 0.3, Size = 18, Threshold = 2.2 },
-		sunRays = { Intensity = 0.04, Spread = 0.5 },
-		grading = { Saturation = 0.06, Contrast = 0.06, Brightness = 0, TintColor = "FFFBF4" },
+		sunRays = { Intensity = 0.18, Spread = 0.7 },
+		grading = { Saturation = 0.08, Contrast = 0.14, Brightness = 0, TintColor = "FFF6E8" },
+		clouds = { Cover = 0.66, Density = 0.8, Color = "B497B6" },
 	}),
 	Sunset = build({
 		lighting = {
 			Brightness = 2.2, Ambient = "8A5E58", OutdoorAmbient = "A06E62", ColorShift_Top = "FF8A45",
 			ExposureCompensation = 0.05, EnvironmentDiffuseScale = 0.7, EnvironmentSpecularScale = 0.6,
 		},
-		atmosphere = { Density = 0.34, Offset = 0.12, Color = "FF9A5E", Decay = "B9607A", Glare = 1, Haze = 2 },
+		atmosphere = { Density = 0.34, Offset = 0.15, Color = "FFB060", Decay = "7A3A6E", Glare = 2, Haze = 2 },
 		bloom = { Intensity = 0.55, Size = 24, Threshold = 1.4 },
-		sunRays = { Intensity = 0.14, Spread = 0.7 },
-		grading = { Saturation = 0.14, Contrast = 0.08, Brightness = 0, TintColor = "FFE6D4" },
+		sunRays = { Intensity = 0.2, Spread = 0.75 },
+		grading = { Saturation = 0.12, Contrast = 0.12, Brightness = 0, TintColor = "FFE9D4" },
+		clouds = { Cover = 0.66, Density = 0.8, Color = "E8A08A" },
 	}),
 }
 DayCycle.KEYFRAMES = table.freeze(KEY)
@@ -113,7 +124,7 @@ local TIMELINE: { { clock: number, key: string } } = {
 	{ clock = 24, key = "Night" },
 }
 
-local GROUPS = { "lighting", "atmosphere", "bloom", "sunRays", "grading" }
+local GROUPS = { "lighting", "atmosphere", "bloom", "sunRays", "grading", "clouds" }
 
 local function smoothstep(t: number): number
 	t = math.clamp(t, 0, 1)

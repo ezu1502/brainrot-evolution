@@ -5,6 +5,8 @@
 	  * the HUD's Settings button opens the panel; a switch asks SetSetting;
 	    REDEEM asks RedeemCode;
 	  * the SFX switch mutes the effects' group (ui/Sfx) at once;
+	  * the Low Detail switch turns the costly sky effects off (DayNight,
+	    Phase 11);
 	  * the code's answer under the box, and "+N Trophies" when it gave some
 	    (its potions show their own notice).
 ]]
@@ -21,6 +23,7 @@ local Hud = require(script.Parent.Parent.ui.Hud)
 local SettingsPanel = require(script.Parent.Parent.ui.SettingsPanel)
 local PotionHud = require(script.Parent.Parent.ui.PotionHud)
 local Sfx = require(script.Parent.Parent.ui.Sfx)
+local DayNight = require(script.Parent.Parent.world.DayNight)
 
 local Configuring = {}
 
@@ -66,6 +69,7 @@ function Configuring.init()
 			local now = values(shown.data)
 			SettingsPanel.render(now)
 			Sfx.setOn(now.sfx)
+			DayNight.setLowDetail(now.lowDetail)
 		end
 	end)
 end

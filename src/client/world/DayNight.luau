@@ -12,6 +12,12 @@
 	so combat always looks the same. Leaving fades back to the cycle. While
 	it fades, the sun sweeps forward in time (a sunrise or sunset
 	time-lapse) instead of running backwards.
+
+	Phase 11:
+	  DayNight.setLowDetail(on)   the Settings' Low Detail Mode: no clouds,
+	                              bloom, sun rays or shadows (slower devices)
+	  workspace attribute "PreviewClock" (a number, 0 to 24; Studio tests
+	  only): the sky shows that hour instead of the cycle's. Cosmetic.
 ]]
 
 local CollectionService = game:GetService("CollectionService")
@@ -25,10 +31,12 @@ local DayCycle = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("
 local UPDATE_INTERVAL = 0.1 -- seconds between Lighting writes
 local STAGE_FADE = 1.5 -- seconds to reach or leave the Stage light
 local GRADING_NAME = "IdentityGrading"
+local STAR_COUNT = 5000 -- the clear night sky (Phase 11)
 
 local DayNight = {}
 
 local stageWeight = 0
+local lowDetail = false
 local elapsed = 0
 local roomBoxes: { [Instance]: { cframe: CFrame, half: Vector3 } } = setmetatable({}, { __mode = "k" }) :: any
 
@@ -80,7 +88,8 @@ local function apply(dt: number)
 	local goal = if position and insideStage(position) then 1 else 0
 	stageWeight = DayCycle.stepWeight(stageWeight, goal, dt, STAGE_FADE)
 
-	local clock = DayCycle.clockAt(workspace:GetServerTimeNow())
+	local preview = workspace:GetAttribute("PreviewClock")
+	local clock = if type(preview) == "number" then preview % 24 else DayCycle.clockAt(workspace:GetServerTimeNow())
 	local sample = DayCycle.sample(clock)
 	if stageWeight > 0 then
 		local progress = DayCycle.smoothstep(stageWeight)
@@ -93,6 +102,23 @@ local function apply(dt: number)
 	write(targets.bloom, sample.bloom)
 	write(targets.sunRays, sample.sunRays)
 	write(targets.grading, sample.grading)
+	write(targets.clouds, sample.clouds)
+	-- Low Detail Mode: the costly effects off (they keep being driven, so
+	-- turning it off shows the right light at once).
+	local full = not lowDetail
+	for _, name in { "bloom", "sunRays", "clouds" } do
+		local target = targets[name] :: any
+		if target.Enabled ~= full then
+			target.Enabled = full
+		end
+	end
+	if Lighting.GlobalShadows ~= full then
+		Lighting.GlobalShadows = full
+	end
+end
+
+function DayNight.setLowDetail(on: boolean)
+	lowDetail = on
 end
 
 function DayNight.start()
@@ -100,6 +126,18 @@ function DayNight.start()
 	targets.bloom = effect("BloomEffect")
 	targets.sunRays = effect("SunRaysEffect")
 	targets.grading = effect("ColorCorrectionEffect", GRADING_NAME)
+	-- Phase 11: the volumetric clouds live under Terrain (made here, on this
+	-- client only, if the map has none) and the stars are denser.
+	local clouds = workspace.Terrain:FindFirstChildOfClass("Clouds")
+	if clouds == nil then
+		clouds = Instance.new("Clouds")
+		clouds.Parent = workspace.Terrain
+	end
+	targets.clouds = clouds :: Instance
+	local sky = Lighting:FindFirstChildOfClass("Sky")
+	if sky then
+		sky.StarCount = STAR_COUNT
+	end
 	apply(0)
 	RunService.Heartbeat:Connect(function(dt: number)
 		elapsed += dt

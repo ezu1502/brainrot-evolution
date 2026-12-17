@@ -173,6 +173,44 @@ Upgrades → missões.
 - **Barreira da saída:** Neon com contorno claro e brilho vermelho, para ler
   de longe (`Theme.journey.gate*`).
 
+### Etapa 2 (17/12/2026): luz e céu
+- **Céu escolhido pelo usuário** (capturas locais `sky_*`): partindo das nuvens
+  3D do próprio Roblox (`Clouds`), o usuário pediu um céu menos "dia azul
+  genérico", mais ousado e "de outro mundo" (referência só de clima:
+  `references/doom_sky.png`), depois um rosa "mais adulto", o sol mais
+  amarelado e um pouco menos de nuvens. Resultado (sky_7 e sky_8): **nuvens
+  malva**, **brilho dourado do sol**, horizonte rosado suave. A sky_4 ficou
+  guardada (seção 6).
+- **Noite** (pedido do usuário): **estrelada e sem nuvens**, brilho violeta
+  baixo no horizonte, 5000 estrelas.
+- Tudo no ciclo de dia e noite (`Shared.world.DayCycle`, novo grupo `clouds`
+  em cada momento do dia): amanhecer com nuvens rosadas, dia malva e dourado,
+  pôr do sol pêssego, noite limpa. Ao meio-dia as nuvens levam o malva na
+  própria cor (com o sol alto a luz não as tinge).
+- A luz salva no mapa (modo Edit) é a do dia do ciclo (passo `sky` do
+  `polish.luau`).
+- **Pad ativo:** uma luz de verdade (`PointLight`) ao redor do pad em que o
+  jogador está (`Theme.pad.glow*`).
+- **Low Detail Mode** (Settings) passa a desligar nuvens, bloom, raios de sol
+  e sombras (`DayNight.setLowDetail`).
+- **Para testar:** atributo `PreviewClock` no Workspace (0 a 24) fixa a hora
+  do céu, só no visual.
+
+## 6. Designs guardados (para não esquecer)
+
+### Céu "outro mundo denso" (sky_4, 17/12/2026)
+O usuário achou que tem um charme próprio; não é o escolhido para o dia, mas
+fica guardado (para um evento, um mundo novo, uma área especial ou uma noite
+diferente). Captura local: `captures/sky_4_outro_mundo_denso.jpg`. Tudo
+envolto numa névoa rosa leitosa, sol âmbar atrás de nuvens fechadas; o mapa
+fica desbotado e sonhador. Valores (Lighting do Roblox):
+- `ClockTime` 17.2 (sol baixo).
+- `Atmosphere`: Color `FFB36B`, Decay `7A3A8C`, Density 0.42, Offset 0.45,
+  Haze 2.6, Glare 2.2.
+- `Clouds` (em `Terrain`): Cover 0.78, Density 0.85, Color `FFC9A8`.
+- `SunRaysEffect`: Intensity 0.22, Spread 0.75.
+- `BloomEffect`: Intensity 0.6, Size 30, Threshold 1.3.
+
 ## 4. Etapas
 
 | Etapa | Entrega | O usuário confere |

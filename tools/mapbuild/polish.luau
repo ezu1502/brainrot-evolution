@@ -182,8 +182,51 @@ local function stageSigns()
 	note(`stageSigns: {count} signs hidden`)
 end
 
+-- sky ---------------------------------------------------------------------------
+
+local function sky()
+	local Lighting = game:GetService("Lighting")
+	local DayCycle = require(game:GetService("ReplicatedStorage").Shared.world.DayCycle) :: any
+	local sample = DayCycle.sample(13.5)
+	local function find(className: string, name: string?): Instance
+		local found = if name then Lighting:FindFirstChild(name) else Lighting:FindFirstChildOfClass(className)
+		if found == nil then
+			found = Instance.new(className)
+			found.Name = name or className
+			found.Parent = Lighting
+		end
+		return found :: Instance
+	end
+	local clouds = workspace.Terrain:FindFirstChildOfClass("Clouds")
+	if clouds == nil then
+		clouds = Instance.new("Clouds")
+		clouds.Parent = workspace.Terrain
+	end
+	clouds.Name = "Clouds"
+	local targets = {
+		lighting = Lighting,
+		atmosphere = find("Atmosphere"),
+		bloom = find("BloomEffect"),
+		sunRays = find("SunRaysEffect"),
+		grading = find("ColorCorrectionEffect", "IdentityGrading"),
+		clouds = clouds,
+	}
+	for group, values in sample do
+		for property, value in values do
+			(targets[group] :: any)[property] = value
+		end
+	end
+	Lighting.GeographicLatitude = 0
+	local skyObject = Lighting:FindFirstChildOfClass("Sky")
+	if skyObject then
+		skyObject.StarCount = 5000
+	end
+	note("sky: daytime light of the cycle saved, clouds and stars set")
+end
+
 zFighting()
 premiumEggs()
 stageSigns()
+sky()
 print("[polish] " .. table.concat(report, "\n[polish] "))
 return table.concat(report, "\n")

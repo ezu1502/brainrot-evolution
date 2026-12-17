@@ -109,6 +109,10 @@ return table.freeze({
 		pulsePeriod = 1.4, -- seconds from the centre to the edges
 		pulseRings = 2,
 		sparkColor = hex("FFD54A"),
+		-- The light of the pad the player stands on (Phase 11; studs).
+		glowColor = hex("FFE08A"),
+		glowRange = 16,
+		glowBrightness = 2.5,
 		sparkRate = 9,
 	}),
 	bubbles = table.freeze({
