@@ -372,6 +372,22 @@ return function(t)
 		waitStatus(game_, player, "ready")
 	end)
 
+	t.test("beforeClose: a feature writes what it kept just before the last save, on leaving and on shutdown (Phase 10.5)", function()
+		local game_, store = setup()
+		game_.runtime.beforeClose(function(player)
+			-- What Questing does with the counts kept in memory.
+			assert(game_.runtime.update(player, setMarker(`kept {player.UserId}`)), "data already closed")
+		end)
+		local one, two = game_.players.add(1), game_.players.add(2)
+		waitStatus(game_, one, "ready")
+		waitStatus(game_, two, "ready")
+		game_.players.remove(one)
+		waitReleased(store, 1)
+		expect.equal(store.record(1).data.marker, "kept 1")
+		game_.bound[1]() -- shutdown with the other one still here
+		expect.equal(store.record(2).data.marker, "kept 2")
+	end)
+
 	t.test("saves and releases everyone on shutdown", function()
 		local game_, store = setup()
 		local one, two = game_.players.add(1), game_.players.add(2)

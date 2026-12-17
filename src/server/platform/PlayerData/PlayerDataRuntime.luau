@@ -129,6 +129,23 @@ function PlayerDataRuntime.new(environment: Environment)
 
 	local runtime = {}
 
+	-- Called while a leaving player's data may still change, just before it
+	-- is saved for the last time (Phase 10.5: what a feature keeps in memory,
+	-- like the quest counts, is written in time).
+	local closingListeners: { (player: Player) -> () } = {}
+	local function beforeClose(player: Player)
+		for _, listener in closingListeners do
+			local ok, message = pcall(listener, player)
+			if not ok then
+				environment.log(`beforeClose failed for {player.Name}: {message}`)
+			end
+		end
+	end
+
+	function runtime.beforeClose(callback: (player: Player) -> ())
+		table.insert(closingListeners, callback)
+	end
+
 	function runtime.init()
 		local problem = Config.validate(Config)
 		assert(problem == nil, `PlayerData config: {problem}`)
@@ -165,10 +182,14 @@ function PlayerDataRuntime.new(environment: Environment)
 			stateSender.forget(player)
 			encoders[player] = nil
 			fullNext[player] = nil
+			beforeClose(player)
 			sessions.close(player.UserId)
 		end)
 
 		environment.bindToClose(function()
+			for _, player in players:GetPlayers() do
+				beforeClose(player)
+			end
 			sessions.closeAll()
 		end)
 

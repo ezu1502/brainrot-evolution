@@ -350,6 +350,23 @@ return function(t)
 		expect.falsy(env.feature.useEggCredit(PLAYER :: any, egg1)) -- a Trophy egg
 	end)
 
+	t.test("where paid random items are not allowed, a purchase is kept as credits, not opened (Phase 10.5)", function()
+		local options = { paidAllowed = false }
+		local env = setup(N(0), options)
+		env.feature.grantEgg(PLAYER :: any, env.data, paidEgg, 3)
+		expect.equal(Stats.petCount(env.data), 0) -- nothing drawn
+		expect.equal(Stats.creditsOf(env.data, paidEgg), 3)
+		env.feature.afterGrant(PLAYER :: any)
+		expect.equal(#sentTo(env, "PetHatched", PLAYER), 0)
+		expect.falsy(env.feature.useEggCredit(PLAYER :: any, paidEgg)) -- still not allowed
+		expect.equal(Stats.creditsOf(env.data, paidEgg), 3)
+		-- Once the policy allows it, the kept eggs open.
+		options.paidAllowed = true
+		expect.truthy(env.feature.useEggCredit(PLAYER :: any, paidEgg))
+		expect.truthy(Stats.petCount(env.data) > 0)
+		expect.equal(Schema.validate(env.data), nil)
+	end)
+
 	t.test("a pet fused from paid egg pets stays worth 0 Trophies", function()
 		local env = setup(N(0), { paidAllowed = true })
 		env.position = Vector3.new(0, 0, 50)

@@ -504,7 +504,8 @@ local questing = Questing.new({
 		return os.time()
 	end,
 	onHeartbeat = onHeartbeat,
-	onPlayerLeft = onPlayerLeft,
+	-- Before the data closes, so the last counts are written (Phase 10.5).
+	onPlayerLeft = PlayerDataService.beforeClose,
 })
 questing.init()
 Net.onOutbound(function(name: string, player: Player, payload: unknown)
@@ -585,6 +586,10 @@ end
 Players.PlayerRemoving:Connect(function(player: Player)
 	Entitlements.forget(player)
 end)
+-- A pass's Robux for the ranking wait at most SPENT_TRIES x SPENT_RETRY_EVERY
+-- seconds for the data to be ready.
+local SPENT_TRIES = 12
+local SPENT_RETRY_EVERY = 5
 MarketplaceService.PromptGamePassPurchaseFinished:Connect(function(player: Player, passId: number, purchased: boolean)
 	local key = Entitlements.passKey(passId)
 	if purchased and key then
@@ -596,9 +601,20 @@ MarketplaceService.PromptGamePassPurchaseFinished:Connect(function(player: Playe
 			local price = if ok and type(info) == "table" and type(info.PriceInRobux) == "number"
 				then info.PriceInRobux
 				else ((Products.passes :: any)[key] :: any).price
-			PlayerDataService.update(player, function(draft: any)
-				Stats.addRobuxSpent(draft, price)
-			end, Stats.PURCHASE_SECTIONS)
+			-- Data paused or loading (Phase 10.5): tried again for a while.
+			for _ = 1, SPENT_TRIES do
+				if player.Parent == nil then
+					return
+				end
+				local added, done = pcall(PlayerDataService.update, player, function(draft: any)
+					Stats.addRobuxSpent(draft, price)
+				end, Stats.PURCHASE_SECTIONS)
+				if added and done then
+					return
+				end
+				task.wait(SPENT_RETRY_EVERY)
+			end
+			warn(`[Ranking] {price} Robux of {key} not counted for {player.Name}: data not ready`)
 		end)
 	end
 end)
@@ -709,6 +725,8 @@ end
 -- is skipped with a warning; the game goes on.
 local DataStoreService = game:GetService("DataStoreService")
 local orderedStores: { [string]: OrderedDataStore } = {}
+-- Writes still running (Phase 10.5: the shutdown waits for them).
+local rankWrites = 0
 local function orderedStore(name: string): OrderedDataStore
 	local store = orderedStores[name]
 	if store == nil then
@@ -766,10 +784,12 @@ local ranking = Ranking.new({
 	end,
 	stores = {
 		write = function(store: string, key: string, score: number)
+			rankWrites += 1
 			task.spawn(function()
 				local ok, problem = pcall(function()
 					orderedStore(store):SetAsync(key, score)
 				end)
+				rankWrites -= 1
 				if not ok then
 					warn(`[Ranking] {store} not written: {problem}`)
 				end
@@ -805,6 +825,18 @@ local ranking = Ranking.new({
 	onPlayerJoined = onPlayer,
 })
 ranking.init()
+-- Shutting down (Phase 10.5): the scores of everyone still here are written,
+-- and the writes running are waited for (at most RANK_SHUTDOWN_WAIT seconds;
+-- Roblox gives a server 30 in all).
+local RANK_SHUTDOWN_WAIT = 15
+game:BindToClose(function()
+	pcall(ranking.tick)
+	pcall(ranking.writeChanged)
+	local started = os.clock()
+	while rankWrites > 0 and os.clock() - started < RANK_SHUTDOWN_WAIT do
+		task.wait(0.2)
+	end
+end)
 
 Net.onInbound(function(player: Player, name: string)
 	if name ~= "RequestSync" then

@@ -34,6 +34,9 @@
 	chances are fixed (no Pet Luck) and the pets are marked paid (sell for 0).
 	Pets that do not fit become credits of that egg, opened later with
 	useEggCredit (up to the largest purchase at a time) when there is room.
+	Where paid random items are not allowed, a purchase that got through
+	anyway (bought outside the game's button) is kept whole as credits, and
+	credits are not opened there (Phase 10.5).
 	The SHOP sells the paid eggs too (BuyPaidEgg): the same checks, but from
 	anywhere (decided 2026-12-16).
 	Auto Hatch never runs on a paid egg.
@@ -201,9 +204,13 @@ function Petting.new(dependencies: Dependencies)
 	end
 
 	-- A paid egg purchase (inside its data change, sections pets and
-	-- purchases): the pets, and a credit for each one with no room.
+	-- purchases): the pets, and a credit for each one with no room. Where
+	-- paid random items are not allowed (a purchase made outside the game's
+	-- own button; Phase 10.5, the user's decision of 2026-12-17), nothing is
+	-- drawn: every egg is kept as a credit until the policy allows it.
 	function feature.grantEgg(player: Player, draft: any, egg: string, count: number)
-		for _ = 1, hatchPaid(player, draft, egg, count) do
+		local kept = if paidAllowed(player) then hatchPaid(player, draft, egg, count) else count
+		for _ = 1, kept do
 			Stats.addCredit(draft, egg)
 		end
 	end
@@ -233,7 +240,8 @@ function Petting.new(dependencies: Dependencies)
 			end
 		end
 		local data = playerData.get(player)
-		if not known or data == nil then
+		-- Opening a kept egg is drawing a paid random item: only where allowed.
+		if not known or data == nil or not paidAllowed(player) then
 			return false
 		end
 		local most = 1

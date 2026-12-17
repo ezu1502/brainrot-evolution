@@ -83,6 +83,9 @@ nenhum valor do cliente vira número sem checagem. Não achei nenhum problema
   confirma a venda), ou transformar a compra em crédito guardado até a
   política permitir. Vou confirmar na documentação do Roblox o que acontece
   com uma compra nunca confirmada antes de implementar.
+- **Corrigido (opção b):** `Petting.grantEgg` guarda a compra inteira como
+  crédito onde a política proíbe (nada é sorteado) e `useEggCredit` só abre
+  ovos guardados onde é permitido. Teste em `Pets_Test`.
 
 **I4. Posição do personagem vem do cliente (trapaça de teleporte)**
 - Onde: Return Pads, combate, expositores e totens (`positionOf`).
@@ -101,17 +104,24 @@ nenhum valor do cliente vira número sem checagem. Não achei nenhum problema
 - `Questing` guarda as contagens e grava a cada 2 s; ao sair, os dados já
   estão fechando quando ele tenta gravar, então o que contou nos últimos
   ~2 s se perde. Correção: gravar antes do fechamento dos dados.
+- **Corrigido:** o serviço de dados ganhou `beforeClose` (chamado ao sair e
+  ao desligar, antes do último salvamento); as missões gravam por ele. Teste
+  em `PlayerDataIntegration_Test`.
 
 **P2. Robux de um passe não somados se os dados não estiverem prontos**
 - Comprar um passe no exato momento em que os dados estão pausados (salvamento
   falhando) não soma ao ranking Robux Spent, sem nova tentativa. Correção:
   tentar de novo por alguns segundos.
+- **Corrigido:** tenta de novo a cada 5 s por até 1 minuto, enquanto o
+  jogador estiver no jogo (`Main`, sem teste automático: depende do Roblox).
 
 **P3. Pontuações dos rankings ao desligar o servidor**
 - Quando o servidor desliga, a última gravação das pontuações pode não
   terminar (o desligamento não espera por ela). Perde no máximo o último
   minuto do ranking, nunca os dados do jogador. Correção: esperar essas
   gravações no `BindToClose`.
+- **Corrigido:** ao desligar, as pontuações de quem ainda está são gravadas e
+  o servidor espera as gravações em andamento (até 15 s; `Main`).
 
 **P4. Mensagem para quem já saiu**
 - Se a checagem de passes (que espera o Roblox) terminar depois que o
