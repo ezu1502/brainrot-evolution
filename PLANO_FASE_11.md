@@ -257,7 +257,38 @@ Upgrades → missões.
 - Feito: **Cappuccino Assassino** (pedestal 14). Os traços saem um pouco
   tortos (limite da geração); quando todos existirem, os piores podem ser
   gerados de novo.
-- Falta: as imagens de referência dos outros 14 (o usuário manda).
+- 18/12/2026: referências em `references/brainrots/` (6 eram WebP com
+  extensão .png; o gerador só aceita PNG/JPG de verdade: converter cópias).
+  **Gerar um por vez** (12 em paralelo falharam e deram "Rate limit").
+  **Moderação:** imagens com cigarro (Espressona), bomba (Bombardiro) ou a do
+  Bombombini são barradas; precisam de outra referência. Conferir a imagem
+  antes de gerar.
+- Feitos e aplicados nos pedestais (12): 1, 3, 4, 5, 6, 7, 8, 10, 11, 12,
+  13, 14. Gerados de novo a pedido do usuário: Trippi (olhos), Cacto (um pé
+  só: os dois pés vieram no mesmo lugar e foram separados à mão), Glorbo e
+  Girafa (rosto), Tric Trac (olhos). As versões anteriores ficam em
+  `ServerStorage.PreviewArchive` (só no lugar do Studio).
+- **Decisões do usuário (18/12/2026):**
+  - **Bombombini Gusini (2) sai** (as bombas são a essência dele) e entra o
+    **Ecco Cavallo Virtuoso** (referência a confirmar em `references/`).
+  - **Espressona Signora (9) sai** e entra a **Ballerina Cappuccina**.
+    Motivo: a geração a partir da referência da Espressona (decote, meia
+    arrastão) derrubou o Studio duas vezes e **rendeu ao usuário um
+    banimento de 7 dias no Roblox**.
+  - As trocas mudam os nomes no jogo (`Labels.brainrot02` e `brainrot09`)
+    e qualquer texto que cite os antigos: fazer no código quando os modelos
+    novos existirem.
+- **Regra de moderação (obrigatória):** antes de gerar, olhar a imagem e
+  **não enviar** nada com cigarro, armas, bombas, sangue, **roupa
+  insinuante, decote, lingerie, meia arrastão ou pose sensual**. Na dúvida,
+  não mandar a imagem: gerar só por texto, descrevendo um visual infantil e
+  comportado, ou pedir outra referência. Uma recusa da moderação **não é
+  para tentar de novo**: parar e falar com o usuário.
+- Bombardiro (15): a referência v2 ainda tem bombinhas sob a asa; não gerar
+  sem antes recortá-las ou ter outra imagem.
+- Faltam: Ecco Cavallo Virtuoso (2), Ballerina Cappuccina (9), Bombardiro
+  (15). Depois: corrigir os "glitchezinhos" visuais dos modelos prontos
+  (pedido do usuário).
 
 ## 6. Designs guardados (para não esquecer)
 
