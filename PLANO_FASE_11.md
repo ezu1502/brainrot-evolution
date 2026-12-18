@@ -227,6 +227,38 @@ Upgrades → missões.
   embaixo e um segundo reflexo (meia-lua de luz rebatida). Aprovado
   ("ficaram lindas").
 
+### Arte da HUD: formato (17/12/2026)
+- As imagens ficam em **`art/`**: `art/hud/` (as prontas, **no git**) e
+  `art/source_images/` (as fontes geradas, **fora do git**, no
+  `.gitignore`).
+- **Decisão do usuário:** cada imagem é **só o ícone, com fundo
+  transparente**; o jogo continua desenhando o quadrado colorido, a borda, o
+  texto (TextLabel), a animação e o selo vermelho. Primeiro rascunho:
+  `shop.png` (carrinho com estrela). Observações: deixar a faixa de baixo
+  livre não é mais preciso (o texto é do jogo, abaixo do ícone), engrossar
+  um pouco as linhas para o tamanho real (~100 px), e o verde ficaria igual
+  ao botão Pets ao lado (o Shop é vermelho-tomate).
+
+### Etapa 5 (17/12/2026): modelos dos Brainrots (em andamento)
+- Testes: geração só por texto (rejeitada: "tem que ser parecido com o
+  original"); modelos da Creator Store (um fiel, mas de origem incerta e com
+  scripts; outros simples demais). **Decisão do usuário:** gerar **a partir
+  da imagem de referência** (`references/<nome>.jpg`) e eu faço o acabamento;
+  o símbolo da bandana do Cappuccino pode aparecer (decisão do usuário).
+- **Animáveis:** cada modelo é gerado **em partes com nome** (Body, LeftArm,
+  RightArm, Left/RightKatana, Left/RightLeg, HeadbandTails...);
+  `client/world/BrainrotIdle` os anima por código perto do jogador
+  (respiração, braços, pés, pontas ao vento; `Theme.brainrotIdle`).
+- **Decisão do usuário:** o Brainrot aparece **inteiro e colorido** antes de
+  comprar (o preço continua embaixo).
+- O modelo entra no pedestal pelo passo `brainrotModels` do `polish.luau`
+  (reversível): `Preview_brainrotNN` vira o `BrainrotModel` do pedestal NN e a
+  estátua cinza é escondida.
+- Feito: **Cappuccino Assassino** (pedestal 14). Os traços saem um pouco
+  tortos (limite da geração); quando todos existirem, os piores podem ser
+  gerados de novo.
+- Falta: as imagens de referência dos outros 14 (o usuário manda).
+
 ## 6. Designs guardados (para não esquecer)
 
 ### Céu "outro mundo denso" (sky_4, 17/12/2026)

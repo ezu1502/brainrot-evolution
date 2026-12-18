@@ -85,6 +85,8 @@ local modules = {
 	-- The SHOP (Phase 9).
 	{ name = "ShopPanel", module = require(root:WaitForChild("ui"):WaitForChild("ShopPanel")) :: any },
 	{ name = "Shopping", module = require(root:WaitForChild("features"):WaitForChild("Shopping")) :: any },
+	-- The Brainrots alive on their podiums (Phase 11; cosmetic).
+	{ name = "BrainrotIdle", module = require(root:WaitForChild("world"):WaitForChild("BrainrotIdle")) :: any },
 	-- Cosmetic only: no other module reads the day/night state.
 	{ name = "DayNight", module = require(root:WaitForChild("world"):WaitForChild("DayNight")) :: any },
 }

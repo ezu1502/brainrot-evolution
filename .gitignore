@@ -12,3 +12,5 @@ map/*
 references/
 # Screenshots for reviewing the look (Phase 11): local only, like references/
 captures/
+# HUD art (Phase 11): the generated sources stay local; art/hud/ is versioned
+art/source_images/

@@ -459,6 +459,17 @@ return table.freeze({
 		rowLine = hex("E3DACB"),
 		mine = hex("FFF1A8"), -- the player's own row
 	}),
+	-- The Brainrots alive on their podiums (Phase 11; studs, radians,
+	-- cycles per second).
+	brainrotIdle = table.freeze({
+		maxDistance = 120, -- farther, they stand still (saves work)
+		speed = 1.6,
+		bob = 0.12,
+		sway = 0.035,
+		armSwing = 0.22,
+		legLift = 0.18,
+		tailFlutter = 0.35,
+	}),
 	-- The SHOP (Phase 9, canvas board 26; pixels). On top, with no title, the
 	-- Robux part (Game Passes, exclusive trails, paid eggs) in a list that
 	-- scrolls; under it, on a darker band, the Trophy part (potions).

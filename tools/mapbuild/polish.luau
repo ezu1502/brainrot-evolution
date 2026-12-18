@@ -39,6 +39,14 @@
 	  stageWalls  a darker baseboard and a top coping along the long walls of
 	              every Stage room.
 
+	Step 5 (Phase 11):
+	  brainrotModels  a model left in the Workspace as "Preview_brainrotNN"
+	              (generated and approved) becomes podium NN's
+	              "BrainrotModel": the grey figure is hidden (its original
+	              look kept), the client animates the model (BrainrotIdle).
+	              Revert puts the models back in the Workspace and shows the
+	              figures again.
+
 	REVERT: list step names there and run the script to undo them (nothing
 	else runs then).
 ]]
@@ -452,6 +460,61 @@ local function stageWalls()
 	note(`stageWalls: {count} walls finished`)
 end
 
+-- brainrotModels ---------------------------------------------------------------
+
+local function podiums(): { [number]: Instance }
+	local byIndex = {}
+	for _, podium in CollectionService:GetTagged("BrainrotPodium") do
+		local index = podium:GetAttribute("Index")
+		if type(index) == "number" then
+			byIndex[index] = podium
+		end
+	end
+	return byIndex
+end
+
+local function brainrotModels()
+	local placed = 0
+	for index, podium in podiums() do
+		local preview = workspace:FindFirstChild(string.format("Preview_brainrot%02d", index))
+		if preview and preview:IsA("Model") then
+			local old = podium:FindFirstChild("BrainrotModel")
+			if old then
+				old:Destroy()
+			end
+			preview.Name = "BrainrotModel"
+			preview:SetAttribute("PolishStep", "brainrotModels")
+			preview.Parent = podium
+			for _, name in { "FigureBody", "FigureHead" } do
+				local figure = podium:FindFirstChild(name, true)
+				if figure and figure:IsA("BasePart") then
+					setKeeping(figure, "Transparency", 1)
+					setKeeping(figure, "CanCollide", false)
+				end
+			end
+			placed += 1
+		end
+	end
+	note(`brainrotModels: {placed} models placed`)
+end
+
+local function revertBrainrotModels()
+	for index, podium in podiums() do
+		local model = podium:FindFirstChild("BrainrotModel")
+		if model then
+			model.Name = string.format("Preview_brainrot%02d", index)
+			model.Parent = workspace
+		end
+		for _, name in { "FigureBody", "FigureHead" } do
+			local figure = podium:FindFirstChild(name, true)
+			if figure and figure:IsA("BasePart") then
+				restore(figure)
+			end
+		end
+	end
+	note("revert brainrotModels: undone")
+end
+
 local STEP3: { [string]: { parent: () -> Instance?, apply: () -> () } } = {
 	paths = { parent = function() return map:FindFirstChild("Plaza") and map.Plaza:FindFirstChild("Paths") end, apply = paths },
 	facades = { parent = function() return map:FindFirstChild("Perimeter", true) end, apply = facades },
@@ -459,6 +522,10 @@ local STEP3: { [string]: { parent: () -> Instance?, apply: () -> () } } = {
 }
 
 local function revert(step: string)
+	if step == "brainrotModels" then
+		revertBrainrotModels()
+		return
+	end
 	local entry = STEP3[step]
 	local parent = entry and entry.parent()
 	if not parent then
@@ -489,6 +556,7 @@ else
 	paths()
 	facades()
 	stageWalls()
+	brainrotModels()
 end
 print("[polish] " .. table.concat(report, "\n[polish] "))
 return table.concat(report, "\n")
